@@ -6,7 +6,6 @@ import { ent } from "@/lib/freshEntities";
 import { Settings, LogOut, Home, MessageCircle, BarChart3, Sparkles } from "lucide-react";
 import FeedbackModal from "@/components/feedback/FeedbackModal";
 import BottomNav from "@/components/BottomNav";
-import QuickCapture from "@/components/QuickCapture";
 import DailyWelcome from "@/components/DailyWelcome";
 import WeeklyPopup from "@/components/WeeklyPopup";
 import GuiaHeader from "@/components/GuiaHeader";
@@ -177,7 +176,6 @@ export default function Layout() {
           </div>
         </main>
         <BottomNav prefs={prefs} onFeedback={() => setShowFeedback(true)} />
-        <QuickCapture />
         <DailyWelcome user={user} prefs={prefs} />
         <WeeklyPopup user={user} prefs={prefs} />
       </div>
