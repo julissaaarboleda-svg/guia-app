@@ -10,13 +10,14 @@ import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import {
   Plus, Trash2, List, FileText, Check, ArrowLeft, Paperclip, Pencil,
-  Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Info, Image as ImageIcon,
+  Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
 import ImportListSheet from "@/components/notes/ImportListSheet";
 import ListInstructionsSheet from "@/components/notes/ListInstructionsSheet";
 import { isPantry } from "@/lib/pantry";
+import SpotlightTour from "@/components/tour/SpotlightTour";
 import { stepsToHtml, firstLine, hasText } from "@/lib/listInstructions";
 import { linkAttachment } from "@/lib/linkPreview";
 import NoteAttachments from "@/components/notes/NoteAttachments";
@@ -54,14 +55,15 @@ export default function Notes() {
   const [listNoteOpen, setListNoteOpen] = useState(false); // the list's instructions pop-up
   useEffect(() => { setListNoteOpen(false); }, [selected?.id]);
   const paperBtn = (
-    <button type="button" onClick={() => setListNoteOpen(true)} aria-label="Notes and instructions" title="Notes and instructions"
+    <button type="button" data-tour="list-paper" onClick={() => setListNoteOpen(true)} aria-label="Notes and instructions" title="Notes and instructions"
       className="relative w-9 h-9 rounded-[10px] bg-[#A7773F]/10 text-[#A7773F] flex items-center justify-center flex-shrink-0">
       <FileText className="w-[18px] h-[18px]" strokeWidth={1.6} />
       {hasText(selected?.list_note) && <span className="absolute top-1.5 right-1.5 w-[7px] h-[7px] rounded-full bg-[#A7773F]" />}
     </button>
   ); // null = closed, string = adding a link
-  // The "What's the difference?" tips show open the first time only.
-  const [listTipsOpen, setListTipsOpen] = useState(() => { try { const first = !localStorage.getItem("guia-list-tips-seen"); if (first) localStorage.setItem("guia-list-tips-seen", "1"); return first; } catch { return false; } });
+  // First-visit tour on the landing page: example cards and view switching.
+  const [touring, setTouring] = useState(false);
+  const [tourView, setTourView] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sharing, setSharing] = useState(false);
   const [openCollection, setOpenCollection] = useState(null);
@@ -428,7 +430,7 @@ export default function Notes() {
   const mixedSources = new Set((selected?.list_items || []).filter((i) => !i.checked).map((i) => i.from || "")).size > 1;
   const renderChecklist = () => (
               <div className="flex flex-col gap-3">
-                <div className="flex items-center gap-2">
+                <div data-tour="list-add" className="flex items-center gap-2">
                   <input ref={newItemRef} value={newItemText} onChange={(e) => setNewItemText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addListItem()} placeholder="Add item…" enterKeyHint="done" className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F] transition-colors" />
                   <button onClick={addListItem} aria-label="Add item" className="bg-[#A7773F] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl hover:opacity-90 transition-colors flex-shrink-0"><Plus className="w-4 h-4" /></button>
                 </div>
@@ -478,7 +480,7 @@ export default function Notes() {
                   );
                 })()}
                 <NoteAttachments attachments={selected.attachments} onRemove={removeAttachment} onPreview={setViewerAttachment} />
-                <div className="flex flex-wrap items-center gap-1.5 mt-3">
+                <div data-tour="list-import" className="flex flex-wrap items-center gap-1.5 mt-3">
                   <button onClick={() => { setImportSource(null); setImportOpen(true); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px]"><ListChecks className="w-4 h-4" /> Import list</button>
                   <button onClick={() => setShowAttachmentSheet(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[12.5px]"><ImageIcon className="w-4 h-4" /> Attach photo</button>
                   <button onClick={() => setLinkDraft("")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[12.5px]"><Link2 className="w-4 h-4" /> Add link</button>
@@ -489,15 +491,6 @@ export default function Notes() {
                       className="flex-1 min-w-0 bg-card border border-border rounded-xl px-3 h-10 text-[16px] md:text-[14px] text-foreground outline-none focus:border-[#A7773F]" />
                     <button onClick={saveLink} className="h-10 px-3.5 rounded-xl bg-[#A7773F] text-[#F7F3EC] text-[13px]">Save</button>
                     <button onClick={() => setLinkDraft(null)} aria-label="Cancel" className="px-1 text-muted-foreground"><X className="w-4 h-4" /></button>
-                  </div>
-                )}
-                <button type="button" onClick={() => { setListTipsOpen((o) => !o); try { localStorage.setItem("guia-list-tips-seen", "1"); } catch { /* ignore */ } }}
-                  className="mt-2 text-[11.5px] text-muted-foreground inline-flex items-center gap-1"><Info className="w-3.5 h-3.5" /> What's the difference?</button>
-                {listTipsOpen && (
-                  <div className="mt-1.5 rounded-xl bg-card border border-border px-3.5 py-2.5 space-y-1.5 text-[12.5px] text-muted-foreground">
-                    <p><span className="text-[#8A5F2F] font-medium">Import list:</span> give it a recipe, instructions or a pattern (file, photo or link). Guía finds the items and you choose which to add.</p>
-                    <p><span className="text-foreground font-medium">Attach photo:</span> keeps a picture or file on the list, like a receipt. It isn't read.</p>
-                    <p><span className="text-foreground font-medium">Add link:</span> saves a link on the list, like a product page or a tutorial.</p>
                   </div>
                 )}
                 <p className="text-[11px] text-[#A7773F] px-1 mt-2">Saved automatically</p>
@@ -637,9 +630,9 @@ export default function Notes() {
                 <NoteAttachments attachments={selected.attachments} onRemove={removeAttachment} onPreview={setViewerAttachment} />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-[11px] text-[#A7773F] px-1">Saved automatically</span>
-                  <button onClick={() => setShowAttachmentSheet(true)} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg text-sm transition-colors"><Paperclip className="w-4 h-4" /> Attach</button>
+                  <button data-tour="note-attach" onClick={() => setShowAttachmentSheet(true)} className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground px-3 py-2 rounded-lg text-sm transition-colors"><Paperclip className="w-4 h-4" /> Attach</button>
                   <button onClick={() => { const t = noteText(selected); if (t.length < 15) { toast({ title: "Add the recipe or instructions to the note first" }); return; } setImportSource({ text: t, title: selected.title || "" }); setImportOpen(true); }}
-                    className="flex items-center gap-1.5 text-[#8A5F2F] px-3 py-2 rounded-lg text-sm"><ListChecks className="w-4 h-4" /> Make a list from this</button>
+                    data-tour="note-makelist" className="flex items-center gap-1.5 text-[#8A5F2F] px-3 py-2 rounded-lg text-sm"><ListChecks className="w-4 h-4" /> Make a list from this</button>
                 </div>
               </>
             )}
@@ -647,6 +640,7 @@ export default function Notes() {
         )}
         </div>
 
+        <SpotlightTour key={`tour-${isList ? "list" : "note"}`} id={isList ? "notes-checklist" : "notes-note"} ready={!!selected?.id && (isList || isEditing)} />
         <AttachmentSheet open={showAttachmentSheet} onClose={() => setShowAttachmentSheet(false)} onUpload={handleUpload} />
         {selected && <ListInstructionsSheet open={listNoteOpen} title={selected.title} value={selected.list_note || ""}
           onChange={(html) => setSelected((sel) => (sel ? { ...sel, list_note: html } : sel))} onClose={() => setListNoteOpen(false)}
@@ -740,7 +734,10 @@ export default function Notes() {
         onAddPlace={openAddPlace}
         onPlaceMenu={(p) => setPlaceMenu(p)}
         onPlaceOpen={(p) => setPlaceView(p)}
+        touring={touring}
+        tourView={tourView}
       />
+      <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />
       <NewCollectionSheet
         open={showNewCollection}
         onClose={() => setShowNewCollection(false)}
@@ -1112,6 +1109,8 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
 }
 
 function PlaceViewSheet({ place, onClose, onEdit, onPatch }) {
+  const [settled, setSettled] = useState(false); // let the sheet slide in before the tour
+  useEffect(() => { setSettled(false); if (!place?.id) return; const t = setTimeout(() => setSettled(true), 400); return () => clearTimeout(t); }, [place?.id]);
   // Places saved before links existed: look up the website and socials once.
   useEffect(() => {
     if (!place || !place.place_id || place.links_checked) return;
@@ -1128,6 +1127,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
+      <SpotlightTour id="notes-place" ready={settled} />
       <div className="relative w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-border overflow-hidden max-h-[88vh] overflow-y-auto">
         {place.photo_url ? (
           <div className="relative bg-charcoal">
@@ -1143,7 +1143,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch }) {
           <p className="text-[13px] text-muted-foreground mt-1">{[place.type, place.address].filter(Boolean).join(" · ")}</p>
 
           <div className="flex items-center gap-3 mt-4">
-            <button type="button" onClick={() => onPatch(place.id, place.visited ? { visited: false, rating: 0, visited_on: null } : { visited: true, visited_on: new Date().toISOString().slice(0, 10) })}
+            <button type="button" data-tour="place-been" onClick={() => onPatch(place.id, place.visited ? { visited: false, rating: 0, visited_on: null } : { visited: true, visited_on: new Date().toISOString().slice(0, 10) })}
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium border ${place.visited ? "bg-[#E8EBDD] border-[#C9D0B0] text-[#566033]" : "border-border text-muted-foreground"}`}>
               {place.visited ? `✓ Been there${visitedLabel ? ` · ${visitedLabel}` : ""}` : "Mark as been there"}
             </button>
@@ -1165,7 +1165,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch }) {
           {(place.website_url || place.instagram_url || place.tiktok_url || place.source_url) && (
             <>
               <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-5 mb-1">Links</p>
-              <div className="divide-y divide-border/60">
+              <div data-tour="place-links" className="divide-y divide-border/60">
                 {[
                   [place.website_url, Globe, hostOf(place.website_url), "Website"],
                   [place.instagram_url, Instagram, handleOf(place.instagram_url) || "Instagram", "Instagram"],
@@ -1182,7 +1182,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch }) {
             </>
           )}
 
-          <div className="flex gap-2 mt-6">
+          <div data-tour="place-actions" className="flex gap-2 mt-6">
             {href && (
               <a href={href} target="_blank" rel="noopener noreferrer" className="flex-1 inline-flex items-center justify-center gap-2 bg-[#A7773F] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">
                 <Navigation className="w-4 h-4" /> Directions

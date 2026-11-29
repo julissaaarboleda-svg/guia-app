@@ -11,6 +11,7 @@ import PlanUsage from "@/components/settings/PlanUsage";
 import { dataVersion, dataV2Wanted, dataV2Problem } from "@/api/base44Client";
 import WelcomeSettings from "@/components/WelcomeSettings";
 import WeeklySettings from "@/components/WeeklySettings";
+import TourSettings from "@/components/TourSettings";
 import SampleDataSettings from "@/components/SampleDataSettings";
 import CalendarSync from "@/components/settings/CalendarSync";
 import { Link } from "react-router-dom";
@@ -353,6 +354,7 @@ export default function Settings() {
       </div>}
       <div className="mb-6"><WelcomeSettings /></div>
       <div className="mb-6"><WeeklySettings /></div>
+      <div className="mb-6"><TourSettings /></div>
       <div className="mb-6"><SampleDataSettings /></div>
       <div className="mb-6"><CalendarSync /></div>
 

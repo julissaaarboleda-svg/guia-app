@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { firstLine } from "@/lib/listInstructions";
 import { Search, SlidersHorizontal, FileText, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
@@ -18,6 +18,14 @@ const stripHtml = (html) => {
   return tmp.textContent || "";
 };
 
+// Shown only while the tour runs, in sections that are still empty. Not saved.
+function ExampleTag() {
+  return <span className="absolute top-2.5 right-3 text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE8DC] text-[#8A5F2F]">Example</span>;
+}
+function ExampleCard({ children, tour }) {
+  return <div data-tour={tour} className="relative bg-card/80 border border-dashed border-[#CDBFA8] rounded-2xl p-3.5 opacity-80">{children}<ExampleTag /></div>;
+}
+
 // Universal Google Maps search link — opens whatever maps app is installed,
 // or falls back to the browser. Same approach used for itinerary addresses.
 function mapsUrl(address) {
@@ -29,8 +37,10 @@ export default function NotesLanding({
   onQuickCapture, onOpenCollection, onOpenNote,
   onNewCollection, onLongPressCollection, onNoteMenu,
   onAddPlace, onPlaceMenu, onPlaceOpen,
+  touring = false, tourView = null,
 }) {
   const [view, setView] = useState("notes"); // "notes" | "checklists" | "places"
+  useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
   const [query, setQuery] = useState("");
   const [sortNewest, setSortNewest] = useState(true);
   const [placeFilter, setPlaceFilter] = useState("All");
@@ -136,7 +146,7 @@ export default function NotesLanding({
       </header>
 
       {/* Three-way toggle */}
-      <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
+      <div data-tour="notes-toggle" className="flex gap-1.5 overflow-x-auto no-scrollbar">
         {[
           { id: "notes", label: "Notes" },
           { id: "checklists", label: "Checklists" },
@@ -156,7 +166,7 @@ export default function NotesLanding({
 
       {/* Search, sort, add */}
       <div className="flex items-center gap-2">
-        <div className="flex-1 min-w-0 flex items-center gap-2 bg-card border border-border rounded-full px-4 h-10">
+        <div data-tour="notes-search" className="flex-1 min-w-0 flex items-center gap-2 bg-card border border-border rounded-full px-4 h-10">
           <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
           <input
             value={query}
@@ -174,6 +184,7 @@ export default function NotesLanding({
           <SlidersHorizontal className="w-4 h-4" strokeWidth={1.6} />
         </button>
         <button
+          data-tour="notes-new"
           onClick={onAdd}
           className="h-10 px-1.5 font-body text-[13px] font-medium text-[#A7773F] flex-shrink-0 whitespace-nowrap hover:opacity-80 transition-opacity"
         >
@@ -223,13 +234,18 @@ export default function NotesLanding({
                   <div key={i} className="h-[62px] border-t border-border/40 first:border-t-0 animate-pulse" />
                 ))}
               </div>
+            ) : recent.length === 0 && touring ? (
+              <ExampleCard tour="notes-recent">
+                <p className="font-heading text-[16px] text-foreground">Gift ideas</p>
+                <p className="font-body text-[12.5px] text-muted-foreground mt-0.5">Candle for Mom, the blue scarf, a book for Ana…</p>
+              </ExampleCard>
             ) : recent.length === 0 ? (
-              <div className="bg-card border border-border/60 rounded-2xl py-8 text-center">
-                <p className="font-heading text-base text-foreground">{query ? "No notes match your search." : pinned.length ? "Everything else is pinned." : "No notes yet."}</p>
-                {!query && !pinned.length && <p className="text-xs text-muted-foreground mt-1">Tap + Note to write your first one.</p>}
+              <div data-tour="notes-recent" className="bg-card border border-border/60 rounded-2xl py-8 text-center">
+                <p className="font-heading text-base text-foreground">{query ? "No notes match your search." : pinned.length ? "Everything else is pinned." : "Write your first note"}</p>
+                {!query && !pinned.length && <button type="button" onClick={() => onQuickCapture()} className="mt-3 px-4 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px]">New note</button>}
               </div>
             ) : (
-              <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">
+              <div data-tour="notes-recent" className="bg-card border border-border/60 rounded-2xl overflow-hidden">
                 {recent.map(renderNoteRow)}
                 {!searching && recentAll.length > 3 && (
                   <button onClick={() => setShowAllRecent((v) => !v)} className="w-full border-t border-border/40 px-4 py-2.5 text-left font-body text-[12px] font-medium text-[#A7773F]">
@@ -251,14 +267,22 @@ export default function NotesLanding({
                 <div key={i} className="h-[62px] border-t border-border/40 first:border-t-0 animate-pulse" />
               ))}
             </div>
+          ) : recentChecklists.length === 0 && touring ? (
+            <ExampleCard tour="notes-checklists">
+              <p className="font-heading text-[16px] text-foreground">Grocery run</p>
+              <p className="font-body text-[11px] text-muted-foreground mt-0.5">1 of 4</p>
+              <div className="h-1 rounded-full bg-[#EFE9DF] overflow-hidden mt-2"><div className="h-full w-1/4 rounded-full bg-[#7D8A53]" /></div>
+              <p className="font-body text-[12.5px] text-foreground mt-2">○ Eggs · ○ Spinach · ○ Oat milk</p>
+            </ExampleCard>
           ) : recentChecklists.length === 0 ? (
-            <div className="bg-card border border-border/60 rounded-2xl py-8 text-center">
+            <div data-tour="notes-checklists" className="bg-card border border-border/60 rounded-2xl py-8 text-center">
               <p className="font-body text-[14px] text-[#7C7A76]">
-                {query ? "No checklists match your search." : "No checklists yet."}
+                {query ? "No checklists match your search." : "Start a list, or import one from a recipe"}
               </p>
+              {!query && <button type="button" onClick={() => onQuickCapture("list")} className="mt-3 px-4 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px]">New list</button>}
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div data-tour="notes-checklists" className="space-y-2.5">
               {recentChecklists.map((n) => {
                 const items = n.list_items || [];
                 const done = items.filter((it) => it.checked).length;
@@ -319,14 +343,22 @@ export default function NotesLanding({
                 <div key={i} className="h-[62px] border-t border-border/40 first:border-t-0 animate-pulse" />
               ))}
             </div>
+          ) : filteredPlaces.length === 0 && touring ? (
+            <ExampleCard tour="notes-places">
+              <div className="flex items-center gap-3">
+                <span className="w-11 h-11 rounded-xl bg-[#E3D6C3] flex items-center justify-center flex-shrink-0"><MapPin className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} /></span>
+                <div className="min-w-0"><p className="font-heading text-[16px] text-foreground">A café to try</p><p className="font-body text-[12px] text-muted-foreground">Café · saved from a TikTok link</p></div>
+              </div>
+            </ExampleCard>
           ) : filteredPlaces.length === 0 ? (
-            <div className="bg-card border border-border/60 rounded-2xl py-8 text-center">
+            <div data-tour="notes-places" className="bg-card border border-border/60 rounded-2xl py-8 text-center">
               <p className="font-body text-[14px] text-[#7C7A76]">
-                {query ? "No saved places match your search." : "Nowhere saved yet."}
+                {query ? "No saved places match your search." : "Save a spot from a TikTok, Instagram or Maps link"}
               </p>
+              {!query && <button type="button" onClick={onAddPlace} className="mt-3 px-4 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px]">Save a place</button>}
             </div>
           ) : (
-            <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">
+            <div data-tour="notes-places" className="bg-card border border-border/60 rounded-2xl overflow-hidden">
               {placeGroups.filter((g) => g.list.length).map((g, gi) => (
                 <div key={g.key} className={gi ? "border-t border-border/60" : ""}>
                   <button onClick={() => togglePlaceGroup(g.key)} aria-expanded={!placeShut[g.key]}

@@ -145,7 +145,7 @@ export default function WeeklyPopup({ user, prefs }) {
   const carryList = (d?.prevItems || []).filter((i) => !i.done);
 
   return (
-    <div className={`fixed inset-0 z-[80] bg-[#F7F3EC] overflow-y-auto transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} role="dialog" aria-modal="true" aria-label="Weekly review">
+    <div data-guia-overlay className={`fixed inset-0 z-[80] bg-[#F7F3EC] overflow-y-auto transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} role="dialog" aria-modal="true" aria-label="Weekly review">
       <div className="max-w-md mx-auto min-h-full flex flex-col px-5 pb-8" style={{ paddingTop: "calc(env(safe-area-inset-top) + 18px)" }}>
         <div className="flex items-center justify-between">
           <div className="w-8" />

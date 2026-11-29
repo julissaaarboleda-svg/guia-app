@@ -1,0 +1,74 @@
+import { base44 } from "@/api/base44Client";
+import { ent } from "@/lib/freshEntities";
+
+// First-visit spotlight tours. Seen/skipped is kept per account (prefs
+// "tour_<id>" = when) and on this device, so a tour shows once everywhere.
+// "Show tours again" in Settings sets "tours_reset"; anything seen before
+// that counts as unseen.
+const LOCAL = (email, id) => `guia-tour:${email || "me"}:${id}`;
+let me = null;
+const who = async () => { if (me) return me; try { me = (await base44.auth.me())?.email || ""; } catch { me = ""; } return me; };
+
+const cachedReset = () => { try { return Number(JSON.parse(localStorage.getItem("guia:nav-prefs") || "null")?.tours_reset) || 0; } catch { return 0; } };
+
+export async function tourSeen(id) {
+  const email = await who();
+  const local = Number(localStorage.getItem(LOCAL(email, id))) || 0;
+  if (local && local > cachedReset()) return true;
+  try {
+    const p = (await ent.UserPreferences.filter({ user_email: email }))[0] || {};
+    const seen = Number(p[`tour_${id}`]) || 0;
+    if (seen && seen > (Number(p.tours_reset) || 0)) { try { localStorage.setItem(LOCAL(email, id), String(seen)); } catch { /* fine */ } return true; }
+  } catch { /* offline: show it */ }
+  return false;
+}
+
+export async function markTourSeen(id) {
+  const email = await who();
+  const now = Date.now();
+  try { localStorage.setItem(LOCAL(email, id), String(now)); } catch { /* fine */ }
+  const patch = { [`tour_${id}`]: now };
+  try {
+    const p = (await ent.UserPreferences.filter({ user_email: email }))[0];
+    if (p?.id) await ent.UserPreferences.update(p.id, patch);
+    else if (email) await ent.UserPreferences.create({ user_email: email, ...patch });
+  } catch { /* seen on this device anyway */ }
+}
+
+// Settings → Show tab tours again.
+export async function resetTours() {
+  const email = await who();
+  const now = Date.now();
+  try { Object.keys(localStorage).filter((k) => k.startsWith("guia-tour:")).forEach((k) => localStorage.removeItem(k)); } catch { /* fine */ }
+  const patch = { tours_reset: now };
+  const p = (await ent.UserPreferences.filter({ user_email: email }))[0];
+  if (p?.id) await ent.UserPreferences.update(p.id, patch);
+  else if (email) await ent.UserPreferences.create({ user_email: email, ...patch });
+  window.dispatchEvent(new CustomEvent("guia:prefs-patch", { detail: patch }));
+}
+
+// ---- The stops, per tab ----------------------------------------------------
+export const TOURS = {
+  notes: [
+    { target: "notes-toggle", title: "Three kinds of things", body: "Notes for writing, Checklists for lists, and Saved places for spots you want to try.", view: "notes" },
+    { target: "notes-recent", title: "Notes", body: "Free writing with photos, files and links. You can turn any note into a list.", view: "notes" },
+    { target: "notes-checklists", title: "Checklists", body: "Shopping and to-do lists. Import one from a link or photo, and keep the steps on the paper icon.", view: "checklists" },
+    { target: "notes-places", title: "Saved places", body: "Spots you want to try. Paste a TikTok, Instagram or Maps link and Guía finds the place.", view: "places" },
+    { target: "notes-new", title: "Add something new", body: "This adds to whichever one you're looking at.", view: "notes", round: true },
+    { target: "notes-search", title: "Find it later", body: "Search looks through what's on screen: notes, checklists or places.", view: "notes", round: true },
+  ],
+  "notes-checklist": [
+    { target: "list-add", title: "Add items", body: "Type an item and tap +. Tap an item to check it off." },
+    { target: "list-import", title: "Import a list", body: "Give it a recipe, instructions or a pattern as a link, photo or file. Guía finds the items for you. Attach photo and Add link just keep things on the list." },
+    { target: "list-paper", title: "Steps and notes", body: "The paper icon holds the how-to steps. Open it while you work and tap each step to cross it off.", round: true },
+  ],
+  "notes-place": [
+    { target: "place-been", title: "Been there?", body: "Mark it once you've gone, then give it stars.", round: true },
+    { target: "place-links", title: "Its links", body: "The website, Instagram and TikTok, plus the post you saved it from." },
+    { target: "place-actions", title: "Get there", body: "Directions opens your maps app. Edit changes the details or adds notes." },
+  ],
+  "notes-note": [
+    { target: "note-attach", title: "Attach things", body: "Add photos and files to a note.", round: true },
+    { target: "note-makelist", title: "Make a list from this", body: "Paste a recipe or instructions in the note, then tap this to turn it into a checklist.", round: true },
+  ],
+};

@@ -238,7 +238,7 @@ export default function DailyWelcome({ user, prefs }) {
     timerRef.current = setTimeout(step, 1200);
   };
 
-  if (!show) return deciding ? <div className="fixed inset-0 z-[79] bg-[#F7F3EC]" aria-hidden="true" /> : null;
+  if (!show) return deciding ? <div data-guia-overlay className="fixed inset-0 z-[79] bg-[#F7F3EC]" aria-hidden="true" /> : null;
 
   const first = (prefs?.display_name || user?.full_name || "").trim().split(/\s+/)[0];
   const greet = part === "morning" ? "Good morning" : part === "afternoon" ? "Good afternoon" : "Good evening";
@@ -247,7 +247,7 @@ export default function DailyWelcome({ user, prefs }) {
   const WxIcon = w ? (!wx.isDay && w.icon === "sun" ? Moon : WX_ICON[w.icon] || Cloud) : null;
 
   return (
-    <div className={`fixed inset-0 z-[100] bg-[#F7F3EC] text-[#2E2A27] overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
+    <div data-guia-overlay className={`fixed inset-0 z-[100] bg-[#F7F3EC] text-[#2E2A27] overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
       role="dialog" aria-label="Daily welcome">
       <style>{`
         @keyframes dwRise{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
