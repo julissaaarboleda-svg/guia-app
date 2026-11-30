@@ -175,3 +175,30 @@ export function buildReview({ routines = [], tasks = [], goals = [], finItems = 
 
   return { headline, sub, rate, tasksDone: finished.length, stepsDone, billsPaid: paidThisWeek.length, billsPaidAmt, routineRows, best, wins: wins.slice(0, 4), money: moneyCard, comingUp: comingUp.slice(0, 5), suggestions: sug.slice(0, 6) };
 }
+
+// Is one of the week's picks already done? Ticked on Home, or the thing behind
+// it was finished anywhere: a task completed, a goal step checked off (or the
+// goal reached), a bill paid.
+export function goalStepOf(it, goals = []) {
+  if (it?.kind !== "goal" || !it.refId) return null;
+  const g = goals.find((x) => x.id === it.refId);
+  if (!g) return null;
+  const suffix = ` (${g.title})`;
+  const text = String(it.text || "");
+  const stepText = text.endsWith(suffix) ? text.slice(0, -suffix.length) : null;
+  const idx = stepText == null ? -1 : (g.sub_tasks || []).findIndex((s) => s.text === stepText);
+  return { goal: g, idx };
+}
+export function pickIsDone(it, { tasks = [], goals = [], finItems = [] } = {}, doneMap = {}) {
+  if (doneMap?.[it.id]) return true;
+  if (!it.refId) return false;
+  if (it.kind === "task") return !!tasks.find((t) => t.id === it.refId)?.completed;
+  if (it.kind === "goal") {
+    const gs = goalStepOf(it, goals);
+    if (!gs) return false;
+    if (gs.goal.status === "done") return true;
+    return gs.idx >= 0 && !!gs.goal.sub_tasks[gs.idx].completed;
+  }
+  if (it.kind === "bill") { const b = finItems.find((x) => x.id === it.refId); return !!b && isPaid(b); }
+  return false;
+}

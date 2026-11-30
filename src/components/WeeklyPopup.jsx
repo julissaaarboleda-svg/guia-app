@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, X, ArrowRight, CornerDownRight, Plus } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
-import { reviewWeek, buildReview, activeFocus, weeklyDue, WEEKLY_SEEN_KEY } from "@/lib/weekly";
+import { reviewWeek, buildReview, activeFocus, weeklyDue, WEEKLY_SEEN_KEY, pickIsDone } from "@/lib/weekly";
 
 const safe = async (p) => { try { return (await p) || []; } catch { return []; } };
 const money = (n) => `$${Math.round(Number(n) || 0).toLocaleString("en-US")}`;
@@ -41,7 +41,7 @@ export default function WeeklyPopup({ user, prefs }) {
     const rev = buildReview({ routines, tasks, goals, finItems, trips }, week);
     // Last week's picks: what got done, and what can carry over.
     const prev = p.week_focus?.week === week.key ? p.week_focus : null;
-    const pickDone = (it) => !!prev?.done?.[it.id] || (it.kind === "task" && it.refId && !!tasks.find((t) => t.id === it.refId)?.completed);
+    const pickDone = (it) => pickIsDone(it, { tasks, goals, finItems }, prev?.done);
     const prevItems = (prev?.items || []).map((it) => ({ ...it, done: pickDone(it) }));
     const carry = prevItems.filter((it) => !it.done).map((it) => ({ text: it.text, kind: it.kind, refId: it.refId, tag: "carried over" }));
     const sugg = (rev.suggestions || []).map((s) => ({ ...s, tag: KIND_TAG[s.kind] || "" }));

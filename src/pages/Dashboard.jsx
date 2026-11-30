@@ -9,7 +9,7 @@ import UpNext from "@/components/home/UpNext";
 import LifeProgress from "@/components/home/LifeProgress";
 import Reveal from "@/components/home/Reveal";
 import WeekFocus from "@/components/home/WeekFocus";
-import { activeFocus } from "@/lib/weekly";
+import { activeFocus, pickIsDone, goalStepOf } from "@/lib/weekly";
 import { Link } from "react-router-dom";
 import RingsCustomizer from "@/components/home/RingsCustomizer";
 import { getAiUsage } from "@/api/base44Client";
@@ -229,11 +229,7 @@ export default function Dashboard() {
   // This week's 3: a pick counts as done when ticked, or when its to-do is completed anywhere.
   const weekFocusNow = activeFocus(prefs);
   const weatherPlace = pickedPlace || prefs?.weather_place || (() => { try { return JSON.parse(localStorage.getItem("guia:nav-prefs") || "null")?.weather_place || null; } catch { return null; } })();
-  const isPickDone = (it) => {
-    if (weekFocusNow?.done?.[it.id]) return true;
-    if (it.kind === "task" && it.refId) return !!tasks.find((t) => t.id === it.refId)?.completed;
-    return false;
-  };
+  const isPickDone = (it) => pickIsDone(it, { tasks, goals, finItems }, weekFocusNow?.done);
   const starIds = useMemo(() => new Set((weekFocusNow?.items || []).filter((x) => x.kind === "task" && x.refId).map((x) => x.refId)), [weekFocusNow]);
   const markPickDone = async (id, done) => {
     const f = prefs?.week_focus;
@@ -250,6 +246,13 @@ export default function Dashboard() {
       const completed_at = done ? new Date().toISOString() : null;
       setTasks((prev) => prev.map((t) => (t.id === item.refId ? { ...t, completed: done, completed_at } : t)));
       try { await ent.Task.update(item.refId, { completed: done, completed_at }); } catch { /* ignore */ }
+    }
+    // A goal step: check it off on the goal too.
+    const gs = goalStepOf(item, goals);
+    if (gs && gs.idx >= 0) {
+      const sub_tasks = gs.goal.sub_tasks.map((st, k) => (k === gs.idx ? { ...st, completed: done, completed_at: done ? new Date().toISOString() : null } : st));
+      setGoals((prev) => prev.map((g) => (g.id === gs.goal.id ? { ...g, sub_tasks } : g)));
+      try { await ent.Goal.update(gs.goal.id, { sub_tasks }); } catch { /* ignore */ }
     }
   };
   const ringsInHero = heroMode === "photo_rings" && progress.length > 0;
