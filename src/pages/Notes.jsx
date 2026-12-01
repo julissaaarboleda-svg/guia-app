@@ -77,6 +77,10 @@ export default function Notes() {
   const [placeView, setPlaceView] = useState(null);
   const newItemRef = useRef(null);
   const autoSaveTimer = useRef(null);
+  // Always the note as it is right now, for saves that finish later (autosave,
+  // link previews) so they never write back an older copy of the note.
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
   const { toast } = useToast();
 
   const load = async () => {
@@ -179,7 +183,13 @@ export default function Notes() {
   useEffect(() => {
     if (!selected || adding) return;
     if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current);
-    autoSaveTimer.current = setTimeout(() => { persistNote(selected, false); }, 900);
+    const id = selected.id;
+    autoSaveTimer.current = setTimeout(() => {
+      // Save the latest note, not the copy from when typing paused: a checkbox,
+      // new item or move made in the meantime must not be undone.
+      const cur = selectedRef.current;
+      if (cur && cur.id === id) persistNote(cur, false);
+    }, 900);
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
   }, [selected?.title, selected?.content, selected?.list_note, (selected?.list_steps_done || []).join("\u0001")]);
 
@@ -285,8 +295,14 @@ export default function Notes() {
     let alive = true;
     const id = selected.id;
     (async () => {
-      const updated = await Promise.all(atts.map((a) => (a.type === "link" && !a.preview_checked ? linkAttachment(a.url) : a)));
+      const fresh = await Promise.all(atts.filter((a) => a.type === "link" && !a.preview_checked).map((a) => linkAttachment(a.url)));
       if (!alive) return;
+      // Merge the previews into the attachments as they are now, so photos or
+      // links added (or removed) while previews loaded are kept.
+      const byUrl = new Map(fresh.map((f) => [f.url, f]));
+      const cur = selectedRef.current;
+      if (!cur || cur.id !== id) return;
+      const updated = (cur.attachments || []).map((a) => (a.type === "link" && !a.preview_checked && byUrl.has(a.url) ? byUrl.get(a.url) : a));
       setSelected((sel) => (sel && sel.id === id ? { ...sel, attachments: updated } : sel));
       setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, attachments: updated } : n)));
       ent.Note.update(id, { attachments: updated }).catch(() => {});
