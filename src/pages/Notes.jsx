@@ -10,7 +10,7 @@ import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import {
   Plus, Trash2, List, FileText, Check, ArrowLeft, Paperclip, Pencil,
-  Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon,
+  Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon, CalendarPlus,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
@@ -18,6 +18,9 @@ import ImportListSheet from "@/components/notes/ImportListSheet";
 import ListInstructionsSheet from "@/components/notes/ListInstructionsSheet";
 import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
+import SocialPlaces from "@/components/social/SocialPlaces";
+import SharePlanSheet from "@/components/social/SharePlanSheet";
+import { useLocation } from "react-router-dom";
 import { stepsToHtml, firstLine, hasText } from "@/lib/listInstructions";
 import { linkAttachment } from "@/lib/linkPreview";
 import NoteAttachments from "@/components/notes/NoteAttachments";
@@ -75,6 +78,11 @@ export default function Notes() {
   const [placeForm, setPlaceForm] = useState(null); // { id?, name, type, address } | null
   const [placeMenu, setPlaceMenu] = useState(null);
   const [placeView, setPlaceView] = useState(null);
+  const [placeShare, setPlaceShare] = useState(null); // { place, mode: "share" | "plan" }
+  // ?places=plans (from Home) opens Saved places with plans showing.
+  const { search: urlSearch } = useLocation();
+  const placesParam = new URLSearchParams(urlSearch).get("places");
+  const [socialOpen] = useState(placesParam === "plans" ? "plans" : placesParam === "shared" ? "shared" : null);
   const newItemRef = useRef(null);
   const autoSaveTimer = useRef(null);
   // Always the note as it is right now, for saves that finish later (autosave,
@@ -384,6 +392,23 @@ export default function Notes() {
   // ---- Saved Places ----
   const openAddPlace = () => setPlaceForm({ name: "", type: "", address: "", place_id: "", maps_url: "", photo_url: "", photo_credit: "", notes: "", visited: false, rating: 0, visited_on: "", source_url: "", source_kind: "", website_url: "", instagram_url: "", tiktok_url: "" });
   const openEditPlace = (p) => { setPlaceMenu(null); setPlaceForm({ id: p.id, name: p.name || "", type: p.type || "", address: p.address || "", place_id: p.place_id || "", maps_url: p.maps_url || "", photo_url: p.photo_url || "", photo_credit: p.photo_credit || "", notes: p.notes || "", visited: !!p.visited, rating: Number(p.rating) || 0, visited_on: p.visited_on || "", source_url: p.source_url || "", source_kind: p.source_kind || "", website_url: p.website_url || "", instagram_url: p.instagram_url || "", tiktok_url: p.tiktok_url || "" }); };
+
+  // A place a friend shared (public details only) becomes your own saved place.
+  const saveSharedPlace = async (pl, from) => {
+    const have = savedPlaces.find((x) => (pl.place_id && x.place_id === pl.place_id) || String(x.name || "").trim().toLowerCase() === String(pl.name || "").trim().toLowerCase());
+    if (have) return have;
+    const rec = { name: pl.name, type: pl.type || "", address: pl.address || "", place_id: pl.place_id || null, maps_url: pl.maps_url || null, photo_url: pl.photo_url || null, photo_credit: pl.photo_credit || null, website_url: pl.website_url || null, instagram_url: pl.instagram_url || null, tiktok_url: pl.tiktok_url || null, notes: "", visited: false, rating: 0, source_kind: "friend", source_url: null, shared_by: from?.name || null, links_checked: true };
+    const created = await ent.SavedPlace.create(rec);
+    setSavedPlaces((prev) => [created, ...prev]);
+    return created;
+  };
+  const markPlanVisited = async (pl) => {
+    const rec = await saveSharedPlace(pl);
+    const today = new Date().toISOString().slice(0, 10);
+    const patch = { visited: true, visited_on: rec.visited_on || today };
+    await ent.SavedPlace.update(rec.id, patch);
+    setSavedPlaces((prev) => prev.map((x) => (x.id === rec.id ? { ...x, ...patch } : x)));
+  };
 
   const savePlace = async () => {
     if (!placeForm?.name?.trim()) return;
@@ -751,7 +776,8 @@ export default function Notes() {
         onPlaceMenu={(p) => setPlaceMenu(p)}
         onPlaceOpen={(p) => setPlaceView(p)}
         touring={touring}
-        tourView={tourView}
+        tourView={tourView || (socialOpen && !touring ? "places" : null)}
+        socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} startOpen={socialOpen} toast={toast} />}
       />
       <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />
       <NewCollectionSheet
@@ -786,7 +812,9 @@ export default function Notes() {
         onClose={() => setPlaceView(null)}
         onEdit={(p) => { setPlaceView(null); openEditPlace(p); }}
         onPatch={patchPlace}
+        onShare={(pl, mode) => setPlaceShare({ place: pl, mode })}
       />
+      {placeShare && <SharePlanSheet place={placeShare.place} mode={placeShare.mode} onClose={() => setPlaceShare(null)} onDone={(msg) => toast({ title: msg })} />}
       <PlaceMenuSheet
         place={placeMenu}
         onClose={() => setPlaceMenu(null)}
@@ -1124,7 +1152,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
   );
 }
 
-function PlaceViewSheet({ place, onClose, onEdit, onPatch }) {
+function PlaceViewSheet({ place, onClose, onEdit, onPatch, onShare }) {
   const [settled, setSettled] = useState(false); // let the sheet slide in before the tour
   useEffect(() => { setSettled(false); if (!place?.id) return; const t = setTimeout(() => setSettled(true), 400); return () => clearTimeout(t); }, [place?.id]);
   // Places saved before links existed: look up the website and socials once.
@@ -1208,6 +1236,15 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch }) {
               <Pencil className="w-4 h-4" /> Edit
             </button>
           </div>
+          <div data-tour="place-friends" className="flex gap-2 mt-2">
+            <button type="button" onClick={() => onShare?.(place, "share")} className="flex-1 inline-flex items-center justify-center gap-2 border border-[#A7773F] text-[#8A5F2F] rounded-full py-2.5 text-[14px]">
+              <Share2 className="w-4 h-4" /> Share
+            </button>
+            <button type="button" onClick={() => onShare?.(place, "plan")} className="flex-1 inline-flex items-center justify-center gap-2 border border-[#A7773F] text-[#8A5F2F] rounded-full py-2.5 text-[14px]">
+              <CalendarPlus className="w-4 h-4" /> Plan a visit
+            </button>
+          </div>
+          {place.shared_by && <p className="text-[11.5px] text-muted-foreground mt-3 text-center">Shared by {place.shared_by}</p>}
         </div>
       </div>
     </div>

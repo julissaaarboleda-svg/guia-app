@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CircleCheck, Target, Receipt, CalendarOff, ChevronRight } from "lucide-react";
+import { ArrowRight, CircleCheck, Target, Receipt, CalendarOff, ChevronRight, Users } from "lucide-react";
 import { getModule } from "@/lib/homeModules";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 
@@ -7,6 +7,7 @@ const KIND = {
   task: { Icon: CircleCheck, color: "#A7773F" },
   step: { Icon: Target, color: "#A7773F" },
   bill: { Icon: Receipt, color: "#A77C81" },
+  plan: { Icon: Users, color: "#7D8A53" },
 };
 
 export default function UpNext({ items, comingUp = [], undated = [] }) {

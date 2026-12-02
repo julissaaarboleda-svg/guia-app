@@ -12,6 +12,8 @@ import { dataVersion, dataV2Wanted, dataV2Problem } from "@/api/base44Client";
 import WelcomeSettings from "@/components/WelcomeSettings";
 import WeeklySettings from "@/components/WeeklySettings";
 import TourSettings from "@/components/TourSettings";
+import FriendsSettings from "@/components/social/FriendsSettings";
+import { syncProfile } from "@/lib/social";
 import SampleDataSettings from "@/components/SampleDataSettings";
 import CalendarSync from "@/components/settings/CalendarSync";
 import { Link } from "react-router-dom";
@@ -89,6 +91,7 @@ export default function Settings() {
       setAvatarPhoto(file_url);
       await ent.UserPreferences.update(prefs.id, { avatar_url: file_url, avatar_pos: null });
       setPrefs(prev => ({ ...prev, avatar_url: file_url, avatar_pos: null }));
+      syncProfile({ avatar_url: file_url }).catch(() => {});
     } catch (err) {
       console.error(err);
       toast({ title: "Couldn't upload that photo — try again", variant: "destructive" });
@@ -102,6 +105,7 @@ export default function Settings() {
       await ent.UserPreferences.update(prefs.id, { avatar_url: null });
       setAvatarPhoto(null);
       setPrefs(prev => ({ ...prev, avatar_url: null }));
+      syncProfile({ avatar_url: null }).catch(() => {});
       toast({ title: "Photo removed — using your color" });
     } catch (err) {
       toast({ title: "Couldn't remove photo — try again", variant: "destructive" });
@@ -198,6 +202,7 @@ export default function Settings() {
         setPrefs(created);
       }
       await syncNameToProjects(name.trim());
+      syncProfile({ name: name.trim() }).catch(() => {});
       setInitial(snapshot(name, tagline, word, intention, selected, sectionOrder));
       if (navChanged) {
         // The menu is built at load time, so changing sections needs a refresh.
@@ -354,6 +359,7 @@ export default function Settings() {
       </div>}
       <div className="mb-6"><WelcomeSettings /></div>
       <div className="mb-6"><WeeklySettings /></div>
+      <div className="mb-6"><FriendsSettings /></div>
       <div className="mb-6"><TourSettings /></div>
       <div className="mb-6"><SampleDataSettings /></div>
       <div className="mb-6"><CalendarSync /></div>

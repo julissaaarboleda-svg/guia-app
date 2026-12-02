@@ -10,6 +10,7 @@ import LifeProgress from "@/components/home/LifeProgress";
 import Reveal from "@/components/home/Reveal";
 import WeekFocus from "@/components/home/WeekFocus";
 import { activeFocus, pickIsDone, goalStepOf } from "@/lib/weekly";
+import { loadSocial, socialCache } from "@/lib/social";
 import { Link } from "react-router-dom";
 import RingsCustomizer from "@/components/home/RingsCustomizer";
 import { getAiUsage } from "@/api/base44Client";
@@ -198,7 +199,16 @@ export default function Dashboard() {
   );
   const upNext = useMemo(() => buildUpNext({ trips, projects, bizEntries }), [trips, projects, bizEntries]);
   const undated = useMemo(() => countUndated({ tasks, finItems }), [tasks, finItems]);
-  const comingUp = useMemo(() => buildComingUp({ tasks, goals, finItems, projects }), [tasks, goals, finItems, projects]);
+  // Plans with friends, for Coming up.
+  const [social, setSocial] = useState(socialCache());
+  useEffect(() => {
+    const on = (e) => setSocial(e.detail);
+    window.addEventListener("guia:social", on);
+    loadSocial().catch(() => {});
+    return () => window.removeEventListener("guia:social", on);
+  }, []);
+  const plansForHome = useMemo(() => (social?.plans || []).map((p) => ({ ...p, myStatus: p.mine ? "in" : p.guests?.find((g) => g.id === social?.me?.id)?.status })), [social]);
+  const comingUp = useMemo(() => buildComingUp({ tasks, goals, finItems, projects, plans: plansForHome }), [tasks, goals, finItems, projects, plansForHome]);
   const progress = useMemo(() => {
     const list = buildProgress({ routines, selection: prefs?.life_rings, trips, projects, goals, finItems: allFin, business: bizProgress, spending: spendingProgress, credit: creditProg });
     // Until everything is in, show quiet empty rings with their labels.

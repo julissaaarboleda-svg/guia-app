@@ -37,7 +37,7 @@ export default function NotesLanding({
   onQuickCapture, onOpenCollection, onOpenNote,
   onNewCollection, onLongPressCollection, onNoteMenu,
   onAddPlace, onPlaceMenu, onPlaceOpen,
-  touring = false, tourView = null,
+  touring = false, tourView = null, socialSlot = null,
 }) {
   const [view, setView] = useState("notes"); // "notes" | "checklists" | "places"
   useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
@@ -327,6 +327,7 @@ export default function NotesLanding({
       {/* ---------------- SAVED PLACES VIEW ---------------- */}
       {view === "places" && (
         <>
+          {!query && socialSlot}
           {placeTypes.length > 0 && (
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
               {["All", ...placeTypes].map((t) => (

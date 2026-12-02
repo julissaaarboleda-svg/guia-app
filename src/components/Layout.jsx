@@ -8,6 +8,7 @@ import FeedbackModal from "@/components/feedback/FeedbackModal";
 import BottomNav from "@/components/BottomNav";
 import DailyWelcome from "@/components/DailyWelcome";
 import WeeklyPopup from "@/components/WeeklyPopup";
+import FriendRequestPopup from "@/components/social/FriendRequestPopup";
 import GuiaHeader from "@/components/GuiaHeader";
 import { useAuth } from "@/lib/AuthContext";
 import { SECTION_META, DEFAULT_SECTION_ORDER, normalizeSections, normalizeOrder, isSectionActive } from "@/lib/navSections";
@@ -178,6 +179,7 @@ export default function Layout() {
         <BottomNav prefs={prefs} onFeedback={() => setShowFeedback(true)} />
         <DailyWelcome user={user} prefs={prefs} />
         <WeeklyPopup user={user} prefs={prefs} />
+        {user && <FriendRequestPopup />}
       </div>
     </div>
   );

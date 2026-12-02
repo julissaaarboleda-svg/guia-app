@@ -128,8 +128,16 @@ export function countUndated({ tasks = [], finItems = [] }) {
   ];
 }
 
-export function buildComingUp({ tasks = [], goals = [], finItems = [], projects = [] }, now = new Date(), limit = 3) {
+export function buildComingUp({ tasks = [], goals = [], finItems = [], projects = [], plans = [] }, now = new Date(), limit = 3) {
   const out = [];
+  // Plans with friends (today included), unless you said you can't make it.
+  plans.forEach((p) => {
+    if (!p.date || p.closed || p.myStatus === "out") return;
+    const n = differenceInCalendarDays(parseISO(p.date), now);
+    if (n < 0 || n > 14) return;
+    const who = p.mine ? "Plan" : `${p.owner?.first || "A friend"}'s plan`;
+    out.push({ id: `plan-${p.id}`, kind: "plan", title: p.place?.name || "Plan", sub: p.myStatus === "invited" ? `${who} · answer?` : who, path: "/notes?places=plans", _days: n, due: p.date });
+  });
   const within = (d) => { if (!d) return null; const n = differenceInCalendarDays(parseISO(String(d).slice(0, 10)), now); return n >= 1 && n <= 14 ? n : null; };
   tasks.forEach((t) => {
     const n = !t.completed && within(t.due_date); if (!n) return;
@@ -155,7 +163,7 @@ export function buildComingUp({ tasks = [], goals = [], finItems = [], projects 
     out.push({ id: `bill-${f.id}`, kind: "bill", title: amt ? `${f.name} · $${amt.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : f.name, sub: "Finance", path: "/finance", _days: n, due: f.due_date });
   });
   out.sort((a, b) => a._days - b._days);
-  return out.slice(0, limit).map((x) => ({ ...x, when: x._days === 1 ? "Tomorrow" : x._days <= 6 ? format(parseISO(String(x.due).slice(0, 10)), "EEE · MMM d") : format(parseISO(String(x.due).slice(0, 10)), "MMM d") }));
+  return out.slice(0, limit).map((x) => ({ ...x, when: x._days === 0 ? "Today" : x._days === 1 ? "Tomorrow" : x._days <= 6 ? format(parseISO(String(x.due).slice(0, 10)), "EEE · MMM d") : format(parseISO(String(x.due).slice(0, 10)), "MMM d") }));
 }
 
 export function buildUpNext({ trips = [], projects = [], bizEntries = [] }) {

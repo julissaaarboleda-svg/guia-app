@@ -1,0 +1,127 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
+import { X, UserPlus, Check, Loader2 } from "lucide-react";
+import Avatar from "@/components/social/Avatar";
+import { loadSocial, socialCache, sharePlace, makePlan, planText, todayKey } from "@/lib/social";
+
+// Share a saved place with friends, or plan a visit together.
+// mode: "share" | "plan". Only the place itself is shared: never your notes,
+// stars or "been there".
+export default function SharePlanSheet({ place, mode, onClose, onDone }) {
+  const nav = useNavigate();
+  const [s, setS] = useState(socialCache());
+  const [picked, setPicked] = useState([]);
+  const [outside, setOutside] = useState(false);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [note, setNote] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [err, setErr] = useState("");
+  const [shown, setShown] = useState(false);
+  const [toText, setToText] = useState(null); // a saved plan waiting to be texted (needs its own tap on iPhone)
+
+  useEffect(() => {
+    requestAnimationFrame(() => setShown(true));
+    loadSocial(!socialCache()).then(setS).catch(() => setErr("Couldn't load your friends. Check your connection."));
+  }, []);
+
+  const friends = s?.friends || [];
+  const plan = mode === "plan";
+  const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  const close = () => { setShown(false); setTimeout(onClose, 220); };
+
+  const textOutside = async (pl) => {
+    const text = planText(pl);
+    try { if (navigator.share) { await navigator.share({ text }); close(); return; } } catch (e) { if (e?.name === "AbortError") return; }
+    try { await navigator.clipboard.writeText(text); window.alert("Copied. Paste it in a text to your friend."); close(); } catch { setErr("Couldn't open sharing on this device."); }
+  };
+
+  const send = async () => {
+    if (!plan && !picked.length) { setErr("Pick at least one friend."); return; }
+    if (plan && !picked.length && !outside) { setErr("Pick who's going."); return; }
+    setSaving(true); setErr("");
+    try {
+      if (plan) {
+        const r = await makePlan({ place, date: date || null, time: time || null, note, guests: picked, outside: outside ? ["Friends not on Guía"] : [] });
+        onDone?.(picked.length ? `Plan sent to ${picked.length === 1 ? friends.find((f) => f.id === picked[0])?.first || "your friend" : `${picked.length} friends`}` : "Plan saved");
+        if (outside) { setToText(r?.plan || { place, date, time, note }); return; }
+      } else {
+        await sharePlace(picked, place, note);
+        onDone?.(`Shared with ${picked.length === 1 ? friends.find((f) => f.id === picked[0])?.first || "your friend" : `${picked.length} friends`}`);
+      }
+      close();
+    } catch { setErr("That didn't go through. Try again."); }
+    finally { setSaving(false); }
+  };
+
+  return createPortal(
+    <div className={`fixed inset-0 z-[70] flex items-end sm:items-center justify-center transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}>
+      <div className="absolute inset-0 bg-black/40" onClick={close} />
+      <div className={`relative w-full sm:max-w-md bg-[#F7F3EC] rounded-t-3xl sm:rounded-3xl px-5 pt-4 pb-6 max-h-[88vh] overflow-y-auto transition-transform duration-200 ${shown ? "translate-y-0" : "translate-y-6"}`} style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
+        <div className="w-10 h-1 rounded-full bg-[#D9D0C3] mx-auto mb-3" />
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F]">{plan ? "Plan a visit" : "Share this place"}</p>
+            <p className="font-heading text-[21px] text-[#2E2A27] leading-snug truncate">{place.name}</p>
+          </div>
+          <button type="button" onClick={close} aria-label="Close" className="p-1 text-[#8A8076]"><X className="w-5 h-5" /></button>
+        </div>
+
+        {plan && (
+          <div className="mt-4">
+            <p className="text-[12.5px] text-[#6B625A] mb-1.5">When</p>
+            <div className="flex flex-wrap gap-2">
+              <input type="date" min={todayKey()} value={date} onChange={(e) => setDate(e.target.value)} className="h-10 px-3 rounded-xl border border-[#E4DCCF] bg-white text-[14px]" />
+              {date && <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-10 px-3 rounded-xl border border-[#E4DCCF] bg-white text-[14px]" aria-label="Time (optional)" />}
+              <button type="button" onClick={() => { setDate(""); setTime(""); }} className={`h-10 px-4 rounded-xl border text-[13px] ${!date ? "border-[#A7773F] bg-[#EFE8DC] text-[#8A5F2F]" : "border-[#E4DCCF] bg-white text-[#6B625A]"}`}>Sometime</button>
+            </div>
+          </div>
+        )}
+
+        <p className="text-[12.5px] text-[#6B625A] mt-4 mb-1.5">{plan ? "Who's going" : "Send to"}</p>
+        {!s && !err ? (
+          <div className="py-4 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-[#A7773F]" /></div>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {friends.map((f) => {
+              const on = picked.includes(f.id);
+              return (
+                <button key={f.id} type="button" onClick={() => toggle(f.id)}
+                  className={`h-10 pl-1.5 pr-3 rounded-full border flex items-center gap-2 text-[13.5px] ${on ? "border-[#A7773F] bg-[#EFE8DC]" : "border-[#E4DCCF] bg-white"}`}>
+                  <Avatar person={f} size={28} />{f.name}{on && <Check className="w-3.5 h-3.5 text-[#A7773F]" />}
+                </button>
+              );
+            })}
+            {plan && (
+              <button type="button" onClick={() => setOutside((o) => !o)}
+                className={`h-10 px-3 rounded-full border flex items-center gap-1.5 text-[13px] ${outside ? "border-[#A7773F] bg-[#EFE8DC] text-[#8A5F2F]" : "border-dashed border-[#CDBFA8] text-[#6B625A]"}`}>
+                {outside ? <Check className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}Someone not on Guía
+              </button>
+            )}
+          </div>
+        )}
+        {s && !friends.length && (
+          <p className="text-[12.5px] text-[#6B625A] mt-2">
+            No friends on Guía yet. <button type="button" onClick={() => { close(); nav("/settings#friends"); }} className="text-[#8A5F2F] underline underline-offset-2">Find friends</button>
+            {plan ? " or text the plan to someone." : "."}
+          </p>
+        )}
+
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={240} placeholder={plan ? "Brunch after church" : "Add a note (optional)"}
+          className="mt-4 w-full h-11 px-3.5 rounded-xl border border-[#E4DCCF] bg-white text-[14px] outline-none placeholder:text-[#B0A698]" />
+
+        {err && <p className="text-[12.5px] text-destructive mt-2">{err}</p>}
+        {toText ? (
+          <button type="button" onClick={() => textOutside(toText)} className="mt-4 w-full h-12 rounded-full bg-[#A7773F] text-white text-[14px]">Text the plan</button>
+        ) : <button type="button" disabled={saving} onClick={send} className="mt-4 w-full h-12 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[14px] flex items-center justify-center gap-2">
+          {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (outside && !picked.length ? "Save plan" : "Send plan") : "Share"}
+        </button>}
+        <p className="text-[11.5px] text-[#8A8076] mt-2 text-center">
+          {toText ? "Saved. Now text it to your friends who aren't on Guía." : plan ? (outside ? "Next you'll text the plan to friends who aren't on Guía." : "Friends see it in Saved places and on Home, and can tap I'm in.") : "They get the place, photo and links. Your notes and stars stay private."}
+        </p>
+      </div>
+    </div>,
+    document.body
+  );
+}

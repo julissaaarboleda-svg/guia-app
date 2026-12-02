@@ -327,6 +327,13 @@ async function SearchPlacesAutocomplete({ input }) {
   return res.json(); // { predictions: [{ description, placeId }] }
 }
 
+// Friends, shared places and plans (netlify/functions/social.js).
+async function Social(payload) {
+  const headers = await authHeaders();
+  const res = await checkOk(await fetch(`${API_BASE}/social`, { method: "POST", headers, body: JSON.stringify(payload) }));
+  return res.json();
+}
+
 async function UploadFile({ file, private: isPrivate = false }) {
   const uploadFile = await compressImageIfNeeded(file);
   const base64Data = await new Promise((resolve, reject) => {
@@ -399,7 +406,7 @@ export const base44 = {
   },
   entities,
   integrations: {
-    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ListFromSource, LinkPreview, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
+    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
   },
   functions: {
     // KNOWN GAP: base44.functions.invoke("exportTripPdf", ...) (used in TripDetail.jsx)

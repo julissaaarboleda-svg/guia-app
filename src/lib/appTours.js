@@ -66,6 +66,7 @@ export const TOURS = {
     { target: "place-been", title: "Been there?", body: "Mark it once you've gone, then give it stars.", round: true },
     { target: "place-links", title: "Its links", body: "The website, Instagram and TikTok, plus the post you saved it from." },
     { target: "place-actions", title: "Get there", body: "Directions opens your maps app. Edit changes the details or adds notes." },
+    { target: "place-friends", title: "Go with friends", body: "Share the place with a friend on Guía, or plan a visit together. Your notes and stars stay private." },
   ],
   "notes-note": [
     { target: "note-attach", title: "Attach things", body: "Add photos and files to a note.", round: true },
