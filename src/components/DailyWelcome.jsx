@@ -270,17 +270,6 @@ export default function DailyWelcome({ user, prefs }) {
       <div className="max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
           <>
-            {newRelease && (
-              <button type="button" onClick={() => { setWnOpen(newRelease); markWhatsNewSeen(); }}
-                className="dw-a1 w-full mb-3 text-left bg-white border border-[#E6D3B0] rounded-2xl px-3.5 py-3 flex items-center gap-3">
-                <span className="w-9 h-9 rounded-full bg-[#EFE8DC] flex items-center justify-center flex-shrink-0"><Sparkles className="w-[18px] h-[18px] text-[#A7773F]" strokeWidth={1.7} /></span>
-                <span className="flex-1 min-w-0">
-                  <span className="block text-[10.5px] tracking-[0.14em] font-semibold text-[#A7773F]">NEW IN GUÍA</span>
-                  <span className="block text-[14px] text-[#2E2A27] truncate">{headline(newRelease)}</span>
-                </span>
-                <ChevronRight className="w-4 h-4 text-[#A7773F]" />
-              </button>
-            )}
             {wx && w ? <WeatherSky kind={w.icon} night={part === "evening" || !wx.isDay} part={part} /> : <Sky part={part} />}
             <p className="dw-a1 text-center text-[11px] tracking-[0.2em] text-[#7A716A] mt-2">{dateStr}</p>
             <h1 className="dw-a1 font-heading text-center text-[30px] leading-[1.15] mt-1">{greet}{first ? "," : ""}<br />{first}</h1>
@@ -295,6 +284,18 @@ export default function DailyWelcome({ user, prefs }) {
               </div>
             ) : (
               <p className="dw-a2 text-center text-[13px] italic text-[#7A716A] mt-1 mb-4">Clarity to navigate. Freedom to be you.</p>
+            )}
+
+            {newRelease && (
+              <button type="button" onClick={() => { setWnOpen(newRelease); markWhatsNewSeen(); }}
+                className="dw-a2 w-full mb-2.5 text-left bg-white border border-[#E6D3B0] rounded-2xl px-3.5 py-3 flex items-center gap-3">
+                <span className="w-9 h-9 rounded-full bg-[#EFE8DC] flex items-center justify-center flex-shrink-0"><Sparkles className="w-[18px] h-[18px] text-[#A7773F]" strokeWidth={1.7} /></span>
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[10.5px] tracking-[0.14em] font-semibold text-[#A7773F]">NEW IN GUÍA</span>
+                  <span className="block text-[14px] text-[#2E2A27] truncate">{headline(newRelease)}</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#A7773F]" />
+              </button>
             )}
 
             {lines && lines.length > 0 && (

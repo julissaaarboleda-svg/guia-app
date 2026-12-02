@@ -52,6 +52,28 @@ exports.handler = async (event, context) => {
   const all = async (prefix) => (await Promise.all((await keys(prefix)).map((k) => get(k)))).filter(Boolean);
   const isFriend = async (fid) => !!(await get(`friends/${me}/${fid}`));
 
+  // Members who haven't opened Guía since friends arrived don't have a card
+  // yet. Make one from the name and photo they set in Settings (nothing else),
+  // so friends can find them right away. Runs at most every 10 minutes.
+  const backfill = async () => {
+    const mark = await get("meta/backfill");
+    if (mark && Date.now() - mark.at < 10 * 60 * 1000) return;
+    await put("meta/backfill", { at: Date.now() });
+    try {
+      const data = getStore("guia-data");
+      const { directories = [] } = await data.list({ directories: true });
+      for (const dir of directories) {
+        const uid = dir.replace(/\/$/, "");
+        if (!uid || (await get(`profiles/${uid}`))) continue;
+        const { blobs } = await data.list({ prefix: `${uid}/UserPreferences/` });
+        const prefs = blobs[0] ? await data.get(blobs[0].key, { type: "json" }) : null;
+        const full = clean(prefs && prefs.display_name, 80);
+        if (!full) continue;
+        await put(`profiles/${uid}`, { id: uid, full, ...shortName(full), avatar_url: (prefs && prefs.avatar_url) || null, findable: true, updated: new Date().toISOString(), auto: true });
+      }
+    } catch (e) { console.error("social backfill:", e.message); }
+  };
+
   let body = {};
   try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Bad request" }); }
   const { action } = body;
@@ -107,6 +129,7 @@ exports.handler = async (event, context) => {
     if (action === "search") {
       const q = clean(body.q, 40).toLowerCase();
       if (q.length < 2) return json(200, { results: [] });
+      await backfill();
       const profs = await all("profiles/");
       const [fr, inc] = await Promise.all([keys(`friends/${me}/`), keys(`requests/${me}/`)]);
       const frIds = new Set(fr.map((k) => k.split("/").pop()));

@@ -28,8 +28,8 @@ export default function FriendsSettings() {
     const n = ++seq.current;
     setSearching(true);
     const t = setTimeout(async () => {
-      try { const r = await searchPeople(term); if (n === seq.current) setResults(r.results || []); }
-      catch { if (n === seq.current) setResults([]); }
+      try { const r = await searchPeople(term); if (n === seq.current) { setResults(r.results || []); setErr(""); } }
+      catch { if (n === seq.current) { setResults([]); setErr("Search isn't working right now. Try again in a minute."); } }
       finally { if (n === seq.current) setSearching(false); }
     }, 300);
     return () => clearTimeout(t);
@@ -72,7 +72,7 @@ export default function FriendsSettings() {
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by first name" className="flex-1 min-w-0 bg-transparent text-[14px] outline-none placeholder:text-muted-foreground" />
           {searching ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : q && <button type="button" onClick={() => setQ("")} aria-label="Clear"><X className="w-4 h-4 text-muted-foreground" /></button>}
         </div>
-        {q.trim().length >= 2 && !searching && results.length === 0 && <p className="text-[12.5px] text-muted-foreground mt-2 px-1">No one by that name yet.</p>}
+        {q.trim().length >= 2 && !searching && !err && results.length === 0 && <p className="text-[12.5px] text-muted-foreground mt-2 px-1">No one by that name yet. They may need to set their name in Settings first.</p>}
         {results.length > 0 && (
           <div className="mt-2 divide-y divide-border/60">
             {results.map((p) => (
