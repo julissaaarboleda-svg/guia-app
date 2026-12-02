@@ -205,7 +205,7 @@ export default function Dashboard() {
   // "New in Guía" on Home, for when the welcome screen didn't show it.
   const newRelease = whatsNewUnseen(prefs);
   const [wnHidden, setWnHidden] = useState(false);
-  const [wnOpen, setWnOpen] = useState(false);
+  const [wnOpen, setWnOpen] = useState(null); // the release being read
   useEffect(() => {
     const on = (e) => { if (e.detail?.whats_new_seen) setWnHidden(true); };
     window.addEventListener("guia:prefs-patch", on);
@@ -347,13 +347,13 @@ export default function Dashboard() {
       {newRelease && !wnHidden && (
         <div className="-mt-2 mb-3 flex items-center gap-2 bg-card border border-[#E6D3B0] rounded-full pl-3 pr-1.5 py-1.5">
           <Sparkles className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />
-          <button type="button" onClick={() => { setWnOpen(true); setWnHidden(true); markWhatsNewSeen(); }} className="flex-1 min-w-0 text-left text-[12.5px] truncate">
+          <button type="button" onClick={() => { setWnOpen(newRelease); setWnHidden(true); markWhatsNewSeen(); }} className="flex-1 min-w-0 text-left text-[12.5px] truncate">
             <span className="text-[#A7773F] font-semibold">New in Guía:</span> {headline(newRelease)} ›
           </button>
           <button type="button" onClick={() => { setWnHidden(true); markWhatsNewSeen(); }} aria-label="Dismiss" className="w-7 h-7 flex items-center justify-center text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
-      {wnOpen && <WhatsNewSheet releases={[newRelease]} onClose={() => setWnOpen(false)} />}
+      {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} />}
       {aiPlan?.plan === "trial" && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
         <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-card border border-border/60 text-muted-foreground"}`}>
           {aiPlan.trialDaysLeft <= 3
