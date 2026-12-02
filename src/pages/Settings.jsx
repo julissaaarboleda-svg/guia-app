@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 import ImageAdjuster from "@/components/ui/ImageAdjuster";
-import { ShieldCheck, Move, Camera, ChevronDown, Target, FileText, Briefcase, CreditCard, Plane, FolderOpen, CheckCircle, X, LogOut, MessageSquare } from "lucide-react";
+import { ShieldCheck, Move, Camera, ChevronDown, Target, FileText, Briefcase, CreditCard, Plane, FolderOpen, CheckCircle, X, LogOut, MessageSquare, Users, Bell, Sun, CalendarDays, LayoutGrid, CalendarPlus, Sparkles, MousePointerClick, Database, Zap, Inbox } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import SectionOrderEditor from "@/components/settings/SectionOrderEditor";
 import FeedbackModal from "@/components/feedback/FeedbackModal";
@@ -11,14 +11,18 @@ import PlanUsage from "@/components/settings/PlanUsage";
 import { dataVersion, dataV2Wanted, dataV2Problem } from "@/api/base44Client";
 import WelcomeSettings from "@/components/WelcomeSettings";
 import WeeklySettings from "@/components/WeeklySettings";
-import TourSettings from "@/components/TourSettings";
-import WhatsNewSettings from "@/components/WhatsNewSettings";
+import SettingsRow, { SettingsGroup } from "@/components/settings/SettingsRow";
+import WhatsNewSheet from "@/components/WhatsNewSheet";
+import { RELEASES } from "@/lib/whatsNew";
+import { resetTours } from "@/lib/appTours";
+import { weeklySettings, WEEKLY_DAYS } from "@/lib/weekly";
+import { pushState } from "@/lib/push";
+import { loadSocial, socialCache } from "@/lib/social";
 import FriendsSettings from "@/components/social/FriendsSettings";
 import NotificationSettings from "@/components/social/NotificationSettings";
 import { syncProfile } from "@/lib/social";
 import SampleDataSettings from "@/components/SampleDataSettings";
 import CalendarSync from "@/components/settings/CalendarSync";
-import { Link } from "react-router-dom";
 import { DEFAULT_SECTION_ORDER, normalizeSections, normalizeOrder } from "@/lib/navSections";
 
 const ALL_SECTIONS = [
@@ -51,18 +55,11 @@ function Switch({ on }) {
 }
 
 export default function Settings() {
-  // Testing tools (like Instant sync) are only for the owner's devices. Turn
-  // them on once by opening Settings with ?dev=1 (and off with ?dev=0).
-  const devTools = (() => {
-    try {
-      const q = new URLSearchParams(window.location.search).get("dev");
-      if (q === "1") localStorage.setItem("guia-dev", "1");
-      if (q === "0") localStorage.removeItem("guia-dev");
-      return localStorage.getItem("guia-dev") === "1" || localStorage.getItem("guia-data-v2") === "1";
-    } catch { return false; }
-  })();
+  // Admin-only tools (sample data, Instant sync, feedback inbox) show for the
+  // owner's account only.
   const [prefs, setPrefs] = useState(null);
   const [email, setEmail] = useState("");
+  const isAdmin = String(email || "").toLowerCase() === "contact@julissaa.com";
   const [userId, setUserId] = useState("");
   const [name, setName] = useState("");
   const [tagline, setTagline] = useState("");
@@ -78,6 +75,21 @@ export default function Settings() {
   const [sectionOrder, setSectionOrder] = useState(DEFAULT_ORDER);
   const [showOrderEditor, setShowOrderEditor] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [whatsNewOpen, setWhatsNewOpen] = useState(false);
+  const [toursReset, setToursReset] = useState(false);
+  const [pushStatus, setPushStatus] = useState("");
+  const [incomingCount, setIncomingCount] = useState(() => (socialCache()?.incoming || []).length);
+  useEffect(() => {
+    pushState().then((st) => setPushStatus({ on: "On", off: "Off", blocked: "Blocked in phone settings", "home-screen": "Add Guía to your Home Screen first", unsupported: "Not available in this browser" }[st.state] || "")).catch(() => {});
+    const onSocial = (e) => setIncomingCount((e.detail?.incoming || []).length);
+    window.addEventListener("guia:social", onSocial);
+    loadSocial().catch(() => {});
+    // Keep the status lines current when a setting inside a row changes.
+    const onPatch = (e) => setPrefs((p) => (p ? { ...p, ...(e.detail || {}) } : p));
+    window.addEventListener("guia:prefs-patch", onPatch);
+    return () => { window.removeEventListener("guia:social", onSocial); window.removeEventListener("guia:prefs-patch", onPatch); };
+  }, []);
   const [initial, setInitial] = useState(null);
   const fileRef = useRef(null);
   const { toast } = useToast();
@@ -223,14 +235,17 @@ export default function Settings() {
 
   const initials = (name || email || "G").trim().slice(0, 2).toUpperCase();
 
+  const welcomeStatus = prefs ? (prefs.welcome_off ? "Off" : `On${prefs.weather_place?.name ? ` · ${prefs.weather_place.name}` : ""}`) : "";
+  const wk = weeklySettings(prefs);
+  const weeklyStatus = prefs ? (wk.off ? "Off" : `${WEEKLY_DAYS.find(([d]) => d === wk.day)?.[1] || "Sunday"}s from ${(() => { const [h, m] = wk.time.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; })()}`) : "";
+
   return (
     <div className="p-6 md:p-8 max-w-2xl mx-auto pb-40 md:pb-28">
       <h1 className="font-heading text-[30px] leading-tight text-foreground font-bold mb-0.5">Settings</h1>
-      <p className="font-heading italic text-[15px] text-muted-foreground mb-8">Make Guía yours.</p>
+      <p className="font-heading italic text-[15px] text-muted-foreground mb-6">Make Guía yours.</p>
 
-      {/* Account */}
-      <section className="bg-card border border-border rounded-2xl p-5 mb-5">
-        <h2 className="font-heading text-lg text-foreground mb-4">Account</h2>
+      {/* Profile, with your words */}
+      <section className="bg-card border border-border rounded-2xl p-5 mb-6">
         <div className="flex items-center gap-4">
           <div className="relative flex-shrink-0">
             <div className="w-16 h-16 rounded-full flex items-center justify-center text-white text-lg font-semibold overflow-hidden"
@@ -243,13 +258,17 @@ export default function Settings() {
             </button>
             <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={handlePhoto} />
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="font-heading text-[17px] text-foreground truncate">{name || "Your name"}</p>
             <p className="text-[13px] text-muted-foreground break-all">{email || "…"}</p>
-            <span className="inline-block mt-1.5 text-[10.5px] font-medium px-2 py-0.5 rounded-full" style={{ background: "#E4E9D5", color: "#566033" }}>Signed in</span>
+            {(word || intention) && !editingProfile && <p className="text-[12.5px] text-[#8A5F2F] mt-1 truncate">{[word && `${new Date().getFullYear()}: ${word}`, intention && `This month: ${intention}`].filter(Boolean).join(" · ")}</p>}
+            {!word && !intention && !editingProfile && <button type="button" onClick={() => setEditingProfile(true)} className="text-[12.5px] text-[#8A5F2F] mt-1">Add your word for {new Date().getFullYear()} ›</button>}
           </div>
+          <button type="button" onClick={() => setEditingProfile((e) => !e)} className="self-start text-[13px] text-[#8A5F2F] flex-shrink-0">{editingProfile ? "Done" : "Edit"}</button>
         </div>
 
+        {editingProfile && (
+          <div className="mt-4">
         {!avatarPhoto ? (
           <div className="flex items-center gap-2.5 mt-4">
             <span className="text-xs text-muted-foreground mr-1">Color</span>
@@ -276,7 +295,7 @@ export default function Settings() {
 
         <div className="space-y-3 mt-5">
           <div>
-            <label className="text-xs text-muted-foreground font-body mb-1 block">Name <span className="opacity-70">· shown to people you share projects with</span></label>
+            <label className="text-xs text-muted-foreground font-body mb-1 block">Name <span className="opacity-70">· shown to friends and people you share projects with</span></label>
             <input value={name} onChange={e => setName(e.target.value)} className={FIELD} />
           </div>
           <div>
@@ -285,16 +304,8 @@ export default function Settings() {
           </div>
         </div>
 
-        <button onClick={() => base44.auth.logout()}
-          className="mt-5 inline-flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-full border" style={{ color: "#8F6368", borderColor: "#A77C81" }}>
-          <LogOut className="w-4 h-4" strokeWidth={1.5} /> Sign out
-        </button>
-      </section>
-
-      {/* Your words */}
-      <section className="bg-card border border-border rounded-2xl p-5 mb-5">
-        <h2 className="font-heading text-lg text-foreground mb-1">Your words</h2>
-        <p className="text-xs text-muted-foreground font-body mb-4">Update this each month — takes 10 seconds.</p>
+            <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F] mt-5 mb-1">Your words</p>
+            <p className="text-xs text-muted-foreground font-body mb-3">Update this each month. It takes 10 seconds.</p>
         <div className="space-y-3">
           <div>
             <label className="text-xs text-muted-foreground font-body mb-1 block">{new Date().getFullYear()} word or phrase</label>
@@ -305,12 +316,23 @@ export default function Settings() {
             <input value={intention} onChange={e => setIntention(e.target.value)} placeholder="e.g. Show up every day" className={FIELD} />
           </div>
         </div>
+          </div>
+        )}
       </section>
 
-      {/* Sections */}
-      <section className="bg-card border border-border rounded-2xl p-5 mb-5">
-        <h2 className="font-heading text-lg text-foreground mb-1">Sections</h2>
-        <p className="text-xs text-muted-foreground font-body mb-2">Turn off what you don't use.</p>
+      <SettingsGroup title="Friends">
+        <SettingsRow id="friends" Icon={Users} title="Friends" status="Find people, requests, who can find you" badge={incomingCount}><FriendsSettings /></SettingsRow>
+        <SettingsRow id="notifications" Icon={Bell} title="Notifications" status={pushStatus}><NotificationSettings /></SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Your day">
+        <SettingsRow id="welcome" Icon={Sun} title="Daily welcome and weather" status={welcomeStatus}><WelcomeSettings /></SettingsRow>
+        <SettingsRow id="weekly" Icon={CalendarDays} title="Weekly review" status={weeklyStatus}><WeeklySettings /></SettingsRow>
+      </SettingsGroup>
+
+      <SettingsGroup title="Your app">
+        <SettingsRow id="tabs" Icon={LayoutGrid} title="Tabs" status={`${selected.size} on · choose and reorder`}>
+          <p className="text-xs text-muted-foreground font-body mb-1">Turn off what you don't use.</p>
         <div>
           {ALL_SECTIONS.map((sec, i) => {
             const on = selected.has(sec.id);
@@ -343,10 +365,23 @@ export default function Settings() {
             </div>
           )}
         </div>
-      </section>
+        </SettingsRow>
+        <SettingsRow id="calendar" Icon={CalendarPlus} title="Calendar sync" status="Show your dates in Apple or Google Calendar"><CalendarSync /></SettingsRow>
+        <SettingsRow id="plan" Icon={Sparkles} title="Plan and AI uses" status="Your plan and this month's AI uses"><PlanUsage /></SettingsRow>
+      </SettingsGroup>
 
-      <div className="mb-6"><PlanUsage /></div>
-      {devTools && <div className="-mt-3 mb-6 flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3">
+      <SettingsGroup title="Help">
+        <SettingsRow Icon={Sparkles} title="What's new" onClick={() => setWhatsNewOpen(true)} />
+        <SettingsRow Icon={MousePointerClick} title="Show tab tours again" status={toursReset ? "Done. Each tab shows its tour next time you open it." : ""} onClick={async () => { try { await resetTours(); setToursReset(true); toast({ title: "Tours will show again" }); } catch { toast({ title: "Couldn't reset tours. Try again." }); } }} />
+        <SettingsRow Icon={ShieldCheck} title="Backup and export" to="/backup" />
+        <SettingsRow Icon={MessageSquare} title="Send feedback" onClick={() => setShowFeedback(true)} />
+      </SettingsGroup>
+
+      {isAdmin && (
+        <SettingsGroup title="Admin · only you see this" dark>
+          <SettingsRow id="sample" Icon={Database} title="Sample data" status="Load or remove demo data"><SampleDataSettings /></SettingsRow>
+          <SettingsRow id="instant" Icon={Zap} title="Instant sync (testing)" status={dataVersion() === 2 ? "Instant" : "Standard"}>
+      <div className="flex items-center gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-sm text-foreground">Instant sync <span className="text-[11px] text-muted-foreground">(testing)</span></p>
           <p className="text-[11px] text-muted-foreground">Changes show up on every page right away. Now: {dataVersion() === 2 ? "Instant" : "Standard"}</p>
@@ -358,29 +393,20 @@ export default function Settings() {
           className={`w-11 h-6 rounded-full relative transition-colors ${dataV2Wanted() ? "bg-[#7D8A53]" : "bg-border"}`}>
           <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${dataV2Wanted() ? "left-[22px]" : "left-0.5"}`} />
         </button>
-      </div>}
-      <div className="mb-6"><WelcomeSettings /></div>
-      <div className="mb-6"><WeeklySettings /></div>
-      <div className="mb-6"><FriendsSettings /></div>
-      <div className="mb-6"><NotificationSettings /></div>
-      <div className="mb-6"><TourSettings /></div>
-      <div className="mb-6"><WhatsNewSettings /></div>
-      <div className="mb-6"><SampleDataSettings /></div>
-      <div className="mb-6"><CalendarSync /></div>
+      </div>
+          </SettingsRow>
+          <SettingsRow Icon={Inbox} title="Feedback inbox" status="What testers sent" to="/admin/feedback" />
+        </SettingsGroup>
+      )}
 
-      {/* About */}
-      <section className="bg-card border border-border rounded-2xl p-5 mb-6">
-        <h2 className="font-heading text-lg text-foreground mb-1">About</h2>
-        <Link to="/backup" className="w-full flex items-center justify-between py-3 text-left border-b border-border/60">
-          <span className="flex items-center gap-3 text-sm font-body text-foreground"><ShieldCheck className="w-[18px] h-[18px] text-muted-foreground" strokeWidth={1.5} /> Backup & export</span>
-          <span className="text-muted-foreground">›</span>
-        </Link>
-        <button onClick={() => setShowFeedback(true)} className="w-full flex items-center justify-between py-3 text-left">
-          <span className="flex items-center gap-3 text-sm font-body text-foreground"><MessageSquare className="w-[18px] h-[18px] text-muted-foreground" strokeWidth={1.5} /> Send feedback</span>
-          <span className="text-muted-foreground">›</span>
+      <div className="text-center mt-8 mb-6">
+        <button onClick={() => base44.auth.logout()}
+          className="inline-flex items-center gap-2 text-sm font-medium px-5 py-2 rounded-full border" style={{ color: "#8F6368", borderColor: "#A77C81" }}>
+          <LogOut className="w-4 h-4" strokeWidth={1.5} /> Sign out
         </button>
-        <p className="text-[11px] text-muted-foreground border-t border-border/60 pt-3">Guía · Clarity to navigate. Freedom to be you.</p>
-      </section>
+        <p className="text-[11px] text-muted-foreground mt-3">Guía · Clarity to navigate. Freedom to be you.</p>
+      </div>
+      {whatsNewOpen && <WhatsNewSheet releases={RELEASES.slice(0, 3)} onClose={() => setWhatsNewOpen(false)} />}
 
       {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
 

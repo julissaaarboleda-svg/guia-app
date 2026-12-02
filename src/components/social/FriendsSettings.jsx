@@ -101,7 +101,7 @@ export default function FriendsSettings() {
           ))}
         </div>
       )}
-      {(s?.sent || []).length > 0 && <p className="text-[12px] text-muted-foreground">{s.sent.length === 1 ? "1 request is" : `${s.sent.length} requests are`} waiting for an answer.</p>}
+      {(s?.sent || []).length > 0 && <p className="text-[12px] text-muted-foreground">You've sent {s.sent.length === 1 ? "1 request" : `${s.sent.length} requests`}. Waiting for {s.sent.length === 1 ? "them" : "them"} to accept.</p>}
 
       <div className="flex items-center justify-between gap-3 pt-3 border-t border-border/60">
         <div>
