@@ -1,9 +1,33 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { X, UserPlus, Check, Loader2 } from "lucide-react";
+import { X, UserPlus, Check, Loader2, Calendar, Clock } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
 import { loadSocial, socialCache, sharePlace, makePlan, planText, todayKey } from "@/lib/social";
+
+// Dates for the quick picks, in local time.
+const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return keyOf(d); };
+const nextSat = () => { const d = new Date(); const n = (6 - d.getDay() + 7) % 7 || 7; return addDays(d.getDay() === 6 ? 0 : n); };
+const niceDate = (k) => new Date(`${k}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+const niceTime = (t) => { const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+
+// A field that looks like a button and opens the phone's own date or time
+// picker (the real input sits on top, invisible), so it's never a blank box.
+function PickerField({ type, value, onChange, min, Icon, label, placeholder, shown }) {
+  return (
+    <label className={`relative flex items-center gap-3 h-12 px-3.5 rounded-xl border bg-white ${value ? "border-[#A7773F]" : "border-[#E4DCCF]"}`}>
+      <Icon className="w-[18px] h-[18px] text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />
+      <span className="flex-1 min-w-0">
+        <span className="block text-[11px] text-[#8A8076] leading-none mb-0.5">{label}</span>
+        <span className={`block text-[14.5px] truncate ${value ? "text-[#2E2A27]" : "text-[#B0A698]"}`}>{value ? shown : placeholder}</span>
+      </span>
+      {value && <button type="button" onClick={(e) => { e.preventDefault(); onChange(""); }} aria-label={`Clear ${label.toLowerCase()}`} className="relative z-10 p-1 text-[#8A8076]"><X className="w-4 h-4" /></button>}
+      <input type={type} value={value} min={min} onChange={(e) => onChange(e.target.value)} aria-label={label}
+        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{ fontSize: 16 }} />
+    </label>
+  );
+}
 
 // Share a saved place with friends, or plan a visit together.
 // mode: "share" | "plan". Only the place itself is shared: never your notes,
@@ -71,11 +95,19 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
         {plan && (
           <div className="mt-4">
             <p className="text-[12.5px] text-[#6B625A] mb-1.5">When</p>
-            <div className="flex flex-wrap gap-2">
-              <input type="date" min={todayKey()} value={date} onChange={(e) => setDate(e.target.value)} className="h-10 px-3 rounded-xl border border-[#E4DCCF] bg-white text-[14px]" />
-              {date && <input type="time" value={time} onChange={(e) => setTime(e.target.value)} className="h-10 px-3 rounded-xl border border-[#E4DCCF] bg-white text-[14px]" aria-label="Time (optional)" />}
-              <button type="button" onClick={() => { setDate(""); setTime(""); }} className={`h-10 px-4 rounded-xl border text-[13px] ${!date ? "border-[#A7773F] bg-[#EFE8DC] text-[#8A5F2F]" : "border-[#E4DCCF] bg-white text-[#6B625A]"}`}>Sometime</button>
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {[["Today", addDays(0)], ["Tomorrow", addDays(1)], ["Saturday", nextSat()]].map(([l, k]) => (
+                <button key={l} type="button" onClick={() => setDate(k)}
+                  className={`h-8 px-3.5 rounded-full border text-[12.5px] ${date === k ? "border-[#A7773F] bg-[#EFE8DC] text-[#8A5F2F]" : "border-[#E4DCCF] bg-white text-[#6B625A]"}`}>{l}</button>
+              ))}
+              <button type="button" onClick={() => { setDate(""); setTime(""); }}
+                className={`h-8 px-3.5 rounded-full border text-[12.5px] ${!date ? "border-[#A7773F] bg-[#EFE8DC] text-[#8A5F2F]" : "border-[#E4DCCF] bg-white text-[#6B625A]"}`}>Sometime</button>
             </div>
+            <div className="space-y-2">
+              <PickerField type="date" value={date} onChange={(v) => { setDate(v); if (!v) setTime(""); }} min={todayKey()} Icon={Calendar} label="Date" placeholder="Pick a date" shown={date ? niceDate(date) : ""} />
+              {date && <PickerField type="time" value={time} onChange={setTime} Icon={Clock} label="Time (optional)" placeholder="Add a time" shown={time ? niceTime(time) : ""} />}
+            </div>
+            {!date && <p className="text-[11.5px] text-[#8A8076] mt-1.5">No set date. Friends will see "Sometime".</p>}
           </div>
         )}
 
