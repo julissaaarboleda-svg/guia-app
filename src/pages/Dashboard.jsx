@@ -206,11 +206,6 @@ export default function Dashboard() {
   const newRelease = whatsNewUnseen(prefs);
   const [wnHidden, setWnHidden] = useState(false);
   const [wnOpen, setWnOpen] = useState(null); // the release being read
-  useEffect(() => {
-    const on = (e) => { if (e.detail?.whats_new_seen) setWnHidden(true); };
-    window.addEventListener("guia:prefs-patch", on);
-    return () => window.removeEventListener("guia:prefs-patch", on);
-  }, []);
 
   // Plans with friends, for Coming up.
   const [social, setSocial] = useState(socialCache());
@@ -347,7 +342,7 @@ export default function Dashboard() {
       {newRelease && !wnHidden && (
         <div className="-mt-2 mb-3 flex items-center gap-2 bg-card border border-[#E6D3B0] rounded-full pl-3 pr-1.5 py-1.5">
           <Sparkles className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />
-          <button type="button" onClick={() => { setWnOpen(newRelease); setWnHidden(true); markWhatsNewSeen(); }} className="flex-1 min-w-0 text-left text-[12.5px] truncate">
+          <button type="button" onClick={() => { setWnOpen(newRelease); markWhatsNewSeen(); }} className="flex-1 min-w-0 text-left text-[12.5px] truncate">
             <span className="text-[#A7773F] font-semibold">New in Guía:</span> {headline(newRelease)} ›
           </button>
           <button type="button" onClick={() => { setWnHidden(true); markWhatsNewSeen(); }} aria-label="Dismiss" className="w-7 h-7 flex items-center justify-center text-muted-foreground"><X className="w-3.5 h-3.5" /></button>

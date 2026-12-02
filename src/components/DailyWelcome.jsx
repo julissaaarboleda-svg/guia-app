@@ -212,7 +212,6 @@ export default function DailyWelcome({ user, prefs }) {
   // "New in Guía": a card above Start my day, once per release.
   const newRelease = whatsNewUnseen(prefs);
   const [wnOpen, setWnOpen] = useState(null); // the release being read (kept even after it's marked seen)
-  const [wnSeen, setWnSeen] = useState(false);
 
   const close = () => {
     clearTimeout(timerRef.current);
@@ -271,8 +270,8 @@ export default function DailyWelcome({ user, prefs }) {
       <div className="max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
           <>
-            {newRelease && !wnSeen && (
-              <button type="button" onClick={() => { setWnOpen(newRelease); setWnSeen(true); markWhatsNewSeen(); }}
+            {newRelease && (
+              <button type="button" onClick={() => { setWnOpen(newRelease); markWhatsNewSeen(); }}
                 className="dw-a1 w-full mb-3 text-left bg-white border border-[#E6D3B0] rounded-2xl px-3.5 py-3 flex items-center gap-3">
                 <span className="w-9 h-9 rounded-full bg-[#EFE8DC] flex items-center justify-center flex-shrink-0"><Sparkles className="w-[18px] h-[18px] text-[#A7773F]" strokeWidth={1.7} /></span>
                 <span className="flex-1 min-w-0">

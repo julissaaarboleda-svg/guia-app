@@ -7,7 +7,7 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
-    id: "2026-12-02",
+    id: "2026-12-02.2",
     date: "Dec 2",
     items: [
       { icon: "users", title: "Plan visits with friends", body: "Find friends by name, share a saved place, and plan a visit together. Your notes and stars stay private.", link: { label: "Find friends", to: "/settings#friends" } },
@@ -21,26 +21,36 @@ export const latestRelease = () => RELEASES[0] || null;
 export const headline = (r) => (r.items.length > 1 ? `${r.items[0].title}, and ${r.items.length - 1} more` : r.items[0].title);
 
 const LOCAL = "guia-whats-new-seen";
-const cached = () => { try { return JSON.parse(localStorage.getItem("guia:nav-prefs") || "null")?.whats_new_seen || ""; } catch { return ""; } };
+const LOCAL_DAY = "guia-whats-new-seen-day";
+const cached = () => { try { return JSON.parse(localStorage.getItem("guia:nav-prefs") || "null") || {}; } catch { return {}; } };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
-// Unseen if neither this device nor the account has seen the latest release.
+// The latest release stays visible until the end of the day it was first
+// opened, so people can go back to it. After that it's gone until the next one.
 export function whatsNewUnseen(prefs) {
   const r = latestRelease();
   if (!r) return null;
-  let local = "";
-  try { local = localStorage.getItem(LOCAL) || ""; } catch { /* fine */ }
-  const seen = [local, prefs?.whats_new_seen || "", cached()].some((x) => x >= r.id);
-  return seen ? null : r;
+  let local = "", localDay = "";
+  try { local = localStorage.getItem(LOCAL) || ""; localDay = localStorage.getItem(LOCAL_DAY) || ""; } catch { /* fine */ }
+  const c = cached();
+  const marks = [[local, localDay], [prefs?.whats_new_seen || "", prefs?.whats_new_seen_day || ""], [c.whats_new_seen || "", c.whats_new_seen_day || ""]];
+  const seen = marks.filter(([id]) => id && id >= r.id);
+  if (!seen.length) return r;
+  return seen.some(([, day]) => day === today()) ? r : null;
 }
 
 export async function markWhatsNewSeen() {
   const r = latestRelease();
   if (!r) return;
-  try { localStorage.setItem(LOCAL, r.id); } catch { /* fine */ }
-  window.dispatchEvent(new CustomEvent("guia:prefs-patch", { detail: { whats_new_seen: r.id } }));
+  let prev = "", prevDay = "";
+  try { prev = localStorage.getItem(LOCAL) || ""; prevDay = localStorage.getItem(LOCAL_DAY) || ""; } catch { /* fine */ }
+  if (prev === r.id && prevDay) return; // already counted; keep the first day
+  const day = today();
+  try { localStorage.setItem(LOCAL, r.id); localStorage.setItem(LOCAL_DAY, day); } catch { /* fine */ }
+  window.dispatchEvent(new CustomEvent("guia:prefs-patch", { detail: { whats_new_seen: r.id, whats_new_seen_day: day } }));
   try {
     const email = (await base44.auth.me())?.email;
     const p = (await ent.UserPreferences.filter({ user_email: email }))[0];
-    if (p?.id) await ent.UserPreferences.update(p.id, { whats_new_seen: r.id });
+    if (p?.id && !(p.whats_new_seen === r.id && p.whats_new_seen_day)) await ent.UserPreferences.update(p.id, { whats_new_seen: r.id, whats_new_seen_day: day });
   } catch { /* seen on this device anyway */ }
 }
