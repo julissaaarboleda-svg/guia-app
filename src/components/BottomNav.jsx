@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { socialCache, friendAlerts } from "@/lib/social";
 import { Link, useLocation } from "react-router-dom";
 import { Home, Settings, MessageCircle, MoreHorizontal, X, LogOut, BarChart3, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
@@ -11,6 +12,13 @@ export default function BottomNav({ prefs, onFeedback }) {
   const { user, logout } = useAuth();
   const location = useLocation();
   const [showMore, setShowMore] = useState(false);
+  // A dot on Notes (or More, if Notes lives there) when friends are waiting on you.
+  const [waiting, setWaiting] = useState(() => friendAlerts(socialCache()).length);
+  useEffect(() => {
+    const on = (e) => setWaiting(friendAlerts(e.detail).length);
+    window.addEventListener("guia:social", on);
+    return () => window.removeEventListener("guia:social", on);
+  }, []);
 
   const enabledSections = (!prefs?.enabled_sections || prefs.enabled_sections.length === 0)
     ? DEFAULT_SECTION_ORDER
@@ -23,6 +31,7 @@ export default function BottomNav({ prefs, onFeedback }) {
 
   const isActive = (path) => location.pathname === path || Object.values(SECTION_META).some((m) => m.path === path && isSectionActive(m, location.pathname));
 
+  const notesInBar = visibleSections.some((id) => SECTION_META[id]?.path === "/notes");
   const NavButton = ({ path, Icon, label }) => {
     const active = isActive(path);
     return (
@@ -32,7 +41,10 @@ export default function BottomNav({ prefs, onFeedback }) {
           active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        <Icon className="w-5 h-5" />
+        <span className="relative">
+          <Icon className="w-5 h-5" />
+          {waiting > 0 && path === "/notes" && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#A77C81] border-2 border-background" />}
+        </span>
         <span className="font-body text-[10px] leading-tight truncate max-w-full">{label}</span>
       </Link>
     );
@@ -60,7 +72,10 @@ export default function BottomNav({ prefs, onFeedback }) {
             showMore ? "text-foreground" : "text-muted-foreground hover:text-foreground"
           }`}
         >
-          <MoreHorizontal className="w-5 h-5" />
+          <span className="relative">
+            <MoreHorizontal className="w-5 h-5" />
+            {waiting > 0 && !notesInBar && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#A77C81] border-2 border-background" />}
+          </span>
           <span className="font-body text-[10px] leading-tight">More</span>
         </button>
       </div>

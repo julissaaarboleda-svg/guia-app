@@ -7,6 +7,14 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-02.3",
+    date: "Dec 2",
+    items: [
+      { icon: "bell", title: "Notifications from friends", body: "Get a heads-up on your phone when a friend sends a request, shares a place, or invites you to a plan. On iPhone, add Guía to your Home Screen first.", link: { label: "Turn them on", to: "/settings#notifications" } },
+      { icon: "users", title: "See what friends sent you", body: "Invites and shared places now show on Home, with a dot on Notes until you answer." },
+    ],
+  },
+  {
     id: "2026-12-02.2",
     date: "Dec 2",
     items: [

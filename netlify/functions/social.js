@@ -18,6 +18,7 @@
 
 const { getStore, connectLambda } = require("@netlify/blobs");
 const { randomUUID } = require("node:crypto");
+const push = require("../lib/push.cjs");
 
 const H = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
 const json = (statusCode, body) => ({ statusCode, headers: H, body: JSON.stringify(body) });
@@ -73,6 +74,10 @@ exports.handler = async (event, context) => {
       }
     } catch (e) { console.error("social backfill:", e.message); }
   };
+
+  const meCard = async () => (await get(`profiles/${me}`)) || { id: me, name: "A friend", first: "A friend", avatar_url: null };
+  const notify = (uid, type, payload) => push.sendPush(store, uid, type, payload).catch(() => 0);
+  const whenText = (p) => (p.date ? new Date(`${p.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }) : "sometime soon");
 
   let body = {};
   try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Bad request" }); }
@@ -151,7 +156,7 @@ exports.handler = async (event, context) => {
       const them = await get(`profiles/${to}`);
       if (!them || to === me) return json(404, { error: "Not found" });
       if (await isFriend(to)) return json(200, { status: "friend" });
-      const mine = await get(`profiles/${me}`);
+      const mine = await meCard();
       // They already asked me: that's a yes from both sides.
       if (await get(`requests/${me}/${to}`)) {
         const since = new Date().toISOString();
@@ -163,6 +168,7 @@ exports.handler = async (event, context) => {
       }
       await put(`requests/${to}/${me}`, { from: card(mine), created: new Date().toISOString() });
       await put(`sentidx/${me}/${to}`, { id: to });
+      await notify(to, "requests", { title: "Friend request", body: `${mine.name} wants to be friends on Guía.`, url: "/settings#friends", tag: `req-${me}` });
       return json(200, { status: "sent" });
     }
 
@@ -172,9 +178,10 @@ exports.handler = async (event, context) => {
       if (!req) return json(200, { status: "none" });
       await store.delete(`requests/${me}/${from}`);
       if (!body.accept) return json(200, { status: "declined" });
-      const [them, mine] = await Promise.all([get(`profiles/${from}`), get(`profiles/${me}`)]);
+      const [them, mine] = await Promise.all([get(`profiles/${from}`), meCard()]);
       const since = new Date().toISOString();
       await Promise.all([put(`friends/${me}/${from}`, { ...card(them || req.from), since }), put(`friends/${from}/${me}`, { ...card(mine), since })]);
+      await notify(from, "requests", { title: "You're friends", body: `${(mine && mine.name) || "Your friend"} accepted your friend request.`, url: "/settings#friends", tag: `req-${me}` });
       return json(200, { status: "friend" });
     }
 
@@ -186,13 +193,14 @@ exports.handler = async (event, context) => {
 
     if (action === "share") {
       const to = (Array.isArray(body.to) ? body.to : []).map((x) => clean(x, 120)).slice(0, 20);
-      const mine = await get(`profiles/${me}`);
+      const mine = await meCard();
       const place = publicPlace(body.place);
       let sent = 0;
       for (const fid of to) {
         if (!(await isFriend(fid))) continue;
         const id = randomUUID();
         await put(`inbox/${fid}/${id}`, { id, from: card(mine), place, note: clean(body.note, 240), created: new Date().toISOString() });
+        await notify(fid, "shares", { title: `${mine.first} shared a place`, body: `${place.name}${body.note ? ` · “${clean(body.note, 80)}”` : ""}`, url: "/notes?places=shared", tag: `share-${id}` });
         sent++;
       }
       return json(200, { sent });
@@ -204,7 +212,7 @@ exports.handler = async (event, context) => {
     }
 
     if (action === "plan") {
-      const mine = await get(`profiles/${me}`);
+      const mine = await meCard();
       const guests = [];
       for (const fid of (Array.isArray(body.guests) ? body.guests : []).slice(0, 20)) {
         const f = await get(`friends/${me}/${clean(fid, 120)}`);
@@ -219,6 +227,7 @@ exports.handler = async (event, context) => {
       };
       await put(`plans/${id}`, plan);
       await Promise.all([me, ...guests.map((g) => g.id)].map((u) => put(`planidx/${u}/${id}`, { closed: false })));
+      for (const g of guests) await notify(g.id, "plans", { title: `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/notes?places=plans", tag: `plan-${id}` });
       return json(200, { plan: { ...plan, mine: true, closed: false } });
     }
 
@@ -231,7 +240,9 @@ exports.handler = async (event, context) => {
       if (action === "planRsvp") {
         const g = plan.guests.find((x) => x.id === me);
         if (!g) return json(403, { error: "Not invited" });
+        const was = g.status;
         g.status = body.status === "out" ? "out" : "in";
+        if (was !== g.status) await notify(plan.owner.id, "plans", { title: g.status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/notes?places=plans", tag: `plan-${pid}` });
       } else if (!owner) return json(403, { error: "Only the person who made the plan can change it" });
       if (action === "planCancel") {
         await Promise.all([store.delete(`plans/${pid}`), ...[plan.owner.id, ...plan.guests.map((g) => g.id)].map((u) => store.delete(`planidx/${u}/${pid}`))]);
@@ -251,6 +262,38 @@ exports.handler = async (event, context) => {
       const pid = clean(body.id, 120);
       if (await get(`planidx/${me}/${pid}`)) await put(`planidx/${me}/${pid}`, { closed: true });
       return json(200, { ok: true });
+    }
+
+    // ---- Phone notifications ----
+    if (action === "pushKey") return json(200, { key: process.env.VAPID_PUBLIC_KEY || null });
+    if (action === "pushSubscribe") {
+      const sub = body.subscription;
+      if (!sub || !sub.endpoint || !sub.keys) return json(400, { error: "Bad subscription" });
+      const k = push.subKey(me, sub.endpoint);
+      const old = await get(k);
+      await put(k, { sub, prefs: { ...push.defaultPrefs(), ...((old && old.prefs) || {}), ...(body.prefs || {}) }, created: (old && old.created) || new Date().toISOString() });
+      return json(200, { ok: true, prefs: (await get(k)).prefs });
+    }
+    if (action === "pushPrefs") {
+      const k = push.subKey(me, body.endpoint || "");
+      const rec = await get(k);
+      if (!rec) return json(404, { error: "Not subscribed" });
+      const prefs = { ...rec.prefs };
+      push.TYPES.forEach((t) => { if (body.prefs && typeof body.prefs[t] === "boolean") prefs[t] = body.prefs[t]; });
+      await put(k, { ...rec, prefs });
+      return json(200, { prefs });
+    }
+    if (action === "pushStatus") {
+      const rec = body.endpoint ? await get(push.subKey(me, body.endpoint)) : null;
+      return json(200, { configured: push.ready(), subscribed: !!rec, prefs: rec ? rec.prefs : push.defaultPrefs() });
+    }
+    if (action === "pushUnsubscribe") {
+      if (body.endpoint) await store.delete(push.subKey(me, body.endpoint));
+      return json(200, { ok: true });
+    }
+    if (action === "pushTest") {
+      const n = await notify(me, "requests", { title: "Notifications are on", body: "You'll hear from Guía when friends reach out.", url: "/settings#notifications", tag: "test" });
+      return json(200, { sent: n });
     }
 
     return json(400, { error: "Unknown action" });

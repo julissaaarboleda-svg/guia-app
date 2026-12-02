@@ -13,6 +13,7 @@ import WeekFocus from "@/components/home/WeekFocus";
 import { activeFocus, pickIsDone, goalStepOf } from "@/lib/weekly";
 import { loadSocial, socialCache } from "@/lib/social";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
+import FriendAlerts from "@/components/home/FriendAlerts";
 import { whatsNewUnseen, markWhatsNewSeen, headline } from "@/lib/whatsNew";
 import { Link } from "react-router-dom";
 import RingsCustomizer from "@/components/home/RingsCustomizer";
@@ -212,7 +213,7 @@ export default function Dashboard() {
   useEffect(() => {
     const on = (e) => setSocial(e.detail);
     window.addEventListener("guia:social", on);
-    loadSocial().catch(() => {});
+    loadSocial(true).catch(() => {});
     return () => window.removeEventListener("guia:social", on);
   }, []);
   const plansForHome = useMemo(() => (social?.plans || []).map((p) => ({ ...p, myStatus: p.mine ? "in" : p.guests?.find((g) => g.id === social?.me?.id)?.status })), [social]);
@@ -349,6 +350,7 @@ export default function Dashboard() {
         </div>
       )}
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} />}
+      <FriendAlerts social={social} />
       {aiPlan?.plan === "trial" && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
         <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-card border border-border/60 text-muted-foreground"}`}>
           {aiPlan.trialDaysLeft <= 3

@@ -46,3 +46,18 @@ export function planText(p) {
   const maps = pl.maps_url || (pl.place_id ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name)}&query_place_id=${pl.place_id}` : pl.address ? `https://maps.google.com/?q=${encodeURIComponent(`${pl.name} ${pl.address}`)}` : "");
   return [`Want to go to ${pl.name}? ${when}${p.time ? ` at ${p.time}` : ""}.`, p.note, pl.address, maps].filter(Boolean).join("\n");
 }
+
+// Things waiting on you: shared places, plan invites to answer, and past plans
+// that need "Did you go?". Newest first. Used by Home and the tab dot.
+export function friendAlerts(s) {
+  if (!s) return [];
+  const meId = s.me?.id;
+  const out = [];
+  (s.inbox || []).forEach((it) => out.push({ id: `share-${it.id}`, person: it.from, text: "shared a place with you", place: it.place?.name, to: "/notes?places=shared", at: it.created }));
+  openPlans(s).forEach((p) => {
+    const mine = p.guests.find((g) => g.id === meId)?.status;
+    if (planPast(p)) out.push({ id: `went-${p.id}`, person: p.mine ? null : p.owner, text: "Did you go?", place: p.place?.name, to: "/notes?places=plans", at: p.date });
+    else if (!p.mine && mine === "invited") out.push({ id: `inv-${p.id}`, person: p.owner, text: "invited you to", place: p.place?.name, when: p.date, to: "/notes?places=plans", at: p.created });
+  });
+  return out.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+}
