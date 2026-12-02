@@ -58,7 +58,7 @@ export default function FriendsSettings() {
           {s.incoming.map((p) => (
             <div key={p.id} className="flex items-center gap-3">
               <Avatar person={p} />
-              <p className="flex-1 min-w-0 text-[14px] truncate">{p.name}</p>
+              <p className="flex-1 min-w-0 text-[14px] truncate">{p.name}{p.plan && <span className="block text-[11.5px] text-muted-foreground truncate">Invited you to {p.plan.place}</span>}</p>
               <button type="button" disabled={busy === p.id} onClick={() => act(p.id, () => respondFriend(p.id, false))} className={`${btn} text-muted-foreground`}>Not now</button>
               <button type="button" disabled={busy === p.id} onClick={() => act(p.id, () => respondFriend(p.id, true))} className={`${btn} bg-[#2E2A27] text-[#F7F3EC]`}>Accept</button>
             </div>

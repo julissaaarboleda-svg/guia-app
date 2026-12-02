@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { X, UserPlus, Check, Loader2, Calendar, Clock } from "lucide-react";
+import { X, UserPlus, Check, Loader2, Calendar, Clock, Search } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
-import { loadSocial, socialCache, sharePlace, makePlan, planText, todayKey } from "@/lib/social";
+import { loadSocial, socialCache, sharePlace, makePlan, planText, todayKey, searchPeople } from "@/lib/social";
 
 // Dates for the quick picks, in local time.
 const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -43,7 +43,24 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
   const [shown, setShown] = useState(false);
-  const [toText, setToText] = useState(null); // a saved plan waiting to be texted (needs its own tap on iPhone)
+  const [toText, setToText] = useState(null);
+  // Find someone by name (not a friend yet): they get the invite with the plan.
+  const [q, setQ] = useState("");
+  const [found, setFound] = useState([]);
+  const [looking, setLooking] = useState(false);
+  const [invitees, setInvitees] = useState([]);
+  useEffect(() => {
+    const term = q.trim();
+    if (term.length < 2) { setFound([]); return; }
+    setLooking(true);
+    const t = setTimeout(() => searchPeople(term).then((r) => setFound(r.results || [])).catch(() => setFound([])).finally(() => setLooking(false)), 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const pickFound = (p) => {
+    if (p.status === "friend") { setPicked((x) => (x.includes(p.id) ? x : [...x, p.id])); }
+    else setInvitees((x) => (x.some((y) => y.id === p.id) ? x : [...x, p]));
+    setQ(""); setFound([]);
+  }; // a saved plan waiting to be texted (needs its own tap on iPhone)
 
   useEffect(() => {
     requestAnimationFrame(() => setShown(true));
@@ -63,12 +80,13 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
 
   const send = async () => {
     if (!plan && !picked.length) { setErr("Pick at least one friend."); return; }
-    if (plan && !picked.length && !outside) { setErr("Pick who's going."); return; }
+    if (plan && !picked.length && !invitees.length && !outside) { setErr("Pick who's going."); return; }
     setSaving(true); setErr("");
     try {
       if (plan) {
-        const r = await makePlan({ place, date: date || null, time: time || null, note, guests: picked, outside: outside ? ["Friends not on Guía"] : [] });
-        onDone?.(picked.length ? `Plan sent to ${picked.length === 1 ? friends.find((f) => f.id === picked[0])?.first || "your friend" : `${picked.length} friends`}` : "Plan saved");
+        const r = await makePlan({ place, date: date || null, time: time || null, note, guests: picked, invite: invitees.map((p) => p.id), outside: outside ? ["Friends not on Guía"] : [] });
+        const names = [...picked.map((id) => friends.find((f) => f.id === id)?.first), ...invitees.map((p) => p.first)].filter(Boolean);
+        onDone?.(names.length ? `Plan sent to ${names.length <= 2 ? names.join(" and ") : `${names.length} people`}` : "Plan saved");
         if (outside) { setToText(r?.plan || { place, date, time, note }); return; }
       } else {
         await sharePlace(picked, place, note);
@@ -133,7 +151,39 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
             )}
           </div>
         )}
-        {s && !friends.length && (
+        {plan && invitees.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-2">
+            {invitees.map((p) => (
+              <button key={p.id} type="button" onClick={() => setInvitees((x) => x.filter((y) => y.id !== p.id))}
+                className="h-10 pl-1.5 pr-3 rounded-full border border-[#A7773F] bg-[#EFE8DC] flex items-center gap-2 text-[13.5px]">
+                <Avatar person={p} size={28} />{p.name}<X className="w-3.5 h-3.5 text-[#8A8076]" />
+              </button>
+            ))}
+          </div>
+        )}
+        {plan && (
+          <div className="mt-2.5">
+            <div className="flex items-center gap-2 bg-white border border-[#E4DCCF] rounded-xl px-3 h-11">
+              <Search className="w-4 h-4 text-[#8A8076]" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add someone on Guía by name" className="flex-1 min-w-0 bg-transparent text-[14px] outline-none placeholder:text-[#B0A698]" style={{ fontSize: 16 }} />
+              {looking && <Loader2 className="w-4 h-4 animate-spin text-[#A7773F]" />}
+            </div>
+            {found.length > 0 && (
+              <div className="mt-1.5 bg-white border border-[#E4DCCF] rounded-xl divide-y divide-[#EFE8DC]">
+                {found.map((p) => (
+                  <button key={p.id} type="button" onClick={() => pickFound(p)} className="w-full flex items-center gap-2.5 px-3 py-2 text-left">
+                    <Avatar person={p} size={28} />
+                    <span className="flex-1 text-[14px]">{p.name}</span>
+                    <span className="text-[12px] text-[#8A5F2F]">{p.status === "friend" ? "Friend" : "Invite"}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {q.trim().length >= 2 && !looking && !found.length && <p className="text-[12px] text-[#8A8076] mt-1.5">No one on Guía by that name.</p>}
+            {invitees.length > 0 && <p className="text-[11.5px] text-[#8A8076] mt-1.5">They'll get the invite. Saying "I'm in" also makes you friends.</p>}
+          </div>
+        )}
+        {s && !friends.length && !plan && (
           <p className="text-[12.5px] text-[#6B625A] mt-2">
             No friends on Guía yet. <button type="button" onClick={() => { close(); nav("/settings#friends"); }} className="text-[#8A5F2F] underline underline-offset-2">Find friends</button>
             {plan ? " or text the plan to someone." : "."}
@@ -147,7 +197,7 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
         {toText ? (
           <button type="button" onClick={() => textOutside(toText)} className="mt-4 w-full h-12 rounded-full bg-[#A7773F] text-white text-[14px]">Text the plan</button>
         ) : <button type="button" disabled={saving} onClick={send} className="mt-4 w-full h-12 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[14px] flex items-center justify-center gap-2">
-          {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (outside && !picked.length ? "Save plan" : "Send plan") : "Share"}
+          {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (outside && !picked.length && !invitees.length ? "Save plan" : "Send plan") : "Share"}
         </button>}
         <p className="text-[11.5px] text-[#8A8076] mt-2 text-center">
           {toText ? "Saved. Now text it to your friends who aren't on Guía." : plan ? (outside ? "Next you'll text the plan to friends who aren't on Guía." : "Friends see it in Saved places and on Home, and can tap I'm in.") : "They get the place, photo and links. Your notes and stars stay private."}

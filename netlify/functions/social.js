@@ -125,7 +125,7 @@ exports.handler = async (event, context) => {
       return json(200, {
         me: card(prof), findable: prof ? prof.findable !== false : true,
         friends: friends.sort((a, b) => a.name.localeCompare(b.name)),
-        incoming: incoming.map((r) => r.from), sent,
+        incoming: incoming.map((r) => ({ ...r.from, plan: r.plan || null })), sent,
         inbox: inbox.sort((a, b) => String(b.created).localeCompare(String(a.created))),
         plans: plans.sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999"))),
       });
@@ -218,6 +218,17 @@ exports.handler = async (event, context) => {
         const f = await get(`friends/${me}/${clean(fid, 120)}`);
         if (f) guests.push({ id: f.id, name: f.name, first: f.first, avatar_url: f.avatar_url || null, status: "invited" });
       }
+      // People found by name who aren't friends yet: they get the invite, and
+      // saying "I'm in" also makes you friends. Only findable members.
+      const invited = [];
+      for (const uid of (Array.isArray(body.invite) ? body.invite : []).slice(0, 10)) {
+        const id2 = clean(uid, 120);
+        if (id2 === me || guests.some((g) => g.id === id2)) continue;
+        const p = await get(`profiles/${id2}`);
+        if (!p || p.findable === false) continue;
+        guests.push({ id: p.id, name: p.name, first: p.first, avatar_url: p.avatar_url || null, status: "invited", newFriend: !(await isFriend(p.id)) });
+        invited.push(p.id);
+      }
       const id = randomUUID();
       const plan = {
         id, owner: card(mine), place: publicPlace(body.place),
@@ -227,6 +238,12 @@ exports.handler = async (event, context) => {
       };
       await put(`plans/${id}`, plan);
       await Promise.all([me, ...guests.map((g) => g.id)].map((u) => put(`planidx/${u}/${id}`, { closed: false })));
+      for (const g of guests.filter((x) => x.newFriend)) {
+        if (!(await get(`requests/${g.id}/${me}`))) {
+          await put(`requests/${g.id}/${me}`, { from: card(mine), created: new Date().toISOString(), plan: { id, place: plan.place.name, date: plan.date, time: plan.time } });
+          await put(`sentidx/${me}/${g.id}`, { id: g.id });
+        }
+      }
       for (const g of guests) await notify(g.id, "plans", { title: `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/notes?places=plans", tag: `plan-${id}` });
       return json(200, { plan: { ...plan, mine: true, closed: false } });
     }
@@ -242,6 +259,17 @@ exports.handler = async (event, context) => {
         if (!g) return json(403, { error: "Not invited" });
         const was = g.status;
         g.status = body.status === "out" ? "out" : "in";
+        // Invited by name: "I'm in" also accepts the friend request; "Can't make it" declines it.
+        if (g.newFriend) {
+          const req = await get(`requests/${me}/${plan.owner.id}`);
+          if (req) await store.delete(`requests/${me}/${plan.owner.id}`);
+          if (g.status === "in" && !(await isFriend(plan.owner.id))) {
+            const [them, mine] = await Promise.all([get(`profiles/${plan.owner.id}`), meCard()]);
+            const since = new Date().toISOString();
+            await Promise.all([put(`friends/${me}/${plan.owner.id}`, { ...card(them || plan.owner), since }), put(`friends/${plan.owner.id}/${me}`, { ...card(mine), since })]);
+          }
+          g.newFriend = false;
+        }
         if (was !== g.status) await notify(plan.owner.id, "plans", { title: g.status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/notes?places=plans", tag: `plan-${pid}` });
       } else if (!owner) return json(403, { error: "Only the person who made the plan can change it" });
       if (action === "planCancel") {
