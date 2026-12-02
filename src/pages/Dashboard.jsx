@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { Sparkles, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import WelcomeModal from "@/components/WelcomeModal";
@@ -11,6 +12,8 @@ import Reveal from "@/components/home/Reveal";
 import WeekFocus from "@/components/home/WeekFocus";
 import { activeFocus, pickIsDone, goalStepOf } from "@/lib/weekly";
 import { loadSocial, socialCache } from "@/lib/social";
+import WhatsNewSheet from "@/components/WhatsNewSheet";
+import { whatsNewUnseen, markWhatsNewSeen, headline } from "@/lib/whatsNew";
 import { Link } from "react-router-dom";
 import RingsCustomizer from "@/components/home/RingsCustomizer";
 import { getAiUsage } from "@/api/base44Client";
@@ -199,6 +202,16 @@ export default function Dashboard() {
   );
   const upNext = useMemo(() => buildUpNext({ trips, projects, bizEntries }), [trips, projects, bizEntries]);
   const undated = useMemo(() => countUndated({ tasks, finItems }), [tasks, finItems]);
+  // "New in Guía" on Home, for when the welcome screen didn't show it.
+  const newRelease = whatsNewUnseen(prefs);
+  const [wnHidden, setWnHidden] = useState(false);
+  const [wnOpen, setWnOpen] = useState(false);
+  useEffect(() => {
+    const on = (e) => { if (e.detail?.whats_new_seen) setWnHidden(true); };
+    window.addEventListener("guia:prefs-patch", on);
+    return () => window.removeEventListener("guia:prefs-patch", on);
+  }, []);
+
   // Plans with friends, for Coming up.
   const [social, setSocial] = useState(socialCache());
   useEffect(() => {
@@ -331,6 +344,16 @@ export default function Dashboard() {
     <div className="px-6 md:px-10 lg:px-12 pb-5 md:pb-7 max-w-[1180px] 2xl:max-w-[1400px] mx-auto w-full space-y-5" style={{ paddingTop: "1.25rem" }}>
 
       <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} />
+      {newRelease && !wnHidden && (
+        <div className="-mt-2 mb-3 flex items-center gap-2 bg-card border border-[#E6D3B0] rounded-full pl-3 pr-1.5 py-1.5">
+          <Sparkles className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />
+          <button type="button" onClick={() => { setWnOpen(true); setWnHidden(true); markWhatsNewSeen(); }} className="flex-1 min-w-0 text-left text-[12.5px] truncate">
+            <span className="text-[#A7773F] font-semibold">New in Guía:</span> {headline(newRelease)} ›
+          </button>
+          <button type="button" onClick={() => { setWnHidden(true); markWhatsNewSeen(); }} aria-label="Dismiss" className="w-7 h-7 flex items-center justify-center text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
+      {wnOpen && <WhatsNewSheet releases={[newRelease]} onClose={() => setWnOpen(false)} />}
       {aiPlan?.plan === "trial" && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
         <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-card border border-border/60 text-muted-foreground"}`}>
           {aiPlan.trialDaysLeft <= 3

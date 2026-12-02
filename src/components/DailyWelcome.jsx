@@ -4,6 +4,9 @@ import { ent } from "@/lib/freshEntities";
 import { weeklyDue } from "@/lib/weekly";
 import { CHIMES_KEY, findPlaces, locatePlace, refreshAutoPlace, partOfDay, getWeather, describeWx, dayLines, thoughtFor, weatherTip, weatherPhrase } from "@/lib/welcome";
 import WeatherSky from "@/components/WeatherSky";
+import WhatsNewSheet from "@/components/WhatsNewSheet";
+import { whatsNewUnseen, markWhatsNewSeen, headline } from "@/lib/whatsNew";
+import { Sparkles, ChevronRight } from "lucide-react";
 
 const WX_ICON = { sun: Sun, sunCloud: CloudSun, cloud: Cloud, fog: CloudFog, drizzle: CloudDrizzle, rain: CloudRain, snow: Snowflake, storm: CloudLightning };
 const LINE_ICON = { target: Target, flame: Flame, bill: Receipt, trip: Plane };
@@ -206,6 +209,11 @@ export default function DailyWelcome({ user, prefs }) {
     if (next) { wakeAudio(); setTimeout(() => chime(660), 30); }
   };
 
+  // "New in Guía": a card above Start my day, once per release.
+  const newRelease = whatsNewUnseen(prefs);
+  const [wnOpen, setWnOpen] = useState(false);
+  const [wnSeen, setWnSeen] = useState(false);
+
   const close = () => {
     clearTimeout(timerRef.current);
     setLeaving(true);
@@ -316,6 +324,18 @@ export default function DailyWelcome({ user, prefs }) {
             </div>
 
             <div className="mt-auto dw-a6">
+              {newRelease && !wnSeen && (
+                <button type="button" onClick={() => { setWnOpen(true); setWnSeen(true); markWhatsNewSeen(); }}
+                  className="w-full mb-3 text-left bg-white border border-[#E6D3B0] rounded-2xl px-3.5 py-3 flex items-center gap-3">
+                  <span className="w-9 h-9 rounded-full bg-[#EFE8DC] flex items-center justify-center flex-shrink-0"><Sparkles className="w-[18px] h-[18px] text-[#A7773F]" strokeWidth={1.7} /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[10.5px] tracking-[0.14em] font-semibold text-[#A7773F]">NEW IN GUÍA</span>
+                    <span className="block text-[14px] text-[#2E2A27] truncate">{headline(newRelease)}</span>
+                  </span>
+                  <ChevronRight className="w-4 h-4 text-[#A7773F]" />
+                </button>
+              )}
+              {wnOpen && <WhatsNewSheet releases={[newRelease]} onClose={() => setWnOpen(false)} onLeave={close} />}
               <button type="button" onClick={close} className="w-full h-12 rounded-2xl bg-[#2E2A27] text-[#F7F3EC] text-[15px]">Start my day</button>
               {!place && !cityOpen && (
                 <div className="mt-3 rounded-2xl border border-[#E4DCCF] bg-white p-3">

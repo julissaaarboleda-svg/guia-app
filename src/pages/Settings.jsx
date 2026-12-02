@@ -12,6 +12,7 @@ import { dataVersion, dataV2Wanted, dataV2Problem } from "@/api/base44Client";
 import WelcomeSettings from "@/components/WelcomeSettings";
 import WeeklySettings from "@/components/WeeklySettings";
 import TourSettings from "@/components/TourSettings";
+import WhatsNewSettings from "@/components/WhatsNewSettings";
 import FriendsSettings from "@/components/social/FriendsSettings";
 import { syncProfile } from "@/lib/social";
 import SampleDataSettings from "@/components/SampleDataSettings";
@@ -361,6 +362,7 @@ export default function Settings() {
       <div className="mb-6"><WeeklySettings /></div>
       <div className="mb-6"><FriendsSettings /></div>
       <div className="mb-6"><TourSettings /></div>
+      <div className="mb-6"><WhatsNewSettings /></div>
       <div className="mb-6"><SampleDataSettings /></div>
       <div className="mb-6"><CalendarSync /></div>
 
