@@ -30,6 +30,7 @@ export const rsvpPlan = (id, status) => after(call("planRsvp", { id, status }));
 export const editPlan = (id, patch) => after(call("planEdit", { id, ...patch }));
 export const cancelPlan = (id) => after(call("planCancel", { id }));
 export const closePlan = (id) => after(call("planClose", { id }));
+export const markOutside = (id, guest, status) => after(call("planOutside", { id, guest, status }));
 
 // Small helpers for the UI.
 export const initials = (name) => String(name || "?").split(/\s+/).map((w) => w[0]).join("").replace(/[^A-Za-zÀ-ÿ]/g, "").slice(0, 2).toUpperCase() || "?";
@@ -39,12 +40,22 @@ export const todayKey = () => { const d = new Date(); return `${d.getFullYear()}
 export const planPast = (p) => !!p.date && p.date < todayKey();
 export const openPlans = (s) => (s?.plans || []).filter((p) => !p.closed);
 
+// Everyone on a plan in one list: you or the maker first, Guía members, then
+// people not on Guía (older plans only had a "friends not on Guía" note).
+export function guestList(p) {
+  const outside = (p.outside || []).map((o, i) => (typeof o === "string" ? { id: `old${i}`, name: o, status: "invited", outside: true, legacy: true } : { ...o, outside: true }));
+  return [{ ...(p.owner || {}), status: "in", owner: true }, ...(p.guests || []), ...outside.filter((o) => !o.legacy)];
+}
+const firstName = (g) => g.first || String(g.name || "").split(" ")[0];
+
 // A plan someone can read in a text: for friends who aren't on Guía.
 export function planText(p) {
   const pl = p.place || {};
+  const going = guestList(p).filter((g) => g.status !== "out").map(firstName).filter(Boolean);
   const when = p.date ? new Date(`${p.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "sometime soon";
   const maps = pl.maps_url || (pl.place_id ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name)}&query_place_id=${pl.place_id}` : pl.address ? `https://maps.google.com/?q=${encodeURIComponent(`${pl.name} ${pl.address}`)}` : "");
-  return [`Want to go to ${pl.name}? ${when}${p.time ? ` at ${p.time}` : ""}.`, p.note, pl.address, maps].filter(Boolean).join("\n");
+  const t = p.time ? (() => { const [h, m] = String(p.time).split(":").map(Number); return Number.isNaN(h) ? p.time : `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`; })() : "";
+  return [`Want to go to ${pl.name}? ${when}${t ? ` at ${t}` : ""}.`, p.note, going.length ? `Going: ${going.join(", ")}` : "", pl.address, maps].filter(Boolean).join("\n");
 }
 
 // Things waiting on you: shared places, plan invites to answer, and past plans

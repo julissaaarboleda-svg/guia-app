@@ -36,7 +36,14 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
   const nav = useNavigate();
   const [s, setS] = useState(socialCache());
   const [picked, setPicked] = useState([]);
-  const [outside, setOutside] = useState(false);
+  const [outsideNames, setOutsideNames] = useState([]); // people not on Guía, by name
+  const [outsideDraft, setOutsideDraft] = useState("");
+  const outside = outsideNames.length > 0;
+  const addOutside = () => {
+    const n = outsideDraft.trim().replace(/\s+/g, " ").slice(0, 40);
+    if (n && !outsideNames.some((x) => x.toLowerCase() === n.toLowerCase())) setOutsideNames((x) => [...x, n]);
+    setOutsideDraft("");
+  };
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [note, setNote] = useState("");
@@ -80,14 +87,17 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
 
   const send = async () => {
     if (!plan && !picked.length) { setErr("Pick at least one friend."); return; }
-    if (plan && !picked.length && !invitees.length && !outside) { setErr("Pick who's going."); return; }
+    const extra = outsideDraft.trim() && !outsideNames.some((x) => x.toLowerCase() === outsideDraft.trim().toLowerCase()) ? [outsideDraft.trim().slice(0, 40)] : [];
+    const allOutside = [...outsideNames, ...extra];
+    if (extra.length) { setOutsideNames(allOutside); setOutsideDraft(""); }
+    if (plan && !picked.length && !invitees.length && !allOutside.length) { setErr("Pick who's going."); return; }
     setSaving(true); setErr("");
     try {
       if (plan) {
-        const r = await makePlan({ place, date: date || null, time: time || null, note, guests: picked, invite: invitees.map((p) => p.id), outside: outside ? ["Friends not on Guía"] : [] });
+        const r = await makePlan({ place, date: date || null, time: time || null, note, guests: picked, invite: invitees.map((p) => p.id), outside: allOutside });
         const names = [...picked.map((id) => friends.find((f) => f.id === id)?.first), ...invitees.map((p) => p.first)].filter(Boolean);
         onDone?.(names.length ? `Plan sent to ${names.length <= 2 ? names.join(" and ") : `${names.length} people`}` : "Plan saved");
-        if (outside) { setToText(r?.plan || { place, date, time, note }); return; }
+        if (allOutside.length) { setToText(r?.plan || { place, date, time, note }); return; }
       } else {
         await sharePlace(picked, place, note);
         onDone?.(`Shared with ${picked.length === 1 ? friends.find((f) => f.id === picked[0])?.first || "your friend" : `${picked.length} friends`}`);
@@ -143,13 +153,23 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
                 </button>
               );
             })}
-            {plan && (
-              <button type="button" onClick={() => setOutside((o) => !o)}
-                className={`h-10 px-3 rounded-full border flex items-center gap-1.5 text-[13px] ${outside ? "border-[#A7773F] bg-[#EFE8DC] text-[#8A5F2F]" : "border-dashed border-[#CDBFA8] text-[#6B625A]"}`}>
-                {outside ? <Check className="w-3.5 h-3.5" /> : <UserPlus className="w-3.5 h-3.5" />}Someone not on Guía
+            {plan && outsideNames.map((n) => (
+              <button key={n} type="button" onClick={() => setOutsideNames((x) => x.filter((y) => y !== n))} aria-label={`Remove ${n}`}
+                className="h-10 px-3 rounded-full border border-dashed border-[#CDBFA8] bg-white flex items-center gap-1.5 text-[13.5px]">
+                {n}<span className="text-[10.5px] text-[#8A8076]">not on Guía</span><X className="w-3.5 h-3.5 text-[#8A8076]" />
               </button>
-            )}
+            ))}
           </div>
+        )}
+        {plan && (
+          <form onSubmit={(e) => { e.preventDefault(); addOutside(); }} className="flex gap-2 mt-2.5">
+            <div className="flex-1 flex items-center gap-2 bg-white border border-[#E4DCCF] rounded-xl px-3 h-11">
+              <UserPlus className="w-4 h-4 text-[#8A8076] flex-shrink-0" />
+              <input value={outsideDraft} onChange={(e) => setOutsideDraft(e.target.value)} placeholder="Name of someone not on Guía" maxLength={40}
+                className="flex-1 min-w-0 bg-transparent outline-none placeholder:text-[#B0A698]" style={{ fontSize: 16 }} />
+            </div>
+            <button type="submit" className={`h-11 px-4 rounded-xl text-[13px] ${outsideDraft.trim() ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-[#E4DCCF] text-[#8A8076]"}`}>Add</button>
+          </form>
         )}
         {plan && invitees.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-2">
@@ -200,7 +220,7 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
           {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (outside && !picked.length && !invitees.length ? "Save plan" : "Send plan") : "Share"}
         </button>}
         <p className="text-[11.5px] text-[#8A8076] mt-2 text-center">
-          {toText ? "Saved. Now text it to your friends who aren't on Guía." : plan ? (outside ? "Next you'll text the plan to friends who aren't on Guía." : "Friends see it in Saved places and on Home, and can tap I'm in.") : "They get the place, photo and links. Your notes and stars stay private."}
+          {toText ? `Saved. Now text it to ${outsideNames.length <= 2 ? outsideNames.join(" and ") : "everyone not on Guía"}.` : plan ? (outside ? `Next you'll text the plan to ${outsideNames.length <= 2 ? outsideNames.join(" and ") : "them"}.` : "Friends see it in Saved places and on Home, and can tap I'm in.") : "They get the place, photo and links. Your notes and stars stay private."}
         </p>
       </div>
     </div>,

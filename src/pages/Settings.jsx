@@ -81,7 +81,7 @@ export default function Settings() {
   const [pushStatus, setPushStatus] = useState("");
   const [incomingCount, setIncomingCount] = useState(() => (socialCache()?.incoming || []).length);
   useEffect(() => {
-    pushState().then((st) => setPushStatus({ on: "On", off: "Off", blocked: "Blocked in phone settings", "home-screen": "Add Guía to your Home Screen first", unsupported: "Not available in this browser" }[st.state] || "")).catch(() => {});
+    pushState().then((st) => setPushStatus({ on: "On", off: "Off", blocked: "Blocked in phone settings", "not-ready": "Coming soon", "home-screen": "Add Guía to your Home Screen first", unsupported: "Not available in this browser" }[st.state] || "")).catch(() => {});
     const onSocial = (e) => setIncomingCount((e.detail?.incoming || []).length);
     window.addEventListener("guia:social", onSocial);
     loadSocial().catch(() => {});

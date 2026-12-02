@@ -8,7 +8,7 @@
 //   requests/<to>/<from>      a pending friend request
 //   friends/<uid>/<fid>       { id, name, avatar_url, since }
 //   inbox/<uid>/<id>          a place someone shared with you
-//   plans/<pid>               { id, owner, place, date, time, sometime, note, guests[], outside[] }
+//   plans/<pid>               { id, owner, place, date, time, note, guests[], outside[{id,name,status}] }
 //   planidx/<uid>/<pid>       { closed } — plans you made or were invited to
 //
 // Emails are never returned to other people. Search only finds people who
@@ -233,7 +233,10 @@ exports.handler = async (event, context) => {
       const plan = {
         id, owner: card(mine), place: publicPlace(body.place),
         date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : null, time: clean(body.time, 20) || null,
-        note: clean(body.note, 240), guests, outside: (Array.isArray(body.outside) ? body.outside : []).map((n) => clean(n, 40)).filter(Boolean).slice(0, 10),
+        note: clean(body.note, 240), guests,
+        // People not on Guía, by name. Only the plan's maker marks their answer.
+        outside: (Array.isArray(body.outside) ? body.outside : []).map((n) => clean(typeof n === "string" ? n : n && n.name, 40)).filter(Boolean).slice(0, 15)
+          .map((name) => ({ id: randomUUID().slice(0, 8), name, status: "invited" })),
         created: new Date().toISOString(),
       };
       await put(`plans/${id}`, plan);
@@ -249,6 +252,20 @@ exports.handler = async (event, context) => {
     }
 
     // I'm in / Can't make it (guests), or edit/cancel (whoever made it).
+    if (action === "planOutside") {
+      const pid = clean(body.id, 120);
+      const plan = await get(`plans/${pid}`);
+      if (!plan) return json(404, { error: "Plan not found" });
+      if (plan.owner.id !== me) return json(403, { error: "Only the person who made the plan can change it" });
+      plan.outside = (plan.outside || []).map((o, i) => (typeof o === "string" ? { id: `old${i}`, name: o, status: "invited" } : o));
+      if (body.add) plan.outside.push({ id: randomUUID().slice(0, 8), name: clean(body.add, 40), status: "invited" });
+      if (body.remove) plan.outside = plan.outside.filter((o) => o.id !== body.remove);
+      const g = plan.outside.find((o) => o.id === body.guest);
+      if (g && ["invited", "in", "out"].includes(body.status)) g.status = body.status;
+      await put(`plans/${pid}`, plan);
+      return json(200, { plan: { ...plan, mine: true } });
+    }
+
     if (action === "planRsvp" || action === "planEdit" || action === "planCancel") {
       const pid = clean(body.id, 120);
       const plan = await get(`plans/${pid}`);

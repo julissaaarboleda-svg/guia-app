@@ -23,13 +23,17 @@ async function currentSub() {
   return reg.pushManager.getSubscription();
 }
 
-// "home-screen" (iPhone in Safari) | "unsupported" | "blocked" | "off" | "on"
+// "home-screen" (iPhone in Safari) | "unsupported" | "blocked" | "not-ready" | "off" | "on"
 export async function pushState() {
   if (isIOS() && !isStandalone()) return { state: "home-screen" };
   if (!pushSupported()) return { state: "unsupported" };
   if (Notification.permission === "denied") return { state: "blocked" };
   const sub = await currentSub().catch(() => null);
-  if (!sub || Notification.permission !== "granted") return { state: "off" };
+  if (!sub || Notification.permission !== "granted") {
+    // Don't offer a button that can't work yet (keys not set up on Netlify).
+    const { key } = await call("pushKey").catch(() => ({ key: "?" }));
+    return { state: key ? "off" : "not-ready" };
+  }
   try {
     const s = await call("pushStatus", { endpoint: sub.endpoint });
     if (!s.subscribed) { await call("pushSubscribe", { subscription: sub.toJSON() }); return { state: "on", prefs: s.prefs, endpoint: sub.endpoint }; }

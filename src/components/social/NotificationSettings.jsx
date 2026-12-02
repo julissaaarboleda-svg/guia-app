@@ -57,7 +57,7 @@ export default function NotificationSettings() {
   const turnOn = async () => {
     setWorking(true); setErr("");
     try { setSt(await turnOnPush()); }
-    catch (e) { setErr(e?.message === "not-configured" ? "Notifications aren't set up on Guía's side yet. Try again soon." : "Couldn't turn them on. Try again."); }
+    catch (e) { if (e?.message === "not-configured") setSt({ state: "not-ready" }); else setErr("Couldn't turn them on. Try again."); }
     finally { setWorking(false); }
   };
   const flip = async (key) => {
@@ -85,7 +85,12 @@ export default function NotificationSettings() {
       ) : (
         <>
           <p className="text-[13px] text-muted-foreground mt-1 leading-[1.5]">Get a heads-up when a friend sends a request, shares a place, or invites you to a plan.</p>
-          {st.state === "home-screen" ? <HomeScreenSteps /> : st.state === "unsupported" ? (
+          {st.state === "home-screen" ? <HomeScreenSteps /> : st.state === "not-ready" ? (
+            <div className="bg-[#F3E8D6] rounded-xl px-3 py-2.5 mt-3 text-[13px] text-[#5A4630] flex gap-2">
+              <Info className="w-[17px] h-[17px] text-[#A7773F] flex-shrink-0 mt-px" />
+              <span>Phone notifications are coming soon. You'll be able to turn them on right here, and What's new will let you know.</span>
+            </div>
+          ) : st.state === "unsupported" ? (
             <p className="text-[13px] text-[#5A4630] bg-[#F3E8D6] rounded-xl px-3 py-2.5 mt-3">This browser can't show notifications. Try Safari on iPhone (from the Home Screen) or Chrome.</p>
           ) : st.state === "blocked" ? (
             <p className="text-[13px] text-[#5A4630] bg-[#F3E8D6] rounded-xl px-3 py-2.5 mt-3">Notifications are blocked for Guía. To allow them, open your phone's Settings → Notifications → Guía and turn on Allow Notifications, then come back here.</p>
