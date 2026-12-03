@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { Link } from "react-router-dom";
 
 // One row in Settings: icon, title, a short status line, and (when tapped)
 // the full settings underneath. Children keep their own controls; their card
@@ -27,7 +28,8 @@ export default function SettingsRow({ id, Icon, title, status, badge, children, 
     </>
   );
   const cls = "w-full flex items-center gap-3 px-4 py-3 text-left";
-  if (to) return <a href={to} className={cls}>{head}</a>;
+  // In-app link (no page reload, so the welcome screen doesn't show again).
+  if (to) return <Link to={to} className={cls}>{head}</Link>;
   if (onClick) return <button type="button" onClick={onClick} className={cls}>{head}</button>;
   return (
     <div id={id}>

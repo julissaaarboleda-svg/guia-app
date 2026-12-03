@@ -119,6 +119,8 @@ exports.handler = async (event, context) => {
       // (used for the "Add collaborator" / delete buttons in ProjectDetail.jsx)
       // have been silently false for every project ever created.
       const record = { ...data, id: newId, created_by_id: userId, created_date: now, updated_date: now };
+      // Feedback: note who sent it, so the admin inbox can show it.
+      if (entityName === "Feedback") { record.from_email = user.email || null; record.from_name = (user.user_metadata && user.user_metadata.full_name) || null; record.admin_status = "new"; }
       await store.setJSON(prefix + newId, record);
       return json(200, record);
     }
@@ -127,6 +129,21 @@ exports.handler = async (event, context) => {
       const patch = JSON.parse(event.body || "{}");
       let existing = await store.get(prefix + id, { type: "json" });
       let realKey = prefix + id;
+
+      // Admin feedback inbox: the admin can set a status and a private note
+      // on anyone's feedback (and nothing else on it).
+      if (!existing && entityName === "Feedback" && ADMIN_EMAILS.includes(user.email)) {
+        const { blobs: allBlobs } = await store.list({ prefix: "" });
+        const match = allBlobs.find((b) => b.key.endsWith(`/Feedback/${id}`));
+        if (!match) return json(404, { error: "Not found" });
+        const item = await store.get(match.key, { type: "json" });
+        const allowed = {};
+        if (["new", "in_progress", "done", "wont_do"].includes(patch.admin_status)) allowed.admin_status = patch.admin_status;
+        if (typeof patch.admin_note === "string") allowed.admin_note = patch.admin_note.slice(0, 1000);
+        const updated = { ...item, ...allowed, admin_updated: new Date().toISOString() };
+        await store.setJSON(match.key, updated);
+        return json(200, updated);
+      }
 
       if (!existing && entityName === "Project") {
         // Same cross-user lookup as GET single — a collaborator editing a

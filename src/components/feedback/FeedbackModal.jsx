@@ -13,7 +13,7 @@ export default function FeedbackModal({ onClose }) {
     if (!message.trim()) return;
     setSending(true);
     try {
-      await ent.Feedback.create({ message: message.trim() });
+      await ent.Feedback.create({ message: message.trim(), page: window.location.pathname });
       setSent(true);
       setTimeout(onClose, 1200);
     } catch (err) {
