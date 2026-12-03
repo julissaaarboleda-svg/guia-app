@@ -268,7 +268,9 @@ export default function DailyWelcome({ user, prefs }) {
 
   const close = () => {
     clearTimeout(timerRef.current);
-    stopWeatherSound();
+    // iPhone only allows sound after a tap, and that tap is usually this button,
+    // so let the weather sound carry into the app and fade out gently.
+    stopWeatherSound(4);
     setLeaving(true);
     setTimeout(() => { setShow(false); setReady(false); }, 500);
   };

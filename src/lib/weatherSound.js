@@ -12,7 +12,7 @@ const noise = (c, secs) => {
   const s = c.createBufferSource(); s.buffer = b; return s;
 };
 
-export function stopWeatherSound() { try { stopFn?.(); } catch { /* fine */ } stopFn = null; }
+export function stopWeatherSound(fade = 0.4) { try { stopFn?.(fade); } catch { /* fine */ } stopFn = null; }
 
 export function playWeatherSound(mood, secs = 8) {
   if (!mood) return false;
@@ -45,7 +45,7 @@ export function playWeatherSound(mood, secs = 8) {
       rf.type = "lowpass"; rf.frequency.value = 120; rg.gain.setValueAtTime(0, t + 2.5); rg.gain.linearRampToValueAtTime(0.9, t + 3); rg.gain.exponentialRampToValueAtTime(0.001, t + 5.4);
       rb.connect(rf).connect(rg).connect(out); rb.start(t + 2.5); rb.stop(t + 5.5); nodes.push(rb);
     }
-    stopFn = () => { const n = c.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + 0.4); setTimeout(() => nodes.forEach((x) => { try { x.stop(); } catch { /* done */ } }), 450); };
+    stopFn = (fade = 0.4) => { const n = c.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + fade); setTimeout(() => nodes.forEach((x) => { try { x.stop(); } catch { /* done */ } }), fade * 1000 + 50); };
     return c.state === "running";
   } catch { return false; }
 }
