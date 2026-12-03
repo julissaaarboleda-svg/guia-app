@@ -230,7 +230,9 @@ export default function DailyWelcome({ user, prefs }) {
     if (!show || !ready || !wx) return;
     const m = weatherMood(wx, describeWx(wx.code).icon);
     if (!m) return;
-    if (playWeatherSound(m)) return;
+    // iPhone can report audio as running and still stay silent until a tap,
+    // so always restart the sound on the first real tap too.
+    playWeatherSound(m);
     const evs = ["touchend", "click", "keydown"];
     const go = () => { evs.forEach((e) => window.removeEventListener(e, go, true)); playWeatherSound(m); };
     evs.forEach((e) => window.addEventListener(e, go, true));

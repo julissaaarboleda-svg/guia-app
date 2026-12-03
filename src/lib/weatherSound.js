@@ -29,10 +29,11 @@ export function playWeatherSound(mood, secs = 8) {
     const nodes = [];
     const src = noise(c, secs); nodes.push(src);
     const f = c.createBiquadFilter(); const g = c.createGain();
-    if (mood === "rain" || mood === "storm") { f.type = "bandpass"; f.frequency.value = 1400; f.Q.value = 0.6; g.gain.value = 0.09; }
+    if (mood === "rain" || mood === "storm") { f.type = "bandpass"; f.frequency.value = 1600; f.Q.value = 0.6; g.gain.value = 0.12; }
     else if (mood === "snow" || mood === "wind") {
-      f.type = "lowpass"; f.frequency.value = 500; g.gain.value = 0.16;
-      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.18; lg.gain.value = 260; lfo.connect(lg).connect(f.frequency); lfo.start(t); lfo.stop(t + secs); nodes.push(lfo);
+      // Phone speakers barely play low sounds, so keep the breeze in their range.
+      f.type = "lowpass"; f.frequency.value = 1100; g.gain.value = 0.22;
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.18; lg.gain.value = 500; lfo.connect(lg).connect(f.frequency); lfo.start(t); lfo.stop(t + secs); nodes.push(lfo);
     } else if (mood === "heat") {
       f.type = "highpass"; f.frequency.value = 4200; g.gain.value = 0.05;
       const am = c.createOscillator(), ag = c.createGain(); am.frequency.value = 22; ag.gain.value = 0.04; am.connect(ag).connect(g.gain); am.start(t); am.stop(t + secs); nodes.push(am);
