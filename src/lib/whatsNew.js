@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-02.4",
+    date: "Dec 2",
+    items: [
+      { icon: "home", title: "A night sky for your evenings", body: "After 5 PM the welcome turns night blue, with tonight's real moon phase, twinkling stars, a wind-down breath, and what you got done today." },
+    ],
+  },
+  {
     id: "2026-12-02.3",
     date: "Dec 2",
     items: [

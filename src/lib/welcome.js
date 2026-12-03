@@ -154,6 +154,28 @@ export const thoughtFor = (d = new Date()) => {
   return THOUGHTS[n % THOUGHTS.length];
 };
 
+// Evening thoughts for the night welcome.
+const NIGHT_THOUGHTS = [
+  "Rest is part of the work.",
+  "What got done today is enough for today.",
+  "Let tomorrow carry tomorrow.",
+  "Put the day down gently.",
+  "You showed up today. That counts.",
+  "Quiet evenings make clear mornings.",
+  "Close the loops you can. Let the rest wait.",
+  "Be proud of one small thing from today.",
+  "Sleep is a plan too.",
+  "The moon doesn't rush, and still it's full.",
+  "Breathe out the day.",
+  "Tonight, nothing else is required of you.",
+  "Tomorrow gets a fresh page.",
+  "Soft evening, steady morning.",
+];
+export const nightThoughtFor = (d = new Date()) => {
+  const start = new Date(d.getFullYear(), 0, 0);
+  return NIGHT_THOUGHTS[Math.floor((d - start) / 86400000) % NIGHT_THOUGHTS.length];
+};
+
 // ---- "Use my location" ----
 // Only a rough spot is kept: coordinates rounded to 2 decimals (about half a
 // mile to a mile), plus the city name. Never a precise address.
