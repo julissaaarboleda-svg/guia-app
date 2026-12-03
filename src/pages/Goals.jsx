@@ -76,6 +76,7 @@ export default function Goals() {
   // Inline edit state for detail panel
   const [editGoalData, setEditGoalData] = useState(null);
   const [editTaskData, setEditTaskData] = useState(null);
+  const [taskSave, setTaskSave] = useState(""); // "" | "saving" | "saved" | "error"
 
   const load = async () => {
     const [g, t] = await Promise.all([
@@ -125,7 +126,18 @@ export default function Goals() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editGoalData]);
-  useEffect(() => { setGoalMenu(false); setEditingSteps(false); setNotesOpen(false); setSaveState(""); setQMsg(""); }, [selected?.id]);
+  useEffect(() => { setGoalMenu(false); setEditingSteps(false); setNotesOpen(false); setSaveState(""); setQMsg(""); setTaskSave(""); }, [selected?.id]);
+
+  // Task details also save on their own a moment after you stop typing, with
+  // "Saving… / Saved" so it's clear. Save saves right away and goes back.
+  useEffect(() => {
+    if (!editTaskData?.id || taskSave !== "saving") return;
+    const t = setTimeout(async () => {
+      try { await saveTask(editTaskData); setTaskSave("saved"); } catch { setTaskSave("error"); }
+    }, 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editTaskData]);
   const selectedTask = selected?.type === "task" ? tasks.find(t => t.id === selected.id) : null;
 
 
@@ -763,10 +775,15 @@ export default function Goals() {
         {/* Task detail */}
         {!adding && selectedTask && (() => {
           const td = editTaskData?.id === selectedTask.id ? editTaskData : selectedTask;
+          const editTask = (patch) => { setEditTaskData((cur) => ({ ...(cur?.id === selectedTask.id ? cur : selectedTask), ...patch })); setTaskSave("saving"); };
+          const saveNow = async (andClose) => {
+            setTaskSave("saving");
+            try { await saveTask(td); setTaskSave("saved"); if (andClose) setSelected(null); } catch { setTaskSave("error"); }
+          };
           return (
             <div className="w-full max-w-3xl mx-auto">
               <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm px-6 pb-4 border-b border-border flex items-center justify-between" style={{ paddingTop: "1rem" }}>
-                <button onClick={() => setSelected(null)} className="text-muted-foreground hover:text-foreground mr-2 flex-shrink-0">
+                <button onClick={() => { if (taskSave === "saving" || taskSave === "error") saveTask(td).catch(() => {}); setSelected(null); }} aria-label="Back" className="text-muted-foreground hover:text-foreground mr-2 flex-shrink-0">
                   <ArrowLeft className="w-4 h-4" />
                 </button>
                 <div className="flex items-center gap-2 flex-1">
@@ -775,7 +792,7 @@ export default function Goals() {
                   </button>
                   <input
                     value={td.title}
-                    onChange={e => setEditTaskData({ ...td, title: e.target.value })}
+                    onChange={e => editTask({ title: e.target.value })}
                     className={`flex-1 bg-transparent border-0 border-b border-border text-foreground text-xl font-heading px-0 py-1 outline-none focus:border-ring transition-colors ${selectedTask.completed ? "line-through text-muted-foreground" : ""}`}
                   />
                 </div>
@@ -786,7 +803,7 @@ export default function Goals() {
               <div className="p-6 flex flex-col gap-4">
 
               <div className="flex flex-wrap items-center gap-2">
-                <Select value={td.priority || "normal"} onValueChange={v => setEditTaskData({ ...td, priority: v })}>
+                <Select value={td.priority || "normal"} onValueChange={v => editTask({ priority: v })}>
                   <SelectTrigger className="text-xs h-8 px-3 bg-card border border-border rounded-full capitalize"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="urgent">Urgent</SelectItem>
@@ -797,18 +814,23 @@ export default function Goals() {
                 </Select>
                 <div className="flex items-center gap-1.5">
                   <Calendar className="w-3 h-3 text-muted-foreground" />
-                  <DateInput value={td.due_date || ""} onChange={e => setEditTaskData({ ...td, due_date: e.target.value })}
+                  <DateInput value={td.due_date || ""} onChange={e => editTask({ due_date: e.target.value })}
                     className="text-xs text-muted-foreground bg-transparent outline-none" />
                 </div>
               </div>
 
               <div className="bg-card rounded-xl overflow-hidden border border-border quill-notes">
-                <ReactQuill theme="snow" value={td.notes || ""} onChange={val => setEditTaskData({ ...td, notes: val })}
+                <ReactQuill theme="snow" value={td.notes || ""} onChange={(val, _d, source) => { if (source === "user") editTask({ notes: val }); }}
                   modules={{ toolbar: [['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }]] }}
                   style={{ minHeight: "200px" }} />
               </div>
 
-              <button onClick={() => saveTask(td)} className="self-start bg-[#A7773F] text-[#F7F3EC] px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
+              <div className="flex items-center gap-3">
+                <button onClick={() => saveNow(true)} className="bg-[#A7773F] text-[#F7F3EC] px-5 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
+                <span className="text-[12.5px] text-muted-foreground flex items-center gap-1" aria-live="polite">
+                  {taskSave === "saving" ? "Saving…" : taskSave === "saved" ? <><Check className="w-3.5 h-3.5 text-[#7D8A53]" />Saved</> : taskSave === "error" ? <span className="text-destructive">Couldn't save. Check your connection and tap Save again.</span> : ""}
+                </span>
+              </div>
               </div>
             </div>
           );
