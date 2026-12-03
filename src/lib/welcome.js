@@ -25,10 +25,10 @@ export async function findPlaces(q) {
 
 export async function getWeather(place) {
   if (!place || place.lat == null) return null;
-  const cacheKey = `guia-wx-${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
+  const cacheKey = `guia-wx2-${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
   try { const c = JSON.parse(sessionStorage.getItem(cacheKey) || "null"); if (c && Date.now() - c.at < 3600000) return c.data; } catch { /* ignore */ }
   const f = place.us !== false; // Fahrenheit for US places
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&hourly=precipitation_probability&forecast_days=1&timezone=auto${f ? "&temperature_unit=fahrenheit" : ""}`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_gusts_10m_max&hourly=precipitation_probability,temperature_2m&forecast_days=1&timezone=auto${f ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : ""}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error("weather failed");
   const j = await r.json();
@@ -47,10 +47,29 @@ export async function getWeather(place) {
       return null;
     })(),
     unit: f ? "F" : "C",
+    // Local clock times as decimal hours (6.97 = 6:58 AM), for the afternoon sun.
+    sunrise: (() => { const t = j.daily?.sunrise?.[0]; return t ? Number(t.slice(11, 13)) + Number(t.slice(14, 16)) / 60 : null; })(),
+    sunset: (() => { const t = j.daily?.sunset?.[0]; return t ? Number(t.slice(11, 13)) + Number(t.slice(14, 16)) / 60 : null; })(),
+    gusts: Math.round(j.daily?.wind_gusts_10m_max?.[0] ?? 0),
+    gustUnit: f ? "mph" : "km/h",
+    // Hour of the day's peak temperature, e.g. 16 for 4 PM.
+    hotHour: (() => { const t = j.hourly?.temperature_2m || []; let m = -999, h = null; t.forEach((v, i) => { if (v > m) { m = v; h = i; } }); return h; })(),
   };
   try { sessionStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), data })); } catch { /* ignore */ }
   return data;
 }
+
+// The day's feel beyond the sky picture: hot or windy days get their own effects.
+export function weatherMood(wx, kind) {
+  if (!wx) return null;
+  const hot = wx.unit === "F" ? wx.hi >= 90 : wx.hi >= 32;
+  const windy = wx.gustUnit === "mph" ? wx.gusts >= 25 : wx.gusts >= 40;
+  if (["rain", "drizzle", "storm", "snow"].includes(kind)) return kind === "drizzle" ? "rain" : kind;
+  if (windy) return "wind";
+  if (hot && (kind === "sun" || kind === "sunCloud")) return "heat";
+  return null;
+}
+export const clockLabel = (h) => { const H = Math.floor(h), M = Math.round((h - H) * 60) % 60; return `${((H + 11) % 12) + 1}:${String(M).padStart(2, "0")} ${H < 12 ? "AM" : "PM"}`; };
 
 // "68° and sunny", "58° and rainy", "62° with storms".
 export const hourLabel = (h) => (h === 0 ? "midnight" : h === 12 ? "noon" : `${((h + 11) % 12) + 1} ${h < 12 ? "AM" : "PM"}`);
@@ -69,7 +88,8 @@ export function weatherTip(wx, kind) {
   if (kind === "snow") return "Bundle up. Roads may be slick.";
   if (wx.rainFrom != null && wx.rainFrom > new Date().getHours()) return `Rain likely after ${hour(wx.rainFrom)}. Bring an umbrella.`;
   if (kind === "rain" || kind === "drizzle" || (wx.rain != null && wx.rain >= 60)) return "Rain likely today. Bring an umbrella.";
-  if (wx.hi >= (f ? 95 : 35)) return "A hot one today. Stay hydrated.";
+  if (wx.hi >= (f ? 90 : 32)) return `Stay hydrated${wx.hotHour != null && wx.hotHour >= new Date().getHours() ? `. Hottest around ${hour(wx.hotHour)}` : ""}.`;
+  if (wx.gusts >= (wx.gustUnit === "mph" ? 25 : 40)) return `Windy today, gusts up to ${wx.gusts} ${wx.gustUnit}. Hold onto your hat.`;
   if (wx.lo <= (f ? 40 : 4)) return "Chilly start. Grab a jacket.";
   return "";
 }

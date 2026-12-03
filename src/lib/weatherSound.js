@@ -1,0 +1,46 @@
+// Optional weather sounds on the welcome screen, made in the browser (no
+// downloads): soft rain, a breeze, distant thunder, or summer cicadas. About
+// 8 seconds, fading in and out. Off unless switched on.
+export const WX_SOUND_KEY = "guia-weather-sounds";
+let ctx = null; let stopFn = null;
+
+const noise = (c, secs) => {
+  const b = c.createBuffer(1, c.sampleRate * secs, c.sampleRate);
+  const d = b.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; last = (last + 0.02 * w) / 1.02; d[i] = w * 0.5 + last * 3; }
+  const s = c.createBufferSource(); s.buffer = b; return s;
+};
+
+export function stopWeatherSound() { try { stopFn?.(); } catch { /* fine */ } stopFn = null; }
+
+export function playWeatherSound(mood, secs = 8) {
+  if (!mood) return false;
+  try {
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === "suspended") ctx.resume();
+    stopWeatherSound();
+    const c = ctx, t = c.currentTime;
+    const out = c.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 1.5); out.gain.setValueAtTime(1, t + secs - 2); out.gain.linearRampToValueAtTime(0, t + secs); out.connect(c.destination);
+    const nodes = [];
+    const src = noise(c, secs); nodes.push(src);
+    const f = c.createBiquadFilter(); const g = c.createGain();
+    if (mood === "rain" || mood === "storm") { f.type = "bandpass"; f.frequency.value = 1400; f.Q.value = 0.6; g.gain.value = 0.09; }
+    else if (mood === "snow" || mood === "wind") {
+      f.type = "lowpass"; f.frequency.value = 500; g.gain.value = 0.16;
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.18; lg.gain.value = 260; lfo.connect(lg).connect(f.frequency); lfo.start(t); lfo.stop(t + secs); nodes.push(lfo);
+    } else if (mood === "heat") {
+      f.type = "highpass"; f.frequency.value = 4200; g.gain.value = 0.05;
+      const am = c.createOscillator(), ag = c.createGain(); am.frequency.value = 22; ag.gain.value = 0.04; am.connect(ag).connect(g.gain); am.start(t); am.stop(t + secs); nodes.push(am);
+    }
+    src.connect(f).connect(g).connect(out); src.start(t); src.stop(t + secs);
+    if (mood === "storm") {
+      // A low rumble partway through.
+      const rb = noise(c, 3), rf = c.createBiquadFilter(), rg = c.createGain();
+      rf.type = "lowpass"; rf.frequency.value = 120; rg.gain.setValueAtTime(0, t + 2.5); rg.gain.linearRampToValueAtTime(0.9, t + 3); rg.gain.exponentialRampToValueAtTime(0.001, t + 5.4);
+      rb.connect(rf).connect(rg).connect(out); rb.start(t + 2.5); rb.stop(t + 5.5); nodes.push(rb);
+    }
+    stopFn = () => { const n = c.currentTime; out.gain.cancelScheduledValues(n); out.gain.setValueAtTime(out.gain.value, n); out.gain.linearRampToValueAtTime(0, n + 0.4); setTimeout(() => nodes.forEach((x) => { try { x.stop(); } catch { /* done */ } }), 450); };
+    return c.state === "running";
+  } catch { return false; }
+}

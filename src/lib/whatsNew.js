@@ -7,6 +7,15 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-02.5",
+    date: "Dec 2",
+    items: [
+      { icon: "home", title: "Weather you can feel", body: "Rain slides down the screen, snow falls, hot days shimmer, windy days blow leaves past, and storms flash. Turn on weather sounds right on the welcome." },
+      { icon: "home", title: "Afternoon sun and daylight left", body: "In the afternoon the sun sits where it really is, with your sunset time and how much daylight is left." },
+      { icon: "trip", title: "Birthdays and travel days", body: "Add your birthday in Settings for a little surprise. On the day a trip starts, the welcome shows your flight and when to leave.", link: { label: "Add your birthday", to: "/settings" } },
+    ],
+  },
+  {
     id: "2026-12-02.4",
     date: "Dec 2",
     items: [

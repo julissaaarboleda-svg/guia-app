@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { MapPin, Search, LocateFixed, Loader2, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, Snowflake, CloudLightning, Moon, Target, Flame, Receipt, Plane, Wind, Volume2 } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { weeklyDue } from "@/lib/weekly";
-import { CHIMES_KEY, findPlaces, locatePlace, refreshAutoPlace, partOfDay, getWeather, describeWx, dayLines, thoughtFor, nightThoughtFor, weatherTip, weatherPhrase } from "@/lib/welcome";
+import { CHIMES_KEY, findPlaces, locatePlace, refreshAutoPlace, partOfDay, getWeather, describeWx, dayLines, thoughtFor, nightThoughtFor, weatherTip, weatherPhrase, weatherMood, clockLabel } from "@/lib/welcome";
 import WeatherSky from "@/components/WeatherSky";
 import NightSky, { NIGHT, moonPhase } from "@/components/NightSky";
+import SunArc from "@/components/SunArc";
+import WeatherFX from "@/components/WeatherFX";
+import { playWeatherSound, stopWeatherSound, WX_SOUND_KEY } from "@/lib/weatherSound";
+import { useNavigate } from "react-router-dom";
 import { dayKey } from "@/lib/routines";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
 import { whatsNewUnseen, markWhatsNewSeen, headline } from "@/lib/whatsNew";
-import { Sparkles, ChevronRight, MoonStar, CircleCheck } from "lucide-react";
+import { Sparkles, ChevronRight, MoonStar, CircleCheck, Cake, PlaneTakeoff } from "lucide-react";
 
 const WX_ICON = { sun: Sun, sunCloud: CloudSun, cloud: Cloud, fog: CloudFog, drizzle: CloudDrizzle, rain: CloudRain, snow: Snowflake, storm: CloudLightning };
 const LINE_ICON = { target: Target, flame: Flame, bill: Receipt, trip: Plane };
@@ -73,6 +77,9 @@ export default function DailyWelcome({ user, prefs }) {
   const [wx, setWx] = useState(null);
   const [lines, setLines] = useState(null);
   const [doneToday, setDoneToday] = useState(null);
+  const [tripToday, setTripToday] = useState(null); // { id, title, to, flight: "7:40 AM", leave: "5:40 AM" }
+  const [wxSound, setWxSound] = useState(() => { try { return localStorage.getItem(WX_SOUND_KEY) === "1"; } catch { return false; } });
+  const nav = useNavigate();
   const [chimes, setChimes] = useState(() => { try { return localStorage.getItem(CHIMES_KEY) === "1"; } catch { return false; } });
   const [cue, setCue] = useState({ text: "Breathe in", count: 4, round: 1, scale: 0, dur: 0 });
   const ctxRef = useRef(null);
@@ -180,6 +187,22 @@ export default function DailyWelcome({ user, prefs }) {
       const tasksDone = tasks.filter((t) => t.completed && t.completed_at && dayKey(new Date(t.completed_at)) === today).length;
       const routinesDone = routines.filter((r) => { const got = ((r.log || {})[today] || []).length; return got > 0 && got >= Math.max(1, (r.steps || []).length); }).length;
       if (alive) setDoneToday({ tasks: tasksDone, routines: routinesDone });
+      // Travel day: a trip that starts today, with its first flight if there is one.
+      const trip = trips.find((t) => t.start_date && String(t.start_date).slice(0, 10) === today);
+      if (alive) {
+        if (!trip) setTripToday(null);
+        else {
+          const day0 = (trip.itinerary || []).find((d) => d.date === today) || (trip.itinerary || [])[0];
+          const fl = (day0?.activities || []).find((a) => /flight/i.test(a.activity || a.type || "") && a.time);
+          const [h, m] = fl ? String(fl.time).split(":").map(Number) : [];
+          const to = fl?.arrival_city || (trip.cities || [])[(trip.cities || []).length - 1] || (trip.countries || [])[0] || "";
+          setTripToday({
+            id: trip.id, title: trip.title || trip.name || "Your trip", to,
+            flight: fl && !Number.isNaN(h) ? clockLabel(h + (m || 0) / 60) : null,
+            leave: fl && !Number.isNaN(h) ? clockLabel(Math.max(0, h + (m || 0) / 60 - 2)) : null,
+          });
+        }
+      }
     })();
     const weather = place ? getWeather(place).then((w) => { if (alive) setWx(w); }).catch(() => {}) : Promise.resolve();
     const cap = new Promise((r) => setTimeout(r, 2500));
@@ -188,6 +211,18 @@ export default function DailyWelcome({ user, prefs }) {
   }, [show, place]);
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
+
+  // Weather sound, if switched on: try right away; phones that need a tap first
+  // start it on the first touch of the welcome screen.
+  useEffect(() => {
+    if (!show || !ready || !wxSound || !wx) return;
+    const m = weatherMood(wx, describeWx(wx.code).icon);
+    if (!m) return;
+    if (playWeatherSound(m)) return;
+    const go = () => playWeatherSound(m);
+    window.addEventListener("pointerdown", go, { once: true });
+    return () => window.removeEventListener("pointerdown", go);
+  }, [show, ready, wx]);
 
   const chime = (f) => {
     const ctx = ctxRef.current;
@@ -225,6 +260,7 @@ export default function DailyWelcome({ user, prefs }) {
 
   const close = () => {
     clearTimeout(timerRef.current);
+    stopWeatherSound();
     setLeaving(true);
     setTimeout(() => { setShow(false); setReady(false); }, 500);
   };
@@ -266,9 +302,18 @@ export default function DailyWelcome({ user, prefs }) {
   const dateStr = new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
   const w = wx ? describeWx(wx.code) : null;
   const WxIcon = w ? (!wx.isDay && w.icon === "sun" ? Moon : WX_ICON[w.icon] || Cloud) : null;
+  const mood = wx && w ? weatherMood(wx, w.icon) : null;
+  const md = new Date();
+  const birthday = !!prefs?.birthday && String(prefs.birthday).slice(-5) === `${String(md.getMonth() + 1).padStart(2, "0")}-${String(md.getDate()).padStart(2, "0")}`;
+  const nowH = md.getHours() + md.getMinutes() / 60;
+  const afternoon = !night && part === "afternoon";
+  const daylight = afternoon && wx?.sunset != null && wx.sunset > nowH ? (() => { const left = wx.sunset - nowH, hh = Math.floor(left), mm = Math.round((left - hh) * 60); return `Sunset at ${clockLabel(wx.sunset)} · ${hh ? `${hh} h ` : ""}${mm} min of daylight left`; })() : null;
+  const clearSky = w && (w.icon === "sun" || w.icon === "sunCloud");
+  const goBtn = tripToday ? "Open my trip" : birthday ? "Start my birthday" : night ? "Settle in" : afternoon ? "Back to my day" : "Start my day";
+  const onGo = () => { if (tripToday) { close(); setTimeout(() => nav(`/travel?openTrip=${tripToday.id}`), 450); } else close(); };
 
   return (
-    <div data-guia-overlay style={{ background: night ? NIGHT.sky : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
+    <div data-guia-overlay style={{ background: night ? NIGHT.sky : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
       role="dialog" aria-label="Daily welcome">
       <style>{`
         @keyframes dwRise{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
@@ -281,19 +326,30 @@ export default function DailyWelcome({ user, prefs }) {
         @media (prefers-reduced-motion: reduce){.dw-rise,.dw-a1,.dw-a2,.dw-a3,.dw-a4,.dw-a5,.dw-a6,.dw-late{animation:none}}
       `}</style>
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} onLeave={close} />}
-      <div className="max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
+      {mode === "welcome" && ready && <WeatherFX mood={birthday ? "confetti" : mood} night={night} plane={!!tripToday} />}
+      <div className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
           <>
-            {night ? <NightSky kind={w?.icon || "sun"} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
+            {night ? <NightSky kind={w?.icon || "sun"} /> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
+            {(birthday || tripToday) && (
+              <div className="dw-a1 flex justify-center mt-1">
+                <span className={`inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1 ${night ? "bg-[#E6C79A]/[0.14] text-[#E6C79A]" : "bg-[#EFE8DC] text-[#8A5F2F]"}`}>
+                  {tripToday ? <PlaneTakeoff className="w-3.5 h-3.5" /> : <Cake className="w-3.5 h-3.5" />}{tripToday ? "Travel day" : "Happy birthday"}
+                </span>
+              </div>
+            )}
             <p className={`dw-a1 text-center text-[11px] tracking-[0.2em] ${T.muted} mt-2`}>{dateStr}</p>
-            <h1 className="dw-a1 font-heading text-center text-[30px] leading-[1.15] mt-1">{greet}{first ? "," : ""}<br /><span className={night ? "text-[#E6C79A]" : ""}>{first}</span></h1>
+            <h1 className="dw-a1 font-heading text-center text-[30px] leading-[1.15] mt-1">{birthday ? "Happy birthday" : greet}{first ? "," : ""}<br /><span className={night ? "text-[#E6C79A]" : ""}>{first}</span></h1>
             {wx && w ? (
               <div className="dw-a2 text-center mt-1.5 mb-4">
                 <p className={`text-[14px] ${T.body} flex items-center justify-center gap-1.5`}>
                   <WxIcon className={`w-[17px] h-[17px] ${T.accent}`} strokeWidth={1.75} />
                   {weatherPhrase(wx, w, night || !wx.isDay)} · {night ? `low ${wx.lo}°` : `high ${wx.hi}°`}
                 </p>
-                {weatherTip(wx, w.icon) && <p className={`text-[12.5px] ${T.muted} mt-1`}>{weatherTip(wx, w.icon)}</p>}
+                {tripToday ? <p className={`text-[12.5px] ${T.muted} mt-1`}>{tripToday.to ? `Today you head to ${tripToday.to}. Buen viaje.` : `${tripToday.title} starts today. Buen viaje.`}</p>
+                  : birthday ? <p className={`text-[12.5px] ${T.muted} mt-1`}>Today is yours. Nothing on your list has to happen.</p>
+                  : weatherTip(wx, w.icon) && <p className={`text-[12.5px] ${T.muted} mt-1`}>{weatherTip(wx, w.icon)}</p>}
+                {daylight && <p className={`text-[12.5px] ${T.muted} mt-0.5`}>{daylight}</p>}
                 {place?.name && <p className={`text-[11px] ${T.faint} mt-1 flex items-center justify-center gap-1`}><MapPin className="w-3 h-3" strokeWidth={1.6} />{place.name}{moon ? ` · ${moon.name}` : ""}</p>}
               </div>
             ) : (
@@ -312,10 +368,16 @@ export default function DailyWelcome({ user, prefs }) {
               </button>
             )}
 
-            {((lines && lines.length > 0) || (night && doneToday && (doneToday.tasks || doneToday.routines))) && (
+            {((lines && lines.length > 0) || tripToday?.flight || (night && doneToday && (doneToday.tasks || doneToday.routines))) && (
               <div className={`dw-a3 ${T.card} rounded-2xl px-4 py-2.5 mb-2.5`}>
-                <p className={`text-[12px] ${T.accent} mb-0.5`}>{night ? "Tonight" : "Your day"}</p>
-                {(lines || []).map((l, i) => {
+                <p className={`text-[12px] ${T.accent} mb-0.5`}>{tripToday ? "Trip day" : night ? "Tonight" : afternoon ? "Your afternoon" : "Your day"}</p>
+                {tripToday?.flight && (
+                  <div className={`flex items-center gap-2.5 py-1.5 text-[13px] ${night ? T.body : ""}`}>
+                    <span className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center flex-shrink-0" style={night ? { background: "#E6C79A1F", color: "#E6C79A" } : { background: "#7D8A5318", color: "#566033" }}><PlaneTakeoff className="w-4 h-4" strokeWidth={1.75} /></span>
+                    <span className="flex-1 min-w-0">Flight <span className="font-medium">{tripToday.flight}</span> · leave by {tripToday.leave}</span>
+                  </div>
+                )}
+                {(lines || []).filter((l) => !(tripToday && l.icon === "trip")).map((l, i) => {
                   const Icon = LINE_ICON[l.icon] || Target;
                   const [bg, fg] = night ? ["#E6C79A1F", "#E6C79A"] : TONE[l.tone] || TONE.cognac;
                   return (
@@ -348,6 +410,17 @@ export default function DailyWelcome({ user, prefs }) {
                   <span className="absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white transition-all" style={{ left: chimes ? 18 : 2 }} />
                 </button>
               </div>
+              {mood && mood !== "confetti" && (
+                <div className={`flex items-center gap-2 mt-2 pt-2 border-t ${T.rule}`}>
+                  <CloudRain className={`w-4 h-4 ${T.muted}`} strokeWidth={1.5} />
+                  <span className={`flex-1 text-[12.5px] ${T.muted}`}>{{ rain: "Soft rain sound", storm: "Distant thunder", snow: "Quiet wind sound", wind: "Breeze sound", heat: "Summer cicadas" }[mood]}</span>
+                  <button type="button" role="switch" aria-checked={wxSound} aria-label="Weather sounds"
+                    onClick={() => { const v = !wxSound; setWxSound(v); try { localStorage.setItem(WX_SOUND_KEY, v ? "1" : "0"); } catch { /* fine */ } if (v) playWeatherSound(mood); else stopWeatherSound(); }}
+                    className={`relative w-[38px] h-[22px] rounded-full transition-colors ${wxSound ? "bg-[#A7773F]" : "bg-[#D9CFBF]"}`}>
+                    <span className="absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white transition-all" style={{ left: wxSound ? 18 : 2 }} />
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="dw-a5 text-center px-2 pt-2 pb-4">
@@ -356,7 +429,7 @@ export default function DailyWelcome({ user, prefs }) {
             </div>
 
             <div className="mt-auto dw-a6">
-              <button type="button" onClick={close} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : "bg-[#2E2A27] text-[#F7F3EC]"}`}>{night ? "Settle in" : "Start my day"}</button>
+              <button type="button" onClick={onGo} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : "bg-[#2E2A27] text-[#F7F3EC]"}`}>{goBtn}</button>
               {!place && !cityOpen && (
                 <div className="mt-3 rounded-2xl border border-[#E4DCCF] bg-white p-3">
                   <p className="text-[13px] text-[#2E2A27] text-center mb-2.5">See today's weather here</p>

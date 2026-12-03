@@ -196,6 +196,14 @@ export default function Settings() {
     }
   };
 
+  // Birthday saves on its own ("MM-DD", no year).
+  const saveBirthday = async (m, d) => {
+    const v = m && d ? `${m}-${d}` : null;
+    setPrefs((p) => (p ? { ...p, birthday: v } : p));
+    window.dispatchEvent(new CustomEvent("guia:prefs-patch", { detail: { birthday: v } }));
+    try { if (prefs?.id) await ent.UserPreferences.update(prefs.id, { birthday: v }); } catch { toast({ title: "Couldn't save your birthday. Try again." }); }
+  };
+
   const save = async () => {
     setSaving(true);
     const data = {
@@ -304,6 +312,19 @@ export default function Settings() {
           </div>
         </div>
 
+            <div className="mt-3">
+              <label className="text-xs text-muted-foreground font-body mb-1 block">Birthday (optional) <span className="opacity-70">· for a little surprise on the day. Only you see it.</span></label>
+              <div className="flex gap-2">
+                <select value={(prefs?.birthday || "").slice(0, 2)} onChange={(e) => saveBirthday(e.target.value, (prefs?.birthday || "").slice(3, 5) || "01")} className={`${FIELD} flex-1`} aria-label="Birthday month">
+                  <option value="">Month</option>
+                  {["January","February","March","April","May","June","July","August","September","October","November","December"].map((m, i) => <option key={m} value={String(i + 1).padStart(2, "0")}>{m}</option>)}
+                </select>
+                <select value={(prefs?.birthday || "").slice(3, 5)} onChange={(e) => saveBirthday((prefs?.birthday || "").slice(0, 2) || "01", e.target.value)} className={`${FIELD} w-24`} aria-label="Birthday day">
+                  <option value="">Day</option>
+                  {Array.from({ length: 31 }, (_, i) => String(i + 1).padStart(2, "0")).map((d) => <option key={d} value={d}>{Number(d)}</option>)}
+                </select>
+              </div>
+            </div>
             <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F] mt-5 mb-1">Your words</p>
             <p className="text-xs text-muted-foreground font-body mb-3">Update this each month. It takes 10 seconds.</p>
         <div className="space-y-3">
