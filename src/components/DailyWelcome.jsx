@@ -224,16 +224,17 @@ export default function DailyWelcome({ user, prefs }) {
     return () => { html.style.backgroundColor = prev.h; body.style.backgroundColor = prev.b; if (meta && prev.m) meta.setAttribute("content", prev.m); };
   }, [show, deciding]);
 
-  // Weather sound, if switched on: try right away; phones that need a tap first
-  // start it on the first touch of the welcome screen.
+  // Weather sound: try right away; iPhone only allows sound after a tap, and
+  // only counts a finished tap (touchend/click), so start it on the first one.
   useEffect(() => {
     if (!show || !ready || !wx) return;
     const m = weatherMood(wx, describeWx(wx.code).icon);
     if (!m) return;
     if (playWeatherSound(m)) return;
-    const go = () => playWeatherSound(m);
-    window.addEventListener("pointerdown", go, { once: true });
-    return () => window.removeEventListener("pointerdown", go);
+    const evs = ["touchend", "click", "keydown"];
+    const go = () => { evs.forEach((e) => window.removeEventListener(e, go, true)); playWeatherSound(m); };
+    evs.forEach((e) => window.addEventListener(e, go, true));
+    return () => evs.forEach((e) => window.removeEventListener(e, go, true));
   }, [show, ready, wx]);
 
   const chime = (f) => {

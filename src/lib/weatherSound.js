@@ -1,6 +1,6 @@
 // Optional weather sounds on the welcome screen, made in the browser (no
 // downloads): soft rain, a breeze, distant thunder, or summer cicadas. About
-// 8 seconds, fading in and out. Off unless switched on.
+// 8 seconds, fading in and out.
 export const WX_SOUND_KEY = "guia-weather-sounds";
 let ctx = null; let stopFn = null;
 
@@ -18,7 +18,11 @@ export function playWeatherSound(mood, secs = 8) {
   if (!mood) return false;
   try {
     ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state !== "running") {
+      ctx.resume();
+      // A one-sample silent buffer started inside the tap unlocks iPhone audio.
+      try { const b = ctx.createBuffer(1, 1, 22050), src0 = ctx.createBufferSource(); src0.buffer = b; src0.connect(ctx.destination); src0.start(0); } catch { /* fine */ }
+    }
     stopWeatherSound();
     const c = ctx, t = c.currentTime;
     const out = c.createGain(); out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(1, t + 1.5); out.gain.setValueAtTime(1, t + secs - 2); out.gain.linearRampToValueAtTime(0, t + secs); out.connect(c.destination);
