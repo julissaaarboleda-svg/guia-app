@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { MapPin, Search, LocateFixed, Loader2, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, Snowflake, CloudLightning, Moon, Target, Flame, Receipt, Plane, Wind, Volume2 } from "lucide-react";
+import { MapPin, Search, LocateFixed, Loader2, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, Snowflake, CloudLightning, Moon, Target, Flame, Receipt, Plane, Wind } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { weeklyDue } from "@/lib/weekly";
-import { CHIMES_KEY, findPlaces, locatePlace, refreshAutoPlace, partOfDay, getWeather, describeWx, dayLines, thoughtFor, nightThoughtFor, weatherTip, weatherPhrase, weatherMood, clockLabel } from "@/lib/welcome";
+import { findPlaces, locatePlace, refreshAutoPlace, partOfDay, getWeather, describeWx, dayLines, thoughtFor, nightThoughtFor, weatherTip, weatherPhrase, weatherMood, clockLabel } from "@/lib/welcome";
 import WeatherSky from "@/components/WeatherSky";
 import NightSky, { NIGHT, moonPhase } from "@/components/NightSky";
 import SunArc from "@/components/SunArc";
 import WeatherFX from "@/components/WeatherFX";
-import { playWeatherSound, stopWeatherSound, WX_SOUND_KEY } from "@/lib/weatherSound";
+import { playWeatherSound, stopWeatherSound } from "@/lib/weatherSound";
 import { useNavigate } from "react-router-dom";
 import { dayKey } from "@/lib/routines";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
@@ -78,9 +78,9 @@ export default function DailyWelcome({ user, prefs }) {
   const [lines, setLines] = useState(null);
   const [doneToday, setDoneToday] = useState(null);
   const [tripToday, setTripToday] = useState(null); // { id, title, to, flight: "7:40 AM", leave: "5:40 AM" }
-  const [wxSound, setWxSound] = useState(() => { try { return localStorage.getItem(WX_SOUND_KEY) === "1"; } catch { return false; } });
   const nav = useNavigate();
-  const [chimes, setChimes] = useState(() => { try { return localStorage.getItem(CHIMES_KEY) === "1"; } catch { return false; } });
+  // Chimes and weather sounds are always on; people use their phone's volume.
+  const chimes = true;
   const [cue, setCue] = useState({ text: "Breathe in", count: 4, round: 1, scale: 0, dur: 0 });
   const ctxRef = useRef(null);
   const timerRef = useRef(null);
@@ -227,7 +227,7 @@ export default function DailyWelcome({ user, prefs }) {
   // Weather sound, if switched on: try right away; phones that need a tap first
   // start it on the first touch of the welcome screen.
   useEffect(() => {
-    if (!show || !ready || !wxSound || !wx) return;
+    if (!show || !ready || !wx) return;
     const m = weatherMood(wx, describeWx(wx.code).icon);
     if (!m) return;
     if (playWeatherSound(m)) return;
@@ -257,13 +257,6 @@ export default function DailyWelcome({ user, prefs }) {
       if (!ctxRef.current) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctxRef.current = new AC(); }
       ctxRef.current?.resume?.();
     } catch { /* ignore */ }
-  };
-
-  const toggleChimes = () => {
-    const next = !chimes;
-    setChimes(next); chimesRef.current = next;
-    try { localStorage.setItem(CHIMES_KEY, next ? "1" : "0"); } catch { /* ignore */ }
-    if (next) { wakeAudio(); setTimeout(() => chime(660), 30); }
   };
 
   // "New in Guía": a card above Start my day, once per release.
@@ -414,25 +407,6 @@ export default function DailyWelcome({ user, prefs }) {
                 <div className="flex-1 min-w-0"><p className="text-[14px]">{night ? "Wind down" : "Take a breath"}</p><p className={`text-[12px] ${T.muted}`}>{night ? "1 minute · slow breathing" : "1 minute · calm start"}</p></div>
                 <button type="button" onClick={breathe} className={`text-[13px] rounded-full px-3.5 py-1.5 border ${night ? "border-[#D8B3B7] text-[#D8B3B7]" : "border-[#7D8A53] text-[#566033]"}`}>Begin</button>
               </div>
-              <div className={`flex items-center gap-2 mt-2.5 pt-2.5 border-t ${T.rule}`}>
-                <Volume2 className={`w-4 h-4 ${T.muted}`} strokeWidth={1.5} />
-                <span className={`flex-1 text-[12.5px] ${T.muted}`}>Soft chimes{chimes && <span className="block text-[11px]">Turn your ringer on to hear them</span>}</span>
-                <button type="button" role="switch" aria-checked={chimes} aria-label="Soft chimes" onClick={toggleChimes}
-                  className={`relative w-[38px] h-[22px] rounded-full transition-colors ${chimes ? "bg-[#A7773F]" : "bg-[#D9CFBF]"}`}>
-                  <span className="absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white transition-all" style={{ left: chimes ? 18 : 2 }} />
-                </button>
-              </div>
-              {mood && mood !== "confetti" && (
-                <div className={`flex items-center gap-2 mt-2 pt-2 border-t ${T.rule}`}>
-                  <CloudRain className={`w-4 h-4 ${T.muted}`} strokeWidth={1.5} />
-                  <span className={`flex-1 text-[12.5px] ${T.muted}`}>{{ rain: "Soft rain sound", storm: "Distant thunder", snow: "Quiet wind sound", wind: "Breeze sound", heat: "Summer cicadas" }[mood]}</span>
-                  <button type="button" role="switch" aria-checked={wxSound} aria-label="Weather sounds"
-                    onClick={() => { const v = !wxSound; setWxSound(v); try { localStorage.setItem(WX_SOUND_KEY, v ? "1" : "0"); } catch { /* fine */ } if (v) playWeatherSound(mood); else stopWeatherSound(); }}
-                    className={`relative w-[38px] h-[22px] rounded-full transition-colors ${wxSound ? "bg-[#A7773F]" : "bg-[#D9CFBF]"}`}>
-                    <span className="absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white transition-all" style={{ left: wxSound ? 18 : 2 }} />
-                  </button>
-                </div>
-              )}
             </div>
 
             <div className="dw-a5 text-center px-2 pt-2 pb-4">
