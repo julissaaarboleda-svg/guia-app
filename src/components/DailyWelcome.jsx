@@ -7,7 +7,6 @@ import WeatherSky from "@/components/WeatherSky";
 import NightSky, { NIGHT, moonPhase } from "@/components/NightSky";
 import SunArc from "@/components/SunArc";
 import WeatherFX from "@/components/WeatherFX";
-import { playWeatherSound, stopWeatherSound } from "@/lib/weatherSound";
 import { useNavigate } from "react-router-dom";
 import { dayKey } from "@/lib/routines";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
@@ -224,20 +223,6 @@ export default function DailyWelcome({ user, prefs }) {
     return () => { html.style.backgroundColor = prev.h; body.style.backgroundColor = prev.b; if (meta && prev.m) meta.setAttribute("content", prev.m); };
   }, [show, deciding]);
 
-  // Weather sound: try right away; iPhone only allows sound after a tap, and
-  // only counts a finished tap (touchend/click), so start it on the first one.
-  useEffect(() => {
-    if (!show || !ready || !wx) return;
-    const m = weatherMood(wx, describeWx(wx.code).icon);
-    if (!m) return;
-    // iPhone can report audio as running and still stay silent until a tap,
-    // so always restart the sound on the first real tap too.
-    playWeatherSound(m);
-    const evs = ["touchend", "click", "keydown"];
-    const go = () => { evs.forEach((e) => window.removeEventListener(e, go, true)); playWeatherSound(m); };
-    evs.forEach((e) => window.addEventListener(e, go, true));
-    return () => evs.forEach((e) => window.removeEventListener(e, go, true));
-  }, [show, ready, wx]);
 
   const chime = (f) => {
     const ctx = ctxRef.current;
@@ -268,9 +253,6 @@ export default function DailyWelcome({ user, prefs }) {
 
   const close = () => {
     clearTimeout(timerRef.current);
-    // iPhone only allows sound after a tap, and that tap is usually this button,
-    // so let the weather sound carry into the app and fade out gently.
-    stopWeatherSound(4);
     setLeaving(true);
     setTimeout(() => { setShow(false); setReady(false); }, 500);
   };
