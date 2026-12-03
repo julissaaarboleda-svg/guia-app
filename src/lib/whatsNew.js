@@ -1,8 +1,8 @@
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 
-// "New in Guía". Add a release at the TOP when something people would want to
-// notice ships (not for small fixes). Shown once per release: as a card on the
+// "New in Guía". Add a release at the TOP only for new things people can use
+// (a feature, a setting to turn on). Not for look-and-feel changes or fixes. Shown once per release: as a card on the
 // welcome screen, or on Home if the welcome didn't show. Settings keeps them.
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
@@ -10,16 +10,7 @@ export const RELEASES = [
     id: "2026-12-02.5",
     date: "Dec 2",
     items: [
-      { icon: "home", title: "Weather you can feel", body: "Rain slides down the screen, snow falls, hot days shimmer, windy days blow leaves past, and storms flash. Turn on weather sounds right on the welcome." },
-      { icon: "home", title: "Afternoon sun and daylight left", body: "In the afternoon the sun sits where it really is, with your sunset time and how much daylight is left." },
       { icon: "trip", title: "Birthdays and travel days", body: "Add your birthday in Settings for a little surprise. On the day a trip starts, the welcome shows your flight and when to leave.", link: { label: "Add your birthday", to: "/settings" } },
-    ],
-  },
-  {
-    id: "2026-12-02.4",
-    date: "Dec 2",
-    items: [
-      { icon: "home", title: "A night sky for your evenings", body: "After 5 PM the welcome turns night blue, with tonight's real moon phase, twinkling stars, a wind-down breath, and what you got done today." },
     ],
   },
   {
@@ -51,30 +42,50 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 
 // The latest release stays visible until the end of the day it was first
 // opened, so people can go back to it. After that it's gone until the next one.
-export function whatsNewUnseen(prefs) {
-  const r = latestRelease();
-  if (!r) return null;
-  let local = "", localDay = "";
-  try { local = localStorage.getItem(LOCAL) || ""; localDay = localStorage.getItem(LOCAL_DAY) || ""; } catch { /* fine */ }
+// Every release that's new to you, or that you first opened today, shown
+// together as one list. A release disappears the day after you first see it.
+// Only releases from the last two weeks count, so new members aren't flooded.
+const DAYS = "guia-whats-new-days"; // { [releaseId]: "2026-12-02" } on this device
+const readDays = () => { try { return JSON.parse(localStorage.getItem(DAYS) || "{}") || {}; } catch { return {}; } };
+const recent = (r) => { const d = new Date(`${String(r.id).slice(0, 10)}T12:00:00`); return !Number.isNaN(d) && Date.now() - d.getTime() < 14 * 86400000; };
+
+function firstSeen(r, prefs) {
+  const local = readDays()[r.id];
+  if (local) return local;
+  // Seen on another device (or before per-release tracking): the account keeps
+  // the newest release seen and the day it was first opened.
   const c = cached();
-  const marks = [[local, localDay], [prefs?.whats_new_seen || "", prefs?.whats_new_seen_day || ""], [c.whats_new_seen || "", c.whats_new_seen_day || ""]];
-  const seen = marks.filter(([id]) => id && id >= r.id);
-  if (!seen.length) return r;
-  return seen.some(([, day]) => day === today()) ? r : null;
+  for (const src of [prefs || {}, c]) {
+    // Older releases count as first seen the same day as the newest one, so a
+    // new update doesn't push today's earlier ones off the list.
+    if (src.whats_new_seen && src.whats_new_seen >= r.id) return src.whats_new_seen_day || "old";
+  }
+  let legacy = "";
+  try { legacy = localStorage.getItem(LOCAL) || ""; } catch { /* fine */ }
+  if (legacy && legacy >= r.id) { let d = ""; try { d = localStorage.getItem(LOCAL_DAY) || ""; } catch { /* fine */ } return d || "old"; }
+  return null;
+}
+
+export function whatsNewUnseen(prefs) {
+  const t = today();
+  const show = RELEASES.filter(recent).filter((r) => { const d = firstSeen(r, prefs); return !d || d === t; });
+  if (!show.length) return null;
+  return { id: show[0].id, date: show[0].date, items: show.flatMap((r) => r.items) };
 }
 
 export async function markWhatsNewSeen() {
   const r = latestRelease();
   if (!r) return;
-  let prev = "", prevDay = "";
-  try { prev = localStorage.getItem(LOCAL) || ""; prevDay = localStorage.getItem(LOCAL_DAY) || ""; } catch { /* fine */ }
-  if (prev === r.id && prevDay) return; // already counted; keep the first day
   const day = today();
-  try { localStorage.setItem(LOCAL, r.id); localStorage.setItem(LOCAL_DAY, day); } catch { /* fine */ }
-  window.dispatchEvent(new CustomEvent("guia:prefs-patch", { detail: { whats_new_seen: r.id, whats_new_seen_day: day } }));
+  const days = readDays();
+  let changed = false;
+  RELEASES.filter(recent).forEach((x) => { if (!days[x.id] && !firstSeen(x)) { days[x.id] = day; changed = true; } });
+  if (changed) { try { localStorage.setItem(DAYS, JSON.stringify(days)); } catch { /* fine */ } }
+  const latestDay = days[r.id] || day;
+  window.dispatchEvent(new CustomEvent("guia:prefs-patch", { detail: { whats_new_seen: r.id, whats_new_seen_day: latestDay } }));
   try {
     const email = (await base44.auth.me())?.email;
     const p = (await ent.UserPreferences.filter({ user_email: email }))[0];
-    if (p?.id && !(p.whats_new_seen === r.id && p.whats_new_seen_day)) await ent.UserPreferences.update(p.id, { whats_new_seen: r.id, whats_new_seen_day: day });
+    if (p?.id && !(p.whats_new_seen === r.id && p.whats_new_seen_day)) await ent.UserPreferences.update(p.id, { whats_new_seen: r.id, whats_new_seen_day: latestDay });
   } catch { /* seen on this device anyway */ }
 }
