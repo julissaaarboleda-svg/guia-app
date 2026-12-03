@@ -212,6 +212,18 @@ export default function DailyWelcome({ user, prefs }) {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
+  // At night, paint the page behind the welcome and the status bar night blue
+  // too, so iPhone doesn't blend the ivory page into the top of the screen.
+  useEffect(() => {
+    const isNight = partOfDay() === "evening" || new Date().getHours() < 5;
+    if (!(show || deciding) || !isNight) return;
+    const html = document.documentElement, body = document.body;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const prev = { h: html.style.backgroundColor, b: body.style.backgroundColor, m: meta?.getAttribute("content") };
+    html.style.backgroundColor = NIGHT.sky; body.style.backgroundColor = NIGHT.sky; meta?.setAttribute("content", NIGHT.sky);
+    return () => { html.style.backgroundColor = prev.h; body.style.backgroundColor = prev.b; if (meta && prev.m) meta.setAttribute("content", prev.m); };
+  }, [show, deciding]);
+
   // Weather sound, if switched on: try right away; phones that need a tap first
   // start it on the first touch of the welcome screen.
   useEffect(() => {
@@ -330,7 +342,7 @@ export default function DailyWelcome({ user, prefs }) {
       <div className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
           <>
-            {night ? <NightSky kind={w?.icon || "sun"} /> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
+            {night ? <div className="-mx-5"><NightSky kind={w?.icon || "sun"} /></div> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
             {(birthday || tripToday) && (
               <div className="dw-a1 flex justify-center mt-1">
                 <span className={`inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1 ${night ? "bg-[#E6C79A]/[0.14] text-[#E6C79A]" : "bg-[#EFE8DC] text-[#8A5F2F]"}`}>

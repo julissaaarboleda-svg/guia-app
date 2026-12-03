@@ -68,7 +68,7 @@ export default function NightSky({ kind = "sun" }) {
       })}
       {kind === "snow" && Array.from({ length: 8 }, (_, i) => <circle key={i} className="ns-flake" style={{ animationDelay: `${(i * 0.5) % 3.2}s` }} cx={118 + 16 * i} cy="84" r="2.3" fill={N.text} />)}
       {kind === "fog" && [74, 88, 102].map((y, i) => <line key={y} className="ns-drift" style={{ animationDelay: `${i}s` }} x1={70 + i * 10} y1={y} x2={250 - i * 10} y2={y} stroke={N.text} strokeOpacity=".22" strokeWidth="3" strokeLinecap="round" />)}
-      <path d="M-40 130 Q 60 112 160 118 T 360 114 L 360 140 L -40 140 Z" fill={N.hill} />
+      <path d="M-600 122 Q -200 112 -40 120 Q 60 112 160 118 T 360 114 Q 520 108 920 120 L 920 140 L -600 140 Z" fill={N.hill} />
     </svg>
   );
 }
