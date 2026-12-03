@@ -596,7 +596,7 @@ export default function Goals() {
                                 className={`text-[12px] px-3 py-1 rounded-full border ${st.due_date === v ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground bg-card"}`}>{l}</button>
                             ))}
                             <div className="w-[150px]">
-                              <DateInput value={st.due_date || ""} onChange={(e) => { const v = e.target.value; setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: v || null } : y))); if (v) setDraftDating(null); }} className="h-8 text-[12.5px] rounded-full" />
+                              <DateInput value={st.due_date || ""} onChange={(e) => { const v = e.target.value; setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: v || null } : y))); }} onBlur={() => setDraftDating(null)} className="h-8 text-[12.5px] rounded-full" />
                             </div>
                             {st.due_date && <button type="button" onClick={() => { setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: null } : y))); setDraftDating(null); }} className="text-[12px] px-2 py-1 text-muted-foreground">Clear</button>}
                           </div>
@@ -706,7 +706,7 @@ export default function Goals() {
                     className={`text-[12px] px-3 py-1 rounded-full border ${t.due_date === v ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground bg-card"}`}>{l}</button>
                 ))}
                 <div className="w-[150px]">
-                  <DateInput value={t.due_date || ""} onChange={(e) => { setStepDate(selectedGoal, idx, e.target.value); if (e.target.value) setDatingStep(null); }} className="h-8 text-[12.5px] rounded-full" />
+                  <DateInput value={t.due_date || ""} onChange={(e) => setStepDate(selectedGoal, idx, e.target.value)} onBlur={() => setDatingStep(null)} className="h-8 text-[12.5px] rounded-full" />
                 </div>
                 {t.due_date && <button type="button" onClick={() => { setStepDate(selectedGoal, idx, null); setDatingStep(null); }} className="text-[12px] px-2 py-1 text-muted-foreground">Clear</button>}
               </div>
