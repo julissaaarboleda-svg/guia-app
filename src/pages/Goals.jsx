@@ -41,6 +41,8 @@ const Tick = ({ done, size = 20 }) => (
   </span>
 );
 
+const isoDay = (d) => format(d, "yyyy-MM-dd");
+
 export default function Goals() {
   const [activeTab, setActiveTab] = useState(() => {
     try { return new URLSearchParams(window.location.search).get("view") === "routines" ? "routines" : new URLSearchParams(window.location.search).get("view") === "tasks" ? "tasks" : "goals"; } catch { return "goals"; }
@@ -59,6 +61,10 @@ export default function Goals() {
   const [saveState, setSaveState] = useState("");
   const [goalMenu, setGoalMenu] = useState(false);
   const [datingStep, setDatingStep] = useState(null); // index of the step whose date picker is open
+  // Steps typed while creating a goal (saved with it).
+  const [newSteps, setNewSteps] = useState([]); // [{ text, due_date }]
+  const [stepDraft, setStepDraft] = useState("");
+  const [draftDating, setDraftDating] = useState(null);
   const [editingSteps, setEditingSteps] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [qMsg, setQMsg] = useState("");
@@ -152,12 +158,16 @@ export default function Goals() {
   const addGoal = async () => {
     if (!title.trim()) return;
     const tempId = `temp-${Date.now()}`;
-    const optimistic = { id: tempId, title: title.trim(), category, status: "in_progress", target_date: targetDate || undefined, sub_tasks: [] };
+    // A step still sitting in the box counts too.
+    const steps = [...newSteps, ...(stepDraft.trim() ? [{ text: stepDraft.trim(), due_date: null }] : [])]
+      .map((st) => ({ text: st.text, completed: false, ...(st.due_date ? { due_date: st.due_date } : {}) }));
+    const optimistic = { id: tempId, title: title.trim(), category, status: "in_progress", target_date: targetDate || undefined, sub_tasks: steps };
     setGoals(g => [optimistic, ...g]);
-    setAdding(false); setTitle(""); setCategory("personal"); setTargetDate("");
+    setAdding(false); setTitle(""); setCategory("personal"); setTargetDate(""); setNewSteps([]); setStepDraft(""); setDraftDating(null);
     try {
-      const real = await ent.Goal.create({ title: optimistic.title, category: optimistic.category, status: "in_progress", target_date: optimistic.target_date });
+      const real = await ent.Goal.create({ title: optimistic.title, category: optimistic.category, status: "in_progress", target_date: optimistic.target_date, sub_tasks: steps });
       setGoals(g => g.map(x => x.id === tempId ? real : x));
+      setSelected({ type: "goal", id: real.id });
     } catch {
       setGoals(g => g.filter(x => x.id !== tempId));
     }
@@ -561,6 +571,45 @@ export default function Goals() {
                   <label className="text-xs text-muted-foreground mb-1 block">Target date</label>
                   <DateInput value={targetDate} onChange={e => setTargetDate(e.target.value)}
                     className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div className="col-span-2 mt-1">
+                  <div className="flex justify-between text-xs text-muted-foreground mb-1">
+                    <span>Steps <span className="opacity-70">(optional)</span></span>
+                    {newSteps.length > 0 && <span>{newSteps.length} step{newSteps.length === 1 ? "" : "s"}</span>}
+                  </div>
+                  <div className="bg-card border border-border rounded-xl px-3">
+                    {newSteps.map((st, i) => (
+                      <div key={i} className="border-b border-border/60">
+                        <div className="flex items-center gap-2.5 py-2.5">
+                          <span className="w-[22px] h-[22px] rounded-full border-[1.5px] border-[#CDBFA8] text-[11px] text-muted-foreground flex items-center justify-center flex-shrink-0">{i + 1}</span>
+                          <span className="flex-1 min-w-0 text-sm text-foreground">{st.text}</span>
+                          <button type="button" onClick={() => setDraftDating(draftDating === i ? null : i)}
+                            className={`text-[11.5px] rounded-full px-2.5 py-0.5 border whitespace-nowrap ${st.due_date ? "border-border text-[#8A5F2F] bg-background" : "border-dashed border-border text-muted-foreground"}`}>
+                            {st.due_date ? format(parseISO(st.due_date), "EEE, MMM d") : "+ Date"}
+                          </button>
+                          <button type="button" onClick={() => { setNewSteps((x) => x.filter((_, k) => k !== i)); setDraftDating(null); }} aria-label="Remove step" className="p-1 text-muted-foreground/60"><X className="w-3.5 h-3.5" /></button>
+                        </div>
+                        {draftDating === i && (
+                          <div className="pb-2.5 ml-8 flex flex-wrap items-center gap-1.5">
+                            {[["Today", isoDay(new Date())], ["Tomorrow", isoDay(addDays(new Date(), 1))], ["Next week", isoDay(addDays(new Date(), 7))]].map(([l, v]) => (
+                              <button key={l} type="button" onClick={() => { setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: v } : y))); setDraftDating(null); }}
+                                className={`text-[12px] px-3 py-1 rounded-full border ${st.due_date === v ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground bg-card"}`}>{l}</button>
+                            ))}
+                            <div className="w-[150px]">
+                              <DateInput value={st.due_date || ""} onChange={(e) => { const v = e.target.value; setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: v || null } : y))); if (v) setDraftDating(null); }} className="h-8 text-[12.5px] rounded-full" />
+                            </div>
+                            {st.due_date && <button type="button" onClick={() => { setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: null } : y))); setDraftDating(null); }} className="text-[12px] px-2 py-1 text-muted-foreground">Clear</button>}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    <form onSubmit={(e) => { e.preventDefault(); if (stepDraft.trim()) { setNewSteps((x) => [...x, { text: stepDraft.trim(), due_date: null }]); setStepDraft(""); } }} className="flex items-center gap-2 py-1.5">
+                      <input value={stepDraft} onChange={(e) => setStepDraft(e.target.value)} placeholder="Add a step, like Donate old clothes"
+                        className="flex-1 min-w-0 bg-transparent outline-none text-foreground placeholder:text-muted-foreground h-9" style={{ fontSize: 16 }} />
+                      <button type="submit" aria-label="Add step" className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${stepDraft.trim() ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-muted text-muted-foreground"}`}><Plus className="w-4 h-4" /></button>
+                    </form>
+                  </div>
+                  <p className="text-[11.5px] text-muted-foreground mt-1.5">Tap a date to set when each step is due. You can add more later.</p>
                 </div>
               </div>
             ) : (
