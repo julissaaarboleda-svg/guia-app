@@ -7,6 +7,7 @@ import WeatherSky from "@/components/WeatherSky";
 import NightSky, { NIGHT, moonPhase } from "@/components/NightSky";
 import SunArc from "@/components/SunArc";
 import WeatherFX from "@/components/WeatherFX";
+import AfternoonSky, { CHAMPAGNE } from "@/components/AfternoonSky";
 import { useNavigate } from "react-router-dom";
 import { dayKey } from "@/lib/routines";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
@@ -215,11 +216,13 @@ export default function DailyWelcome({ user, prefs }) {
   // too, so iPhone doesn't blend the ivory page into the top of the screen.
   useEffect(() => {
     const isNight = partOfDay() === "evening" || new Date().getHours() < 5;
-    if (!(show || deciding) || !isNight) return;
+    const champ = !isNight && partOfDay() === "afternoon";
+    if (!(show || deciding) || !(isNight || champ)) return;
+    const tone = isNight ? NIGHT.sky : CHAMPAGNE.top;
     const html = document.documentElement, body = document.body;
     const meta = document.querySelector('meta[name="theme-color"]');
     const prev = { h: html.style.backgroundColor, b: body.style.backgroundColor, m: meta?.getAttribute("content") };
-    html.style.backgroundColor = NIGHT.sky; body.style.backgroundColor = NIGHT.sky; meta?.setAttribute("content", NIGHT.sky);
+    html.style.backgroundColor = tone; body.style.backgroundColor = tone; meta?.setAttribute("content", tone);
     return () => { html.style.backgroundColor = prev.h; body.style.backgroundColor = prev.b; if (meta && prev.m) meta.setAttribute("content", prev.m); };
   }, [show, deciding]);
 
@@ -283,7 +286,7 @@ export default function DailyWelcome({ user, prefs }) {
     timerRef.current = setTimeout(step, 1200);
   };
 
-  if (!show) return deciding ? <div data-guia-overlay className="fixed inset-0 z-[79]" style={{ background: night ? NIGHT.sky : "#F7F3EC" }} aria-hidden="true" /> : null;
+  if (!show) return deciding ? <div data-guia-overlay className="fixed inset-0 z-[79]" style={{ background: night ? NIGHT.sky : partOfDay() === "afternoon" ? CHAMPAGNE.top : "#F7F3EC" }} aria-hidden="true" /> : null;
   const T = night
     ? { root: "text-[#F7F3EC]", muted: "text-[#A9A2B8]", faint: "text-[#8F89A3]", body: "text-[#E9E2D6]", accent: "text-[#E6C79A]", card: "bg-[#F7F3EC]/[0.07] border border-[#F7F3EC]/[0.12]", rule: "border-[#F7F3EC]/[0.08]", chip: "bg-[#E6C79A]/[0.12]" }
     : { root: "text-[#2E2A27]", muted: "text-[#7A716A]", faint: "text-[#9A9088]", body: "text-[#2E2A27]", accent: "text-[#A7773F]", card: "bg-white border border-[#E8E0D2]", rule: "border-[#EFE8DC]", chip: "bg-[#EFE8DC]" };
@@ -301,11 +304,13 @@ export default function DailyWelcome({ user, prefs }) {
   const afternoon = !night && part === "afternoon";
   const daylight = afternoon && wx?.sunset != null && wx.sunset > nowH ? (() => { const left = wx.sunset - nowH, hh = Math.floor(left), mm = Math.round((left - hh) * 60); return `Sunset at ${clockLabel(wx.sunset)} · ${hh ? `${hh} h ` : ""}${mm} min of daylight left`; })() : null;
   const clearSky = w && (w.icon === "sun" || w.icon === "sunCloud");
+  const champagne = afternoon && !birthday && !["storm", "rain", "snow"].includes(mood);
+  if (champagne) { T.card = "bg-[#FFFCF8]/[0.85] border border-[#E8DCCD]"; T.rule = "border-[#EDE3D6]"; T.chip = "bg-[#F3E7D8]"; }
   const goBtn = tripToday ? "Open my trip" : birthday ? "Start my birthday" : night ? "Settle in" : afternoon ? "Back to my day" : "Start my day";
   const onGo = () => { if (tripToday) { close(); setTimeout(() => nav(`/travel?openTrip=${tripToday.id}`), 450); } else close(); };
 
   return (
-    <div data-guia-overlay style={{ background: night ? NIGHT.sky : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
+    <div data-guia-overlay style={{ background: night ? NIGHT.sky : champagne ? CHAMPAGNE.bg : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
       role="dialog" aria-label="Daily welcome">
       <style>{`
         @keyframes dwRise{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
@@ -318,6 +323,7 @@ export default function DailyWelcome({ user, prefs }) {
         @media (prefers-reduced-motion: reduce){.dw-rise,.dw-a1,.dw-a2,.dw-a3,.dw-a4,.dw-a5,.dw-a6,.dw-late{animation:none}}
       `}</style>
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} onLeave={close} />}
+      {mode === "welcome" && ready && champagne && <AfternoonSky />}
       {mode === "welcome" && ready && <WeatherFX mood={birthday ? "confetti" : mood} night={night} plane={!!tripToday} />}
       <div className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
@@ -402,7 +408,7 @@ export default function DailyWelcome({ user, prefs }) {
             </div>
 
             <div className="mt-auto dw-a6">
-              <button type="button" onClick={onGo} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : "bg-[#2E2A27] text-[#F7F3EC]"}`}>{goBtn}</button>
+              <button type="button" onClick={onGo} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : champagne ? "bg-[#A7773F] text-white" : "bg-[#2E2A27] text-[#F7F3EC]"}`}>{goBtn}</button>
               {!place && !cityOpen && (
                 <div className="mt-3 rounded-2xl border border-[#E4DCCF] bg-white p-3">
                   <p className="text-[13px] text-[#2E2A27] text-center mb-2.5">See today's weather here</p>
