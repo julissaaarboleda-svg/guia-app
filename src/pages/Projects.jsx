@@ -34,6 +34,13 @@ export default function Projects() {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
+  // While the Add New Project sheet is open, the page behind it stays put.
+  useEffect(() => {
+    if (!showAdd) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [showAdd]);
   const [showCompleted, setShowCompleted] = useState(false);
   const [form, setForm] = useState({ title: "", description: "", status: "planning", target_date: "", category: "", visible_tabs: DEFAULT_VISIBLE_TABS });
   const [currentEmail, setCurrentEmail] = useState("");
@@ -284,7 +291,7 @@ export default function Projects() {
       {/* Add project modal */}
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center bg-black/30 backdrop-blur-sm" onClick={() => setShowAdd(false)}>
-          <div className="bg-card border border-border rounded-t-3xl md:rounded-2xl p-6 w-full max-w-md shadow-lg" onClick={e => e.stopPropagation()}>
+          <div className="bg-card border border-border rounded-t-3xl md:rounded-2xl p-6 w-full max-w-md shadow-lg max-h-[92dvh] overflow-y-auto overscroll-contain" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }} onClick={e => e.stopPropagation()}>
             <h2 className="font-heading text-xl text-foreground mb-4 flex items-center gap-2">
               Add New Project
             </h2>
