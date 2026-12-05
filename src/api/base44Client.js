@@ -299,6 +299,15 @@ async function PlacesFromLink({ url, image }) {
   return res.json(); // { source: { kind, url, title, thumbnail }, places: [{ placeId, name, address, types, primaryType, why }], reason }
 }
 
+// One business contact from a card photo, screenshot, website or Instagram link.
+async function ContactFrom({ url, image }) {
+  const headers = await authHeaders();
+  const res = await checkOk(
+    await fetch(`${API_BASE}/contact-from`, { method: "POST", headers, body: JSON.stringify({ url, image }) })
+  );
+  return res.json(); // { contact: {...} | null, source, reason }
+}
+
 // Things to buy or gather, from a recipe / instructions / pattern (link, file or text).
 async function ListFromSource({ url, file, files, text, mode }) {
   const headers = await authHeaders();
@@ -406,7 +415,7 @@ export const base44 = {
   },
   entities,
   integrations: {
-    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
+    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ContactFrom, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
   },
   functions: {
     // KNOWN GAP: base44.functions.invoke("exportTripPdf", ...) (used in TripDetail.jsx)

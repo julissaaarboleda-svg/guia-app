@@ -21,8 +21,9 @@ import GoalsOverview, { goalIsDone, goalPct, isCount, metaOf, daysLeft, Bar } fr
 import BusinessSwitcher from "@/components/business/BusinessSwitcher";
 import SalesTaxCard from "@/components/business/SalesTaxCard";
 import { money } from "@/components/business/BusinessLog";
+import BusinessContacts from "@/components/business/BusinessContacts";
 
-const TABS = [["overview", "Overview"], ["goals", "Goals"], ["documents", "Documents"], ["log", "Log"]];
+const TABS = [["overview", "Overview"], ["goals", "Goals"], ["documents", "Documents"], ["log", "Log"], ["contacts", "Contacts"]];
 const PERIODS = [["month", "Month"], ["year", "Year"], ["all", "All time"]];
 const lsGet = (k, d) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* optional */ } };
@@ -54,7 +55,7 @@ export default function Business({ switcher = null }) {
   const setTab = (t) => { setTabState(t); lsSet("guia_business_tab", t); };
   const [adding, setAdding] = useState(false);
   const [addTab, setAddTab] = useState("entry");
-  const [form, setForm] = useState({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "" });
+  const [form, setForm] = useState({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "", contact_id: "" });
   const [goalForm, setGoalForm] = useState({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "" });
   const [goalType, setGoalType] = useState("revenue");
   const [editGoalType, setEditGoalType] = useState("revenue");
@@ -64,6 +65,8 @@ export default function Business({ switcher = null }) {
   const [editingEntry, setEditingEntry] = useState(null);
   const [editingGoalId, setEditingGoalId] = useState(null);
   const [allDocs, setDocs] = useState([]);
+  const [allContacts, setContacts] = useState([]);
+  const loadContacts = async () => setContacts((await ent.BusinessContact.list("name")) || []);
   const [importing, setImporting] = useState(false);
   const [shut, setShut] = useState(() => { try { return { recent: true, ...JSON.parse(localStorage.getItem("guia-biz-shut") || "{}") }; } catch { return { recent: true }; } });
   const toggleShut = (k) => setShut((c) => { const n = { ...c, [k]: !c[k] }; try { localStorage.setItem("guia-biz-shut", JSON.stringify(n)); } catch { /* optional */ } return n; });
@@ -89,6 +92,7 @@ export default function Business({ switcher = null }) {
       setEntries(e);
       setGoals(g);
       ent.BusinessDocument.list("-created_date").then((d) => setDocs(d || [])).catch(() => {});
+      ent.BusinessContact.list("name").then((c) => setContacts(c || [])).catch(() => {});
       const p = await ent.UserPreferences.filter({ user_email: u.email });
       let legacyGoal = null;
       if (p.length > 0) {
@@ -123,12 +127,13 @@ export default function Business({ switcher = null }) {
     await ent.BusinessEntry.create({
       ...form,
       document_id: form.document_id || null,
+      contact_id: form.contact_id || null,
       business_id: writeId,
       revenue: form.revenue ? Number(form.revenue) : null,
       expense: form.expense ? Number(form.expense) : null,
       date: form.date || new Date().toISOString().split("T")[0],
     });
-    setForm({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "" });
+    setForm({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "", contact_id: "" });
     setAdding(false);
     loadEntries();
   };
@@ -176,12 +181,13 @@ export default function Business({ switcher = null }) {
       description: entry.description || "",
       notes: entry.notes || "",
       document_id: entry.document_id || "",
+      contact_id: entry.contact_id || "",
     });
   };
 
   const cancelEditEntry = () => {
     setEditingEntry(null);
-    setForm({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "" });
+    setForm({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "", contact_id: "" });
   };
 
   const updateEntry = async () => {
@@ -189,6 +195,7 @@ export default function Business({ switcher = null }) {
     await ent.BusinessEntry.update(editingEntry, {
       ...form,
       document_id: form.document_id || null,
+      contact_id: form.contact_id || null,
       revenue: form.revenue ? Number(form.revenue) : null,
       expense: form.expense ? Number(form.expense) : null,
     });
@@ -261,6 +268,14 @@ export default function Business({ switcher = null }) {
   const entries = useMemo(() => allEntries.filter(inScope), [allEntries, validActive, defaultId]);
   const goals = useMemo(() => allGoals.filter(inScope), [allGoals, validActive, defaultId]);
   const docs = useMemo(() => allDocs.filter(inScope), [allDocs, validActive, defaultId]);
+  const contacts = useMemo(() => allContacts.filter(inScope), [allContacts, validActive, defaultId]);
+  const withPicker = contacts.length > 0 && (
+    <select value={form.contact_id || ""} onChange={e => setForm(f => ({ ...f, contact_id: e.target.value }))}
+      className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F] text-foreground">
+      <option value="">With a contact (optional)</option>
+      {[...contacts].sort((a, b) => String(a.name).localeCompare(String(b.name))).map(c => <option key={c.id} value={c.id}>{c.name}{c.kind ? ` · ${c.kind}` : ""}</option>)}
+    </select>
+  );
 
   const createBusiness = async (name) => {
     const b = await ent.Business.create({ name, revenue_goal: null });
@@ -273,20 +288,21 @@ export default function Business({ switcher = null }) {
   };
   const deleteBusiness = async (b) => {
     const owned = (r) => (r.business_id || defaultId) === b.id;
-    const n = allEntries.filter(owned).length + allGoals.filter(owned).length + allDocs.filter(owned).length;
+    const n = allEntries.filter(owned).length + allGoals.filter(owned).length + allDocs.filter(owned).length + allContacts.filter(owned).length;
     const msg = n > 0
-      ? `Delete “${b.name}” and its ${n} entries, goals and documents? This can't be undone.`
+      ? `Delete “${b.name}” and its ${n} entries, goals, documents and contacts? This can't be undone.`
       : `Delete “${b.name}”?`;
     if (!window.confirm(msg)) return;
     await Promise.all([
       ...allEntries.filter(owned).map((r) => ent.BusinessEntry.delete(r.id)),
       ...allGoals.filter(owned).map((r) => ent.BusinessGoal.delete(r.id)),
+      ...allContacts.filter(owned).map((r) => ent.BusinessContact.delete(r.id)),
       ...allDocs.filter(owned).map((r) => { try { base44.integrations.Core.DeletePrivateFile({ file_url: r.file_url }); } catch { /* record still goes */ } return ent.BusinessDocument.delete(r.id); }),
     ]);
     await ent.Business.delete(b.id);
     setBusinesses((bs) => bs.filter((x) => x.id !== b.id));
     if (validActive === b.id) setActiveId(defaultId === b.id ? "" : defaultId);
-    loadEntries(); loadDocs();
+    loadEntries(); loadDocs(); loadContacts();
   };
 
   const revenueGoalValue = readOnly ? "" : (activeBusiness?.revenue_goal || "");
@@ -374,6 +390,7 @@ export default function Business({ switcher = null }) {
         <input type="number" step="0.01" value={form.expense} onChange={e => setForm(f => ({ ...f, expense: e.target.value }))} placeholder="Expense"
           className="bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
       </div>
+      {withPicker}
       <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Description"
         className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
       {docs.length > 0 && (
@@ -504,6 +521,7 @@ export default function Business({ switcher = null }) {
                 <input type="number" step="0.01" value={form.expense} onChange={e => setForm(f => ({ ...f, expense: e.target.value }))} placeholder="Expense ($)"
                   className="bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
               </div>
+              {withPicker}
               <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Description"
                 className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
               {docs.length > 0 && (
@@ -651,6 +669,17 @@ export default function Business({ switcher = null }) {
       )}
 
       <StatementImportSheet open={importing} onClose={() => setImporting(false)} existing={entries} businessId={writeId} onDone={loadEntries} />
+
+      {tab === "contacts" && (
+        <BusinessContacts
+          contacts={contacts}
+          entries={entries}
+          businessId={writeId}
+          readOnly={readOnly}
+          onChange={loadContacts}
+          onLog={(c) => { setEditingEntry(null); setForm(f => ({ ...f, contact_id: c.id, category: f.category || (c.kind === "Supplier" ? "Expense" : "Client Meeting") })); setAddTab("entry"); setAdding(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+        />
+      )}
 
       {tab === "log" && (
         <BusinessLog
