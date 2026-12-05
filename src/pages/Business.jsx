@@ -46,7 +46,7 @@ export default function Business({ switcher = null }) {
   const [allGoals, setGoals] = useState([]);
   const [businesses, setBusinesses] = useState([]);
   const [activeId, setActiveIdState] = useState(() => lsGet("guia_business_active", ""));
-  const [tab, setTabState] = useState(() => lsGet("guia_business_tab", "overview"));
+  const [tab, setTabState] = useState(() => { const t = new URLSearchParams(window.location.search).get("tab"); return TABS.some(([id]) => id === t) ? t : lsGet("guia_business_tab", "overview"); });
   const [period, setPeriod] = useState("year");
   const [docAdd, setDocAdd] = useState(0);
   const [loaded, setLoaded] = useState(false);

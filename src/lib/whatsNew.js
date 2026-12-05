@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-05.1",
+    date: "Dec 5",
+    items: [
+      { icon: "users", title: "Contacts for your business", body: "Keep clients, suppliers and venues in Business, with notes and everything you've done together. Add one from a business card photo, a link or your phone's contacts.", link: { label: "Open Contacts", to: "/business?tab=contacts" } },
+    ],
+  },
+  {
     id: "2026-12-02.5",
     date: "Dec 2",
     items: [
