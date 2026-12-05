@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
 import { Search, SlidersHorizontal, FileText, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
@@ -126,12 +127,31 @@ export default function NotesLanding({
   }, [savedPlaces, query, sortNewest, placeFilter]);
   const [placeShut, setPlaceShut] = useState(() => { try { return JSON.parse(localStorage.getItem("guia-places-shut") || "{}"); } catch { return {}; } });
   const togglePlaceGroup = (k) => setPlaceShut((c) => { const n = { ...c, [k]: !c[k] }; try { localStorage.setItem("guia-places-shut", JSON.stringify(n)); } catch { /* optional */ } return n; });
-  const placeGroups = useMemo(() => [
-    { key: "try", label: "To try", list: filteredPlaces.filter((p) => !p.visited) },
-    { key: "been", label: "Been there", list: filteredPlaces.filter((p) => p.visited)
-      .sort((a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || String(b.visited_on || "").localeCompare(String(a.visited_on || ""))) },
-  ], [filteredPlaces]);
-  const placeTypes = useMemo(() => [...new Set(savedPlaces.map((p) => p.type).filter(Boolean))], [savedPlaces]);
+  const placeGroups = useMemo(() => {
+    const beenSort = (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || String(b.visited_on || "").localeCompare(String(a.visited_on || ""));
+    // With places in more than one city, group by city (not tried first, been there last).
+    const byCity = new Map();
+    for (const p of filteredPlaces) {
+      const c = cityOf(p.address) || "";
+      if (!byCity.has(c)) byCity.set(c, []);
+      byCity.get(c).push(p);
+    }
+    const named = [...byCity.keys()].filter(Boolean);
+    if (named.length > 1) {
+      return [...byCity.entries()]
+        .sort(([a, x], [b, y]) => (!a) - (!b) || y.length - x.length || a.localeCompare(b))
+        .map(([c, list]) => ({ key: `city:${c || "-"}`, label: c || "Other places", list: [...list.filter((p) => !p.visited), ...list.filter((p) => p.visited).sort(beenSort)] }));
+    }
+    return [
+      { key: "try", label: "To try", list: filteredPlaces.filter((p) => !p.visited) },
+      { key: "been", label: "Been there", list: filteredPlaces.filter((p) => p.visited).sort(beenSort) },
+    ];
+  }, [filteredPlaces]);
+  const placeTypes = useMemo(() => {
+    const n = {};
+    for (const p of savedPlaces) if (p.type) n[p.type] = (n[p.type] || 0) + 1;
+    return Object.keys(n).sort((a, b) => (a === "Other") - (b === "Other") || n[b] - n[a] || a.localeCompare(b)).map((t) => ({ t, n: n[t] }));
+  }, [savedPlaces]);
 
   const subtitle = { notes: "Capture, plan and keep what matters.", checklists: "Track what needs doing.", places: "Somewhere you want to check out." }[view];
   const addLabel = { notes: "Note", checklists: "Checklist", places: "Place" }[view];
@@ -330,10 +350,10 @@ export default function NotesLanding({
           {!query && socialSlot}
           {placeTypes.length > 0 && (
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-              {["All", ...placeTypes].map((t) => (
+              {[{ t: "All", n: savedPlaces.length }, ...placeTypes].map(({ t, n }) => (
                 <button key={t} onClick={() => setPlaceFilter(t)}
                   className={`px-3 py-1 rounded-full text-[12px] font-medium whitespace-nowrap flex-shrink-0 border transition-colors ${placeFilter === t ? "bg-[#F3E8D6] text-[#8A5F27] border-[#E6D3B0]" : "border-border text-muted-foreground"}`}>
-                  {t}
+                  {t} <span className="opacity-60 font-normal">{n}</span>
                 </button>
               ))}
             </div>
@@ -367,29 +387,29 @@ export default function NotesLanding({
                     {placeShut[g.key] ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />}
                     <span className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">{g.label} · {g.list.length}</span>
                   </button>
-                  {!placeShut[g.key] && g.list.map((p) => (
-                    <div key={p.id} className="flex items-center gap-3 py-2.5 px-4 border-t border-border/40">
+                  {!placeShut[g.key] && g.list.map((p) => { const note = cleanNote(p.notes); const grouped = g.key.startsWith("city:"); return (
+                    <div key={p.id} className={`flex items-start gap-3 py-2.5 px-4 border-t border-border/40 ${grouped && p.visited ? "opacity-60" : ""}`}>
                       <button type="button" onClick={() => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} aria-label={`Open ${p.name || "place"}`}
                         className="w-11 h-11 rounded-xl bg-[#A7773F1F] flex items-center justify-center flex-shrink-0 overflow-hidden">
                         {p.photo_url ? <img src={p.photo_url} alt="" className="w-full h-full object-cover" /> : <MapPin className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} />}
                       </button>
                       <button onClick={() => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} className="flex-1 min-w-0 text-left">
-                        <p className="font-heading text-[16px] text-foreground truncate leading-snug">{p.name || "Untitled place"}</p>
+                        <p className="font-heading text-[16px] text-foreground leading-snug line-clamp-2">{p.name || "Untitled place"}</p>
                         <p className="font-body text-[12px] text-muted-foreground mt-0.5 truncate">
                           {p.visited && Number(p.rating) > 0 && <span className="text-[#A7773F] tracking-[1px] mr-1.5">{"★".repeat(p.rating)}<span className="text-[#D9CBB3]">{"★".repeat(5 - p.rating)}</span></span>}
-                          {[p.type, p.address].filter(Boolean).join(" · ")}
+                          {[p.type, grouped ? shortAddress(p.address) : p.address].filter(Boolean).join(" · ")}
                         </p>
-                        {p.notes && <p className="font-heading italic text-[12.5px] text-foreground/80 mt-0.5 truncate">{p.notes}</p>}
+                        {note && <p className="font-heading italic text-[12.5px] text-foreground/80 mt-0.5 truncate">{note}</p>}
                       </button>
                       {(p.maps_url || p.address) && (
                         <a
                           href={p.maps_url || mapsUrl(p.address)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-1.5 text-[12px] font-medium text-[#A7773F] hover:text-[#8A5F2E] transition-colors flex-shrink-0"
-                          title="Open in maps"
+                          className="w-8 h-8 flex items-center justify-center text-[#A7773F] hover:text-[#8A5F2E] transition-colors flex-shrink-0"
+                          title="Directions" aria-label={`Directions to ${p.name || "this place"}`}
                         >
-                          Directions
+                          <MapPin className="w-[17px] h-[17px]" strokeWidth={1.7} />
                         </a>
                       )}
                       <button
@@ -399,7 +419,7 @@ export default function NotesLanding({
                         <MoreHorizontal className="w-4 h-4" />
                       </button>
                     </div>
-                  ))}
+                  ); })}
                 </div>
               ))}
             </div>

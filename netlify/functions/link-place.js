@@ -26,7 +26,7 @@ const reply = (statusCode, body) => ({ statusCode, headers: CORS, body: JSON.str
 const { readLink, safeUrl } = require("../lib/linkread.cjs");
 
 const ASK = `Find the real-world places (restaurants, bars, cafes, shops, salons, spas, hotels, parks, attractions) named in this content.
-Return only JSON: {"places":[{"name":"...","city":"...","why":"short phrase from the content, under 12 words"}]}
+Return only JSON: {"places":[{"name":"...","city":"...","why":"what the place is or what to get there, under 10 words (e.g. \"Lash and brow studio\", \"Get the pistachio latte\"); never describe the post itself (no profile, caption, video); \"\" if unsure"}]}
 Rules: only places that are clearly named; include the city or neighborhood when the content gives it (or the creator's obvious city), else "";
 at most 6 places; no places that are just mentioned in passing as comparisons; if none, return {"places":[]}.
 If the content is a business's own Instagram or TikTok account (a salon, shop, restaurant, studio…), return that business: turn the handle into its likely name (e.g. @glowbeautybar_htx -> "Glow Beauty Bar", city "Houston"), using the bio or posts when given.`;

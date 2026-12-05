@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { cleanNote, BEAUTY_WORDS } from "@/lib/places";
 import { saveFile } from "@/lib/saveFile";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
@@ -105,7 +106,11 @@ export default function Notes() {
     healed.forEach((x, i) => { if (x !== n[i]) ent.Note.update(x.id, { note_type: "list", list_items: x.list_items, title: x.title }).catch(() => {}); });
     setNotes(healed);
     setFolders(f);
-    setSavedPlaces(p);
+    // One-time: places saved before the Beauty category existed.
+    const fixed = p.map((x) => (!localStorage.getItem("guia-beauty-fix-v1") && (!x.type || x.type === "Other") && BEAUTY_WORDS.test(`${x.name} ${x.notes || ""}`)) ? { ...x, type: "Beauty" } : x);
+    fixed.forEach((x, i) => { if (x !== p[i]) { const { id, created_date, updated_date, created_by, created_by_id, ...rest } = x; void created_date; void updated_date; void created_by; void created_by_id; ent.SavedPlace.update(id, rest).catch(() => {}); } });
+    try { localStorage.setItem("guia-beauty-fix-v1", "1"); } catch { /* optional */ }
+    setSavedPlaces(fixed);
     setLoading(false);
   };
 
@@ -427,7 +432,7 @@ export default function Notes() {
   const savePlacesFromLink = async (hits, source) => {
     const made = [];
     for (const h of hits) {
-      const rec = { name: h.name, type: guessPlaceType(h.types, h.primaryType), address: h.address || "", place_id: h.placeId, maps_url: null, photo_url: null, photo_credit: null, notes: h.why ? `From the post: "${h.why}"` : "", visited: false, rating: 0, visited_on: null, source_url: source?.url || null, source_kind: source?.kind || null, website_url: null, instagram_url: null, tiktok_url: null, links_checked: true };
+      const rec = { name: h.name, type: guessPlaceType(h.types, h.primaryType), address: h.address || "", place_id: h.placeId, maps_url: null, photo_url: null, photo_credit: null, notes: cleanNote(h.why ? `From the post: "${h.why}"` : ""), visited: false, rating: 0, visited_on: null, source_url: source?.url || null, source_kind: source?.kind || null, website_url: null, instagram_url: null, tiktok_url: null, links_checked: true };
       try {
         const d = await base44.integrations.Core.LookupPlace({ place_id: h.placeId });
         rec.address = d.address || rec.address; rec.maps_url = d.mapsUrl || null;
@@ -1000,7 +1005,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
           {!form.id && !form.place_id && !form.name && (
             <>
               <LinkPlaceImport
-                onPickOne={(p, src) => { patch({ source_url: src?.url || "", source_kind: src?.kind || "", notes: p.why ? `From the post: "${p.why}"` : formRef.current.notes }); choosePlace({ placeId: p.placeId, name: p.name, secondary: p.address, types: p.types }); }}
+                onPickOne={(p, src) => { patch({ source_url: src?.url || "", source_kind: src?.kind || "", notes: p.why ? cleanNote(`From the post: "${p.why}"`) || formRef.current.notes : formRef.current.notes }); choosePlace({ placeId: p.placeId, name: p.name, secondary: p.address, types: p.types }); }}
                 onSaveMany={onSaveMany} />
               <p className="text-center text-[11px] text-muted-foreground">or search by name</p>
             </>
