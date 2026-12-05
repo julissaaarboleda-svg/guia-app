@@ -31,7 +31,7 @@ import CollectionSheet from "@/components/notes/CollectionSheet";
 import NewCollectionSheet from "@/components/notes/NewCollectionSheet";
 import { accentHex } from "@/components/notes/collectionAccents";
 
-const PLACE_TYPES = ["Restaurant", "Café", "Bar", "Shop", "Hotel", "Attraction", "Park", "Other"];
+const PLACE_TYPES = ["Restaurant", "Café", "Bar", "Shop", "Beauty", "Hotel", "Attraction", "Park", "Other"];
 
 function mapsUrl(address) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
@@ -873,6 +873,7 @@ function guessPlaceType(types = [], primary = "") {
   if (has("cafe", "coffee_shop", "bakery", "tea_house")) return "Café";
   if (has("bar", "night_club", "wine_bar", "pub")) return "Bar";
   if (has("restaurant", "meal_takeaway", "meal_delivery", "food") || /restaurant/i.test(primary)) return "Restaurant";
+  if (has("beauty_salon", "hair_salon", "hair_care", "nail_salon", "barber_shop", "spa", "day_spa", "beautician", "makeup_artist", "skin_care_clinic", "tanning_studio", "massage")) return "Beauty";
   if (has("lodging", "hotel", "resort_hotel", "bed_and_breakfast")) return "Hotel";
   if (has("park", "national_park", "state_park", "playground")) return "Park";
   if (has("tourist_attraction", "museum", "art_gallery", "amusement_park", "zoo", "aquarium", "landmark")) return "Attraction";

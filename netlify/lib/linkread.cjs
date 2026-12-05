@@ -100,14 +100,22 @@ async function readLink(u0, opts = {}) {
     } catch { /* fall through to the page */ }
   } else if (/(^|\.)instagram\.com$/.test(host)) {
     src.kind = "instagram";
+    // The account name is often all we can read: Instagram shows a login wall to
+    // servers. A profile link (instagram.com/handle) or the newer post links
+    // (instagram.com/handle/p/…) carry it in the address itself.
+    const seg = u.pathname.split("/").filter(Boolean);
+    const NOT_HANDLE = /^(p|reel|reels|tv|stories|explore|accounts|direct|share)$/i;
+    const handle = seg[0] && !NOT_HANDLE.test(seg[0]) && /^[A-Za-z0-9._]{2,30}$/.test(seg[0]) ? seg[0] : "";
+    if (handle) { src.author = `@${handle}`; text = `Instagram account @${handle}${seg.length === 1 ? " (a profile link, likely the business itself)" : ""}.`; }
     try {
-      const r = await fetchText(`https://graph.facebook.com/v25.0/instagram_oembed?url=${encodeURIComponent(clean(u))}`);
+      const tok = process.env.INSTAGRAM_OEMBED_TOKEN;
+      const r = await fetchText(`https://graph.facebook.com/v25.0/instagram_oembed?url=${encodeURIComponent(clean(u))}${tok ? `&access_token=${encodeURIComponent(tok)}` : ""}`);
       const j = JSON.parse(r.text);
       if (!j.error) {
         src.thumbnail = j.thumbnail_url || ""; src.author = j.author_name ? `@${String(j.author_name).replace(/^@/, "")}` : "";
         const cap = strip(j.html || "");
         src.title = (j.title || cap).slice(0, 200);
-        text = `Instagram post by ${j.author_name || "unknown"}: ${j.title || ""} ${cap}`;
+        text = `Instagram post by ${j.author_name || "unknown"}: ${j.title || ""} ${cap} ${text}`;
       }
     } catch { /* fall through to the page */ }
   } else if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) {
@@ -121,8 +129,8 @@ async function readLink(u0, opts = {}) {
   } else if (/(^|\.)(google\.[a-z.]+|goo\.gl|maps\.app\.goo\.gl)$/.test(host)) {
     src.kind = "maps";
   }
-  if (text.replace(/\s/g, "").length < 40) {
-    const r = await fetchText(u.toString());
+  if (text.replace(/\s/g, "").length < 40 || (src.kind === "instagram" && !src.title)) {
+    const r = await fetchText(u.toString()).catch(() => ({ text: "", finalUrl: u.toString() }));
     const html = r.text;
     const finalUrl = r.finalUrl;
     // Google Maps links name the place in the address itself.
