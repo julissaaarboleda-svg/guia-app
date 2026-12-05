@@ -31,6 +31,32 @@ function igCaption(html) {
   const h = String(html || "");
   const j = h.match(/"edge_media_to_caption"\s*:\s*\{\s*"edges"\s*:\s*\[\s*\{\s*"node"\s*:\s*\{\s*"text"\s*:\s*("(?:[^"\\]|\\.)*")/);
   if (j) { try { out.text = JSON.parse(j[1]); } catch { /* ignore */ } }
+  // Newer embed pages carry the post as escaped JSON in "contextJSON".
+  if (!out.text) {
+    const m = h.match(/"contextJSON"\s*:\s*("(?:[^"\\]|\\.)*")/);
+    if (m) {
+      try {
+        const ctx = JSON.parse(JSON.parse(m[1]));
+        const seen = new Set();
+        const walk = (o, depth = 0) => {
+          if (!o || typeof o !== "object" || depth > 12 || seen.has(o)) return;
+          seen.add(o);
+          if (!out.text && o.edge_media_to_caption?.edges?.[0]?.node?.text) out.text = o.edge_media_to_caption.edges[0].node.text;
+          if (!out.text && typeof o.caption === "string" && o.caption.length > 20) out.text = o.caption;
+          if (!out.text && o.caption && typeof o.caption.text === "string") out.text = o.caption.text;
+          if (!out.user && typeof o.username === "string") out.user = o.username;
+          if (!out.thumb && typeof o.display_url === "string") out.thumb = o.display_url;
+          for (const v of Object.values(o)) walk(v, depth + 1);
+        };
+        walk(ctx);
+      } catch { /* ignore */ }
+    }
+  }
+  // Last try: the same caption key, but inside escaped JSON.
+  if (!out.text) {
+    const e = h.match(/edge_media_to_caption\\"\s*:\s*\{\\"edges\\"\s*:\s*\[\s*\{\\"node\\"\s*:\s*\{\\"text\\"\s*:\s*\\"((?:[^"\\]|\\\\.|\\[^"])*)\\"/);
+    if (e) { try { out.text = JSON.parse(`"${e[1].replace(/\\\\/g, "\\")}"`); } catch { out.text = e[1].replace(/\\\\n/g, "\n").replace(/\\+/g, ""); } }
+  }
   if (!out.text) {
     const d = h.match(/class="Caption"[^>]*>([\s\S]*?)<div class="CaptionComments/);
     if (d) out.text = d[1].replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/, "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ").trim();

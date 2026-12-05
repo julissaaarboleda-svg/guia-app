@@ -43,7 +43,7 @@ export default function ImportListSheet({ open, onClose, lists = [], currentList
     try {
       const r = await base44.integrations.Core.ListFromSource(payload);
       if (!r.groups?.length) {
-        setErr(r.reason === "unreadable" ? "Guía can't read that kind of file. Try a photo or screenshot of the list part." : "Couldn't find things to get in that. Try a screenshot of the ingredients or materials part.");
+        setErr(r.reason === "social_blocked" ? "Instagram didn't let Guía read this post. Take a screenshot of the caption, then tap Choose files or photos." : r.reason === "unreadable" ? "Guía can't read that kind of file. Try a photo or screenshot of the list part." : "Couldn't find things to get in that. Try a screenshot of the ingredients or materials part.");
       } else {
         const title = r.title || fallbackTitle;
         setResult({ ...r, title });
