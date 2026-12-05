@@ -25,6 +25,23 @@ function safeUrl(raw) {
   return u;
 }
 
+// Caption, author and image from an Instagram embed page.
+function igCaption(html) {
+  const out = { text: "", user: "", thumb: "" };
+  const h = String(html || "");
+  const j = h.match(/"edge_media_to_caption"\s*:\s*\{\s*"edges"\s*:\s*\[\s*\{\s*"node"\s*:\s*\{\s*"text"\s*:\s*("(?:[^"\\]|\\.)*")/);
+  if (j) { try { out.text = JSON.parse(j[1]); } catch { /* ignore */ } }
+  if (!out.text) {
+    const d = h.match(/class="Caption"[^>]*>([\s\S]*?)<div class="CaptionComments/);
+    if (d) out.text = d[1].replace(/<a[^>]*class="CaptionUsername"[^>]*>[\s\S]*?<\/a>/, "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&#x27;/g, "'").replace(/&quot;/g, '"').replace(/[ \t]+/g, " ").trim();
+  }
+  const u = h.match(/class="UsernameText"[^>]*>([^<]+)</) || h.match(/"owner"\s*:\s*\{[^}]*"username"\s*:\s*"([^"]+)"/);
+  if (u) out.user = u[1].trim();
+  const t = h.match(/class="EmbeddedMediaImage"[^>]*src="([^"]+)"/);
+  if (t) out.thumb = t[1].replace(/&amp;/g, "&");
+  return out;
+}
+
 async function fetchText(url, ms = 7000) {
   const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
   try {
@@ -118,6 +135,22 @@ async function readLink(u0, opts = {}) {
         text = `Instagram post by ${j.author_name || "unknown"}: ${j.title || ""} ${cap} ${text}`;
       }
     } catch { /* fall through to the page */ }
+    // Without a Meta token, oEmbed refuses. The public embed page of a post or
+    // reel still carries its caption, so read that instead.
+    const at = seg.findIndex((x) => /^(p|reel|reels|tv)$/i.test(x));
+    const code = at >= 0 ? seg[at + 1] : "";
+    if (!src.title && code && /^[A-Za-z0-9_-]{5,}$/.test(code)) {
+      try {
+        const r = await fetchText(`https://www.instagram.com/p/${code}/embed/captioned/`, 8000);
+        const cap = igCaption(r.text);
+        if (cap.text) {
+          if (cap.user) src.author = `@${cap.user}`;
+          if (cap.thumb) src.thumbnail = cap.thumb;
+          src.title = cap.text.slice(0, 200);
+          text = `Instagram post by ${cap.user || "unknown"}: ${cap.text}`;
+        }
+      } catch { /* fall through to the page */ }
+    }
   } else if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) {
     src.kind = "youtube";
     try {
@@ -158,4 +191,4 @@ async function readLink(u0, opts = {}) {
 }
 
 
-module.exports = { readLink, safeUrl, strip, fetchText, UA };
+module.exports = { igCaption, readLink, safeUrl, strip, fetchText, UA };
