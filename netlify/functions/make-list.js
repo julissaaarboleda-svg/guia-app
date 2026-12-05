@@ -93,7 +93,11 @@ const handler = async (event, context) => {
       if (!u) return reply(400, { error: "That doesn't look like a web link." });
       const read = await readLink(u, { fullText: true });
       // Instagram often shows servers a sign-in page instead of the caption.
-      if (read.src.kind === "instagram" && !read.src.title) return reply(200, { title: "", groups: [], reason: "social_blocked" });
+      if (read.src.kind === "instagram" && !read.src.caption) {
+        const admin = /^contact@julissaa\.com$/i.test(user?.email || "");
+        console.log("make-list instagram blocked:", read.src.igDebug);
+        return reply(200, { title: "", groups: [], reason: "social_blocked", ...(admin ? { debug: read.src.igDebug || "" } : {}) });
+      }
       if (read.text.length < 20) return reply(200, { title: "", groups: [], reason: "unreadable" });
       out = await ask({ text: read.text, prompt });
     } else if (body.text && String(body.text).trim().length > 10) {

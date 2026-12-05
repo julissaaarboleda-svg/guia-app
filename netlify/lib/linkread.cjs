@@ -75,7 +75,7 @@ async function fetchText(url, ms = 7000) {
     const finalUrl = r.url || url;
     if (!safeUrl(finalUrl)) throw new Error("Blocked redirect");
     const text = (await r.text()).slice(0, 400000);
-    return { ok: r.ok, text, finalUrl };
+    return { ok: r.ok, status: r.status, text, finalUrl };
   } finally { clearTimeout(t); }
 }
 
@@ -153,8 +153,10 @@ async function readLink(u0, opts = {}) {
     try {
       const tok = process.env.INSTAGRAM_OEMBED_TOKEN;
       const r = await fetchText(`https://graph.facebook.com/v25.0/instagram_oembed?url=${encodeURIComponent(clean(u))}${tok ? `&access_token=${encodeURIComponent(tok)}` : ""}`);
+      src.igDebug = `oembed ${r.status}`;
       const j = JSON.parse(r.text);
       if (!j.error) {
+        src.caption = true;
         src.thumbnail = j.thumbnail_url || ""; src.author = j.author_name ? `@${String(j.author_name).replace(/^@/, "")}` : "";
         const cap = strip(j.html || "");
         src.title = (j.title || cap).slice(0, 200);
@@ -169,13 +171,15 @@ async function readLink(u0, opts = {}) {
       try {
         const r = await fetchText(`https://www.instagram.com/p/${code}/embed/captioned/`, 8000);
         const cap = igCaption(r.text);
+        src.igDebug = `${src.igDebug || ""} · embed ${r.status} ${r.text.length}b ${/login|Log in/i.test(r.text.slice(0, 5000)) ? "login-wall" : ""} ${/contextJSON/.test(r.text) ? "ctx" : ""} ${/edge_media_to_caption/.test(r.text) ? "cap-key" : ""} ${/class="Caption"/.test(r.text) ? "cap-div" : ""}`.trim();
         if (cap.text) {
+          src.caption = true;
           if (cap.user) src.author = `@${cap.user}`;
           if (cap.thumb) src.thumbnail = cap.thumb;
           src.title = cap.text.slice(0, 200);
           text = `Instagram post by ${cap.user || "unknown"}: ${cap.text}`;
         }
-      } catch { /* fall through to the page */ }
+      } catch (e) { src.igDebug = `${src.igDebug || ""} · embed failed: ${e.message}`; }
     }
   } else if (/(^|\.)(youtube\.com|youtu\.be)$/.test(host)) {
     src.kind = "youtube";
