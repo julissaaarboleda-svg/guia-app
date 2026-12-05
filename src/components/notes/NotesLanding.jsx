@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
-import { Search, SlidersHorizontal, FileText, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight } from "lucide-react";
+import { Search, SlidersHorizontal, FileText, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
 import CollectionCard from "./CollectionCard";
 import { accentHex, COLLECTION_ACCENTS } from "./collectionAccents";
@@ -45,6 +45,13 @@ export default function NotesLanding({
   const [query, setQuery] = useState("");
   const [sortNewest, setSortNewest] = useState(true);
   const [placeFilter, setPlaceFilter] = useState("All");
+  const [placeCity, setPlaceCity] = useState("All");
+  const [filterOpen, setFilterOpen] = useState(false);
+  useEffect(() => {
+    if (!filterOpen) return undefined;
+    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [filterOpen]);
 
   // Checklist notes already carry note_type "list" — Checklists is purely a
   // filtered view of the same data, not a separate thing to migrate.
@@ -117,14 +124,14 @@ export default function NotesLanding({
   }, [checklistNotes, query, sortNewest]);
 
   const filteredPlaces = useMemo(() => {
-    let list = savedPlaces.filter((p) => placeFilter === "All" || p.type === placeFilter);
+    let list = savedPlaces.filter((p) => (placeFilter === "All" || p.type === placeFilter) && (placeCity === "All" || (cityOf(p.address) || "Other places") === placeCity));
     if (query.trim()) {
       const q = query.toLowerCase();
       list = list.filter((p) => p.name?.toLowerCase().includes(q) || p.type?.toLowerCase().includes(q) || p.address?.toLowerCase().includes(q) || p.notes?.toLowerCase().includes(q));
     }
     list.sort((a, b) => new Date(sortNewest ? b.updated_date : a.updated_date) - new Date(sortNewest ? a.updated_date : b.updated_date));
     return list;
-  }, [savedPlaces, query, sortNewest, placeFilter]);
+  }, [savedPlaces, query, sortNewest, placeFilter, placeCity]);
   const [placeShut, setPlaceShut] = useState(() => { try { return JSON.parse(localStorage.getItem("guia-places-shut") || "{}"); } catch { return {}; } });
   const togglePlaceGroup = (k) => setPlaceShut((c) => { const n = { ...c, [k]: !c[k] }; try { localStorage.setItem("guia-places-shut", JSON.stringify(n)); } catch { /* optional */ } return n; });
   const placeGroups = useMemo(() => {
@@ -137,7 +144,7 @@ export default function NotesLanding({
       byCity.get(c).push(p);
     }
     const named = [...byCity.keys()].filter(Boolean);
-    if (named.length > 1) {
+    if (placeCity === "All" && named.length > 1) {
       return [...byCity.entries()]
         .sort(([a, x], [b, y]) => (!a) - (!b) || y.length - x.length || a.localeCompare(b))
         .map(([c, list]) => ({ key: `city:${c || "-"}`, label: c || "Other places", list: [...list.filter((p) => !p.visited), ...list.filter((p) => p.visited).sort(beenSort)] }));
@@ -146,7 +153,13 @@ export default function NotesLanding({
       { key: "try", label: "To try", list: filteredPlaces.filter((p) => !p.visited) },
       { key: "been", label: "Been there", list: filteredPlaces.filter((p) => p.visited).sort(beenSort) },
     ];
-  }, [filteredPlaces]);
+  }, [filteredPlaces, placeCity]);
+  const placeCities = useMemo(() => {
+    const n = {};
+    for (const p of savedPlaces) { const c = cityOf(p.address) || "Other places"; n[c] = (n[c] || 0) + 1; }
+    return Object.keys(n).sort((a, b) => (a === "Other places") - (b === "Other places") || n[b] - n[a] || a.localeCompare(b)).map((t) => ({ t, n: n[t] }));
+  }, [savedPlaces]);
+  const activeFilters = (placeFilter !== "All" ? 1 : 0) + (placeCity !== "All" ? 1 : 0);
   const placeTypes = useMemo(() => {
     const n = {};
     for (const p of savedPlaces) if (p.type) n[p.type] = (n[p.type] || 0) + 1;
@@ -196,12 +209,13 @@ export default function NotesLanding({
           />
         </div>
         <button
-          onClick={() => setSortNewest((s) => !s)}
-          aria-label={sortNewest ? "Sorted newest first" : "Sorted oldest first"}
-          title={sortNewest ? "Newest first" : "Oldest first"}
-          className="w-10 h-10 flex items-center justify-center rounded-full border border-border bg-card text-foreground flex-shrink-0"
+          onClick={() => (view === "places" ? setFilterOpen(true) : setSortNewest((s) => !s))}
+          aria-label={view === "places" ? "Filter places" : sortNewest ? "Sorted newest first" : "Sorted oldest first"}
+          title={view === "places" ? "Filter" : sortNewest ? "Newest first" : "Oldest first"}
+          className={`relative w-10 h-10 flex items-center justify-center rounded-full border border-border bg-card flex-shrink-0 ${view === "places" && activeFilters ? "text-[#A7773F]" : "text-foreground"}`}
         >
           <SlidersHorizontal className="w-4 h-4" strokeWidth={1.6} />
+          {view === "places" && activeFilters > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#A7773F] text-white text-[9.5px] flex items-center justify-center">{activeFilters}</span>}
         </button>
         <button
           data-tour="notes-new"
@@ -348,14 +362,49 @@ export default function NotesLanding({
       {view === "places" && (
         <>
           {!query && socialSlot}
-          {placeTypes.length > 0 && (
-            <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-              {[{ t: "All", n: savedPlaces.length }, ...placeTypes].map(({ t, n }) => (
-                <button key={t} onClick={() => setPlaceFilter(t)}
-                  className={`px-3 py-1 rounded-full text-[12px] font-medium whitespace-nowrap flex-shrink-0 border transition-colors ${placeFilter === t ? "bg-[#F3E8D6] text-[#8A5F27] border-[#E6D3B0]" : "border-border text-muted-foreground"}`}>
-                  {t} <span className="opacity-60 font-normal">{n}</span>
+          {activeFilters > 0 && (
+            <div className="flex gap-1.5 flex-wrap">
+              {[[placeCity, () => setPlaceCity("All")], [placeFilter, () => setPlaceFilter("All")]].filter(([v]) => v !== "All").map(([v, clear]) => (
+                <button key={v} onClick={clear} aria-label={`Remove ${v} filter`}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[12px] font-medium bg-[#F3E8D6] text-[#8A5F27] border border-[#E6D3B0]">
+                  {v} <X className="w-3 h-3" strokeWidth={2} />
                 </button>
               ))}
+            </div>
+          )}
+          {filterOpen && (
+            <div className="fixed inset-0 z-[70] bg-black/30 flex items-end md:items-center justify-center" onClick={() => setFilterOpen(false)}>
+              <div onClick={(e) => e.stopPropagation()} className="w-full md:max-w-md bg-background rounded-t-3xl md:rounded-3xl max-h-[85dvh] overflow-y-auto overscroll-contain px-5 pt-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
+                <div className="flex items-center justify-between">
+                  <h2 className="font-heading text-[20px] text-foreground">Filter places</h2>
+                  {(activeFilters > 0 || !sortNewest) && <button onClick={() => { setPlaceCity("All"); setPlaceFilter("All"); setSortNewest(true); }} className="text-[13px] text-[#A7773F]">Clear</button>}
+                </div>
+                {[
+                  ["City", [{ t: "All", n: savedPlaces.length }, ...placeCities], placeCity, setPlaceCity],
+                  ["Type", [{ t: "All", n: null }, ...placeTypes], placeFilter, setPlaceFilter],
+                ].filter(([, opts]) => opts.length > 2).map(([label, opts, cur, set]) => (
+                  <div key={label}>
+                    <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-2">{label}</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {opts.map(({ t, n }) => (
+                        <button key={t} onClick={() => set(t)}
+                          className={`px-3 py-1.5 rounded-full text-[12.5px] border ${cur === t ? "bg-[#F3E8D6] text-[#8A5F27] border-[#E6D3B0]" : "border-border text-muted-foreground"}`}>
+                          {t}{n != null && <span className="opacity-60 ml-1">{n}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+                <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-2">Sort</p>
+                <div className="flex gap-1.5">
+                  {[[true, "Newest first"], [false, "Oldest first"]].map(([v, l]) => (
+                    <button key={l} onClick={() => setSortNewest(v)} className={`px-3 py-1.5 rounded-full text-[12.5px] border ${sortNewest === v ? "bg-[#F3E8D6] text-[#8A5F27] border-[#E6D3B0]" : "border-border text-muted-foreground"}`}>{l}</button>
+                  ))}
+                </div>
+                <button onClick={() => setFilterOpen(false)} className="w-full mt-5 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium">
+                  Show {filteredPlaces.length} {filteredPlaces.length === 1 ? "place" : "places"}
+                </button>
+              </div>
             </div>
           )}
           {loading ? (
