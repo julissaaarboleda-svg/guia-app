@@ -358,13 +358,13 @@ export default function Notes() {
     if (!note) return "";
     let body = "";
     if (note.note_type === "list") {
-      body = (note.list_items || []).map((i) => `${i.checked ? "[x]" : "[ ]"} ${i.text}`).join("\n");
+      body = (note.list_items || []).map((i) => `${i.checked ? "✓" : "○"} ${i.text}`).join("\n");
     } else {
       const tmp = document.createElement("div");
       tmp.innerHTML = note.content || "";
       body = tmp.textContent || "";
     }
-    return `${note.title}\n\n${body}`;
+    return `${note.title || "Note"}\n\n${body}`;
   };
 
   const downloadNote = (note) => {
@@ -375,20 +375,25 @@ export default function Notes() {
       .then((r) => { if (r !== "cancelled") toast({ title: "Note saved" }); }).catch(() => {});
   };
 
+  // Share a note or checklist as text through the phone's share sheet
+  // (Messages, WhatsApp, email…). Falls back to copying it.
   const shareNote = async (note) => {
     if (!note) return;
-    const email = prompt("Enter email to share this note with:");
-    if (!email?.trim()) return;
+    const title = note.title || "Note";
+    const text = getNoteText(note).trim();
     setSharing(true);
     try {
-      await base44.integrations.Core.SendEmail({
-        to: email.trim(),
-        subject: `Shared Note: ${note.title}`,
-        body: getNoteText(note),
-      });
-      toast({ title: "Note shared", description: `Sent to ${email.trim()}` });
+      if (navigator.share) {
+        await navigator.share({ title, text });
+      } else {
+        await navigator.clipboard.writeText(text);
+        toast({ title: "Copied", description: "Paste it anywhere to share." });
+      }
     } catch (err) {
-      toast({ title: "Share failed", description: "Could not send email.", variant: "destructive" });
+      if (err?.name !== "AbortError") {
+        try { await navigator.clipboard.writeText(text); toast({ title: "Copied", description: "Paste it anywhere to share." }); }
+        catch { toast({ title: "Couldn't share", description: "Try again.", variant: "destructive" }); }
+      }
     } finally {
       setSharing(false);
     }
