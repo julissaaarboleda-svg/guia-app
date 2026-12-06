@@ -679,6 +679,21 @@ export default function Notes() {
       ? folders.find((f) => f.id === selected.folder_id)
       : null;
 
+  const shareListEl = listShare && (
+    <ShareListSheet
+            note={listShare}
+            onClose={() => setListShare(null)}
+            onSendText={() => shareNote(listShare)}
+            onChanged={(members, key, msg) => {
+              const patch = { shared_with: members, share_key: members.length ? key : null };
+              setSelected((sel) => (sel && sel.id === listShare.id ? { ...sel, ...patch } : sel));
+              setNotes((prev) => prev.map((n) => (n.id === listShare.id ? { ...n, ...patch } : n)));
+              setListShare((ls) => (ls ? { ...ls, ...patch } : ls));
+              if (msg) toast({ title: msg });
+            }}
+          />
+  );
+
   if (sharedOpen && !selected) {
     return (
       <SharedListView
@@ -693,20 +708,7 @@ export default function Notes() {
   if (showingDetail) {
     return (
       <div className="max-w-[900px] mx-auto w-full pb-12">
-        {listShare && (
-          <ShareListSheet
-            note={listShare}
-            onClose={() => setListShare(null)}
-            onSendText={() => shareNote(listShare)}
-            onChanged={(members, key, msg) => {
-              const patch = { shared_with: members, share_key: members.length ? key : null };
-              setSelected((sel) => (sel && sel.id === listShare.id ? { ...sel, ...patch } : sel));
-              setNotes((prev) => prev.map((n) => (n.id === listShare.id ? { ...n, ...patch } : n)));
-              setListShare((ls) => (ls ? { ...ls, ...patch } : ls));
-              if (msg) toast({ title: msg });
-            }}
-          />
-        )}
+        {shareListEl}
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm px-6 md:px-10 lg:px-14 pb-4 border-b border-border flex items-center gap-2.5" style={{ paddingTop: "1.25rem" }}>
           <button onClick={backToList} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors flex-shrink-0" title="Back">
             <ArrowLeft className="w-4 h-4" />
@@ -898,7 +900,9 @@ export default function Notes() {
           onMove={moveNoteToFolder}
           onPin={togglePin}
           onEdit={(n) => { setNoteMenu(null); setSelected(n); setEditingId(n.id); }}
+          onShare={(n) => { setNoteMenu(null); if (n.note_type === "list") setListShare(n); else shareNote(n); }}
         />
+        {shareListEl}
       </div>
     );
   }
@@ -945,7 +949,9 @@ export default function Notes() {
         onMove={moveNoteToFolder}
         onPin={togglePin}
         onEdit={(n) => { setNoteMenu(null); setSelected(n); setEditingId(n.id); }}
+        onShare={(n) => { setNoteMenu(null); if (n.note_type === "list") setListShare(n); else shareNote(n); }}
       />
+      {shareListEl}
       <PlaceFormSheet
         form={placeForm}
         onChange={setPlaceForm}
@@ -971,7 +977,7 @@ export default function Notes() {
   );
 }
 
-function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin }) {
+function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin, onShare }) {
   if (!note) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -989,6 +995,9 @@ function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin
           </button>
           <button onClick={() => onPin(note)} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-foreground hover:bg-secondary transition-colors">
             <Pin className="w-4 h-4" /> {note.pinned ? "Unpin note" : "Pin note"}
+          </button>
+          <button onClick={() => onShare?.(note)} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-foreground hover:bg-secondary transition-colors">
+            <Share2 className="w-4 h-4" /> {note.note_type === "list" ? (note.shared_with?.length ? `Shared with ${note.shared_with.map((m) => m.first || m.name).join(", ")}` : "Share with friends") : "Share"}
           </button>
           <div className="border-t border-border my-2" />
           <div className="px-3 pb-2">

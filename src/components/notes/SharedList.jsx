@@ -27,7 +27,8 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
   const [busy, setBusy] = useState(false);
   const members = note.shared_with || [];
   const [picked, setPicked] = useState([]);
-  useEffect(() => { loadSocial(!socialCache()).then(setS).catch(() => setErr("Couldn't load your friends. Check your connection.")); }, []);
+  // Show what we have right away, then get the latest (a friend may have just accepted).
+  useEffect(() => { loadSocial(true).then(setS).catch(() => { if (!socialCache()) setErr("Couldn't load your friends. Check your connection."); }); }, []);
   const friends = (s?.friends || []).filter((f) => !members.some((m) => m.id === f.id));
 
   const share = async () => {
@@ -69,8 +70,10 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
           <p className="text-[13px] text-muted-foreground py-2">It's shared with all your Guía friends.</p>
         ) : (
           <div className="bg-card border border-border rounded-2xl p-3.5 mt-1">
-            <p className="text-[13.5px] text-foreground">You don't have Guía friends yet.</p>
-            <p className="text-[12.5px] text-muted-foreground mt-0.5">Find someone by name and send a request. Once they accept, you can share this list with them.</p>
+            <p className="text-[13.5px] text-foreground">{(s.sent || []).length ? "Waiting for your friend to accept" : "You don't have Guía friends yet."}</p>
+            <p className="text-[12.5px] text-muted-foreground mt-0.5">{(s.sent || []).length
+              ? `You've sent ${s.sent.length === 1 ? "a friend request" : `${s.sent.length} friend requests`}. Once ${s.sent.length === 1 ? "they accept" : "someone accepts"}, you can share this list with them.`
+              : "Find someone by name and send a request. Once they accept, you can share this list with them."}</p>
             <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#A7773F] text-[#F7F3EC] text-[13px]">
               <UserPlus className="w-4 h-4" /> Find friends
             </Link>
