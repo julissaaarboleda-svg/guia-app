@@ -32,9 +32,21 @@ exports.handler = async (event, context) => {
   if (!apiKey) return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: "GOOGLE_PLACES_API_KEY not set" }) };
 
   try {
-    const { input } = JSON.parse(event.body || "{}");
+    const { input, kind, near } = JSON.parse(event.body || "{}");
     if (!input || input.trim().length < 2) {
       return { statusCode: 200, headers: CORS, body: JSON.stringify({ predictions: [] }) };
+    }
+
+    // Lean toward where the user is: their home city if the app sent it, otherwise
+    // Netlify's guess from their connection. Without this, Google biases toward
+    // the server's location, which is why Houston searches showed Ohio results.
+    let center = null;
+    if (near && Number.isFinite(+near.lat) && Number.isFinite(+near.lon)) center = { latitude: +near.lat, longitude: +near.lon };
+    else {
+      try {
+        const g = JSON.parse(Buffer.from(event.headers["x-nf-geo"] || "", "base64").toString("utf8") || "null");
+        if (g && Number.isFinite(+g.latitude) && Number.isFinite(+g.longitude)) center = { latitude: +g.latitude, longitude: +g.longitude };
+      } catch { /* no hint */ }
     }
 
     const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
@@ -43,7 +55,7 @@ exports.handler = async (event, context) => {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": apiKey,
       },
-      body: JSON.stringify({ input: input.trim() }),
+      body: JSON.stringify({ input: input.trim(), ...(center ? { locationBias: { circle: { center, radius: 50000 } } } : {}) }),
     });
     if (!res.ok) throw new Error(`Places autocomplete failed: ${res.status}`);
     const data = await res.json();
@@ -58,8 +70,12 @@ exports.handler = async (event, context) => {
         secondary: p.structuredFormat?.secondaryText?.text || "",
         types: p.types || [],
       }))
-      .filter((p) => p.description)
-      .slice(0, 6);
+      .filter((p) => p.description);
+    // Looking for a business by name: businesses first, cities and streets after.
+    const GEO = new Set(["locality", "political", "route", "postal_code", "administrative_area_level_1", "administrative_area_level_2", "administrative_area_level_3", "country", "neighborhood", "sublocality", "geocode", "street_address"]);
+    const isGeo = (p) => p.types.length > 0 && p.types.every((t) => GEO.has(t));
+    if (kind === "place") predictions.sort((a, b) => isGeo(a) - isGeo(b));
+    predictions.splice(6);
 
     return { statusCode: 200, headers: CORS, body: JSON.stringify({ predictions }) };
   } catch (err) {

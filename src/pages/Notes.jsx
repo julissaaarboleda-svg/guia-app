@@ -1116,7 +1116,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
     nameTimer.current = setTimeout(async () => {
       setNameSearching(true);
       try {
-        const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: form.name });
+        const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: form.name, kind: "place" });
         setNameHits(predictions || []);
       } catch { setNameHits([]); } finally { setNameSearching(false); }
     }, 300);

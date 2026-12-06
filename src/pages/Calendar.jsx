@@ -367,7 +367,7 @@ function DinnerPickSheet({ onClose, onPick }) {
     if (q.trim().length < 2) { setHits([]); return undefined; }
     const t = setTimeout(async () => {
       setBusy(true);
-      try { const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: q }); setHits((predictions || []).slice(0, 5)); } catch { setHits([]); }
+      try { const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: q, kind: "place" }); setHits((predictions || []).slice(0, 5)); } catch { setHits([]); }
       setBusy(false);
     }, 300);
     return () => clearTimeout(t);

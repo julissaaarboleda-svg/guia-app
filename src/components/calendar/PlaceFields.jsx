@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 const field = "w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]";
 
 // Search as you type (Google places). Picking one fills the place name and address.
-function useSearch(text, enabled) {
+function useSearch(text, enabled, kind) {
   const [hits, setHits] = useState([]);
   const [busy, setBusy] = useState(false);
   const timer = useRef(null);
@@ -14,7 +14,7 @@ function useSearch(text, enabled) {
     clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
       setBusy(true);
-      try { const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: text }); setHits((predictions || []).slice(0, 5)); }
+      try { const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: text, kind }); setHits((predictions || []).slice(0, 5)); }
       catch { setHits([]); } finally { setBusy(false); }
     }, 300);
     return () => clearTimeout(timer.current);
@@ -43,7 +43,7 @@ function Hits({ hits, onPick }) {
 
 export default function PlaceFields({ placeName, address, onChange }) {
   const [typing, setTyping] = useState(null); // "name" | "address" | null
-  const [nameHits, nameBusy, clearName] = useSearch(placeName, typing === "name");
+  const [nameHits, nameBusy, clearName] = useSearch(placeName, typing === "name", "place");
   const [addrHits, addrBusy, clearAddr] = useSearch(address, typing === "address");
   const pick = (h) => {
     const name = h.name || String(h.description || "").split(",")[0];

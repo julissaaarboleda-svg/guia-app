@@ -335,10 +335,14 @@ async function LinkPreview({ url }) {
 
 // Worldwide address autocomplete for free-text address fields (e.g. Saved
 // Places) — same Google Places API key as GetPlacePhoto, different endpoint.
-async function SearchPlacesAutocomplete({ input }) {
+// kind "place" = looking for a business by name (cities and streets go last).
+// Results lean toward the user's home city when one is set for the weather.
+async function SearchPlacesAutocomplete({ input, kind }) {
   const headers = await authHeaders();
+  let near = null;
+  try { const wp = JSON.parse(localStorage.getItem("guia:nav-prefs") || "null")?.weather_place; if (wp && Number.isFinite(+wp.lat) && Number.isFinite(+wp.lon)) near = { lat: +wp.lat, lon: +wp.lon }; } catch { /* optional */ }
   const res = await checkOk(
-    await fetch(`${API_BASE}/places-autocomplete`, { method: "POST", headers, body: JSON.stringify({ input }) })
+    await fetch(`${API_BASE}/places-autocomplete`, { method: "POST", headers, body: JSON.stringify({ input, kind, near }) })
   );
   return res.json(); // { predictions: [{ description, placeId }] }
 }
