@@ -129,7 +129,7 @@ export function countUndated({ tasks = [], finItems = [] }) {
   ];
 }
 
-export function buildComingUp({ tasks = [], goals = [], finItems = [], projects = [], plans = [], events = [] }, now = new Date(), limit = 3) {
+export function buildComingUp({ plans = [], events = [] }, now = new Date(), limit = 4) {
   const out = [];
   // Calendar events (today included), with repeats.
   const todayIso = format(now, "yyyy-MM-dd"), soon = format(new Date(now.getTime() + 14 * 864e5), "yyyy-MM-dd");
@@ -146,30 +146,7 @@ export function buildComingUp({ tasks = [], goals = [], finItems = [], projects 
     const who = p.mine ? "Plan" : `${p.owner?.first || "A friend"}'s plan`;
     out.push({ id: `plan-${p.id}`, kind: "plan", title: p.place?.name || "Plan", sub: p.myStatus === "invited" ? `${who} · answer?` : who, path: "/notes?places=plans", _days: n, due: p.date });
   });
-  const within = (d) => { if (!d) return null; const n = differenceInCalendarDays(parseISO(String(d).slice(0, 10)), now); return n >= 1 && n <= 14 ? n : null; };
-  tasks.forEach((t) => {
-    const n = !t.completed && within(t.due_date); if (!n) return;
-    out.push({ id: `task-${t.id}`, kind: "task", title: t.title, sub: "Tasks", path: `/goals?task=${t.id}`, _days: n, due: t.due_date });
-  });
-  goals.forEach((g) => {
-    if (g.status === "done") return;
-    (g.sub_tasks || []).forEach((st, i) => {
-      const n = !st.completed && within(st.due_date); if (!n) return;
-      out.push({ id: `step-${g.id}-${i}`, kind: "step", title: st.text, sub: g.title, path: `/goals?goal=${g.id}`, _days: n, due: st.due_date });
-    });
-  });
-  projects.forEach((p) => {
-    (p.tasks || []).forEach((tk) => {
-      const n = !tk.completed && within(tk.due_date); if (!n) return;
-      out.push({ id: `ptask-${p.id}-${tk.id || tk.title}`, kind: "task", title: tk.title, sub: p.title, path: `/projects?open=${p.id}`, _days: n, due: tk.due_date });
-    });
-  });
-  finItems.forEach((f) => {
-    if (f.type !== "bill" || f.paid) return;
-    const n = within(f.due_date); if (!n) return;
-    const amt = Number(f.amount);
-    out.push({ id: `bill-${f.id}`, kind: "bill", title: amt ? `${f.name} · $${amt.toLocaleString(undefined, { maximumFractionDigits: 2 })}` : f.name, sub: "Finance", path: "/finance", _days: n, due: f.due_date });
-  });
+  // Tasks, goal steps and bills live in Today and on the calendar; Up Next is for the bigger things.
   out.sort((a, b) => a._days - b._days);
   return out.slice(0, limit).map((x) => ({ ...x, when: x._days === 0 ? "Today" : x._days === 1 ? "Tomorrow" : x._days <= 6 ? format(parseISO(String(x.due).slice(0, 10)), "EEE · MMM d") : format(parseISO(String(x.due).slice(0, 10)), "MMM d") }));
 }

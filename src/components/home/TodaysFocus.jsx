@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, Check, Flame, Star } from "lucide-react";
+import { ArrowRight, Check, Flame, Star, CalendarOff, ChevronRight } from "lucide-react";
 import { getModule } from "@/lib/homeModules";
 import RoutineSheet from "@/components/home/RoutineSheet";
 import { colorOf, dayKey, isScheduled, doneOn, completeOn, stepsFor, streaks, scheduleLabel, DAY_SHORT } from "@/lib/routines";
@@ -38,7 +38,7 @@ const nextDue = (r) => {
 
 const fmtShort = (d) => { try { return new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }); } catch { return ""; } };
 
-export default function TodaysFocus({ items, total = 0, starIds, onComplete, routines = [], onRoutineToggle, onRoutineStep, overdue = 0 }) {
+export default function TodaysFocus({ items, total = 0, starIds, onComplete, routines = [], onRoutineToggle, onRoutineStep, overdue = 0, undated = [] }) {
   const [sheetId, setSheetId] = useState(null);
   const navigate = useNavigate();
   const sheetRoutine = sheetId ? routines.find((x) => x.id === sheetId) : null;
@@ -206,6 +206,13 @@ export default function TodaysFocus({ items, total = 0, starIds, onComplete, rou
           </div>
         );
       })()}
+      {undated.length > 0 && (
+        <Link to="/goals?view=tasks" className="mt-2 flex items-center gap-2 px-1 text-[12.5px] text-muted-foreground hover:text-foreground">
+          <CalendarOff className="w-4 h-4 flex-shrink-0" strokeWidth={1.6} />
+          <span className="flex-1 min-w-0 truncate">{undated.length} {undated.length === 1 ? "task" : "tasks"} with no date{undated.length <= 2 ? `: ${undated.map((u) => u.title).join(", ")}` : ""}</span>
+          <ChevronRight className="w-4 h-4 flex-shrink-0 text-muted-foreground/60" />
+        </Link>
+      )}
       {sheetRoutine && (
         <RoutineSheet routine={sheetRoutine}
           timeLabel={sheetRoutine.remind_at ? fmtTime(sheetRoutine.remind_at) : ({ morning: "Morning", evening: "Evening" }[sheetRoutine.slot] || "Anytime")}

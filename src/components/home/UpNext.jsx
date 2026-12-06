@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CircleCheck, Target, Receipt, CalendarOff, ChevronRight, Users, CalendarDays } from "lucide-react";
+import { ArrowRight, CircleCheck, Target, Receipt, Users, CalendarDays } from "lucide-react";
 import { getModule } from "@/lib/homeModules";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 
@@ -11,9 +11,8 @@ const KIND = {
   event: { Icon: CalendarDays, color: "#A7773F" },
 };
 
-export default function UpNext({ items, comingUp = [], undated = [] }) {
-  const showList = comingUp.length > 0 || undated.length > 0;
-  const one = undated.length === 1 ? undated[0] : null;
+export default function UpNext({ items, comingUp = [] }) {
+  const showList = comingUp.length > 0;
   return (
     <section className="h-full flex flex-col">
       <div className="flex items-end justify-between mb-2.5">
@@ -21,7 +20,7 @@ export default function UpNext({ items, comingUp = [], undated = [] }) {
       </div>
 
       {items.length === 0 && showList ? null : items.length === 0 ? (
-        <p className="text-[12px] text-muted-foreground font-body py-4 text-center flex-1 flex items-center justify-center">No upcoming commitments.</p>
+        <p className="text-[12px] text-muted-foreground font-body py-4 text-center flex-1 flex items-center justify-center">No trips or events coming up.</p>
       ) : (
         <div className="flex gap-2.5 overflow-x-auto no-scrollbar snap-x snap-mandatory flex-1 lg:grid lg:grid-cols-1 lg:overflow-visible lg:content-start">
           {items.map((it) => {
@@ -90,7 +89,7 @@ export default function UpNext({ items, comingUp = [], undated = [] }) {
         <div className={`rounded-2xl border border-border/60 bg-card px-3.5 pb-1 ${items.length ? "mt-2.5" : ""}`}>
           <div className="flex items-center justify-between pt-2.5 pb-1.5">
             <span className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">Coming up</span>
-            <Link to="/goals?view=tasks" className="flex items-center gap-1 text-[11px] font-medium text-[#A7773F]">All tasks <ArrowRight className="w-3 h-3" /></Link>
+            <Link to="/calendar" className="flex items-center gap-1 text-[11px] font-medium text-[#A7773F]">Calendar <ArrowRight className="w-3 h-3" /></Link>
           </div>
           {comingUp.map((c) => {
             const k = KIND[c.kind] || KIND.task; const Icon = k.Icon;
@@ -107,23 +106,6 @@ export default function UpNext({ items, comingUp = [], undated = [] }) {
               </Link>
             );
           })}
-          {one && (() => { const k = KIND[one.kind] || KIND.task; const Icon = k.Icon; return (
-            <Link to={one.path} className="flex items-center gap-2.5 py-2.5 border-t border-border/40">
-              <span className="w-[26px] h-[26px] rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: `${k.color}1A`, color: k.color }}><Icon className="w-[15px] h-[15px]" strokeWidth={1.7} /></span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-[13.5px] text-foreground truncate">{one.title}</span>
-                <span className="block text-[10.5px] text-muted-foreground truncate">{one.sub}</span>
-              </span>
-              <span className="text-[11px] text-muted-foreground flex-shrink-0">No date</span>
-            </Link>
-          ); })()}
-          {undated.length > 1 && (
-            <Link to="/goals?view=tasks" className="flex items-center gap-2.5 py-2.5 border-t border-border/40">
-              <span className="w-[26px] h-[26px] rounded-lg flex items-center justify-center flex-shrink-0 bg-[#EFE8DC] text-[#8A8078]"><CalendarOff className="w-[15px] h-[15px]" strokeWidth={1.7} /></span>
-              <span className="flex-1 min-w-0 text-[13px] text-muted-foreground truncate">{undated.length} with no date: {undated.slice(0, 2).map((u) => u.title).join(", ")}{undated.length > 2 ? "…" : ""}</span>
-              <ChevronRight className="w-4 h-4 text-muted-foreground/60 flex-shrink-0" />
-            </Link>
-          )}
         </div>
       )}
     </section>

@@ -220,7 +220,7 @@ export default function Dashboard() {
   }, []);
   const plansForHome = useMemo(() => (social?.plans || []).map((p) => ({ ...p, myStatus: p.mine ? "in" : p.guests?.find((g) => g.id === social?.me?.id)?.status })), [social]);
   useEffect(() => { ent.CalEvent.list("date").then((e) => setCalEvents(e || [])).catch(() => {}); }, []);
-  const comingUp = useMemo(() => buildComingUp({ tasks, goals, finItems, projects, plans: plansForHome, events: calEvents }), [tasks, goals, finItems, projects, plansForHome, calEvents]);
+  const comingUp = useMemo(() => buildComingUp({ plans: plansForHome, events: calEvents }), [plansForHome, calEvents]);
   const progress = useMemo(() => {
     const list = buildProgress({ routines, selection: prefs?.life_rings, trips, projects, goals, finItems: allFin, business: bizProgress, spending: spendingProgress, credit: creditProg });
     // Until everything is in, show quiet empty rings with their labels.
@@ -380,7 +380,7 @@ export default function Dashboard() {
       <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-x-8 lg:gap-y-6 lg:items-start">
       <Reveal delay={0.06} className="lg:col-start-1 lg:row-start-1 min-w-0">
         {loaded ? (
-          <TodaysFocus items={focus.items} total={focus.total} starIds={starIds} onComplete={completeFocus} routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} overdue={overdue} />
+          <TodaysFocus items={focus.items} total={focus.total} starIds={starIds} onComplete={completeFocus} routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} overdue={overdue} undated={undated} />
         ) : (
           <section>
             <div className="flex items-end justify-between mb-2.5">
@@ -403,7 +403,7 @@ export default function Dashboard() {
       </Reveal>
 
       <Reveal delay={0.08} className="lg:col-start-2 lg:row-start-1 min-w-0">
-        <UpNext items={upNext} comingUp={comingUp} undated={undated} />
+        <UpNext items={upNext} comingUp={comingUp} />
       </Reveal>
 
       {progress.length > 0 && !ringsInHero && (
