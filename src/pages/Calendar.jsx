@@ -5,6 +5,7 @@ import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import { imagePayload } from "@/components/notes/LinkPlaceImport";
 import Avatar from "@/components/social/Avatar";
+import PlaceFields from "@/components/calendar/PlaceFields";
 import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek } from "@/lib/social";
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
@@ -70,7 +71,7 @@ function Chips({ options, value, onChange, multi }) {
 // ---- Add or edit an event ----
 function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved }) {
   const editing = !!initial?.id;
-  const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
+  const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", place_name: "", place_id: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
@@ -78,7 +79,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
   const save = async () => {
     if (!f.title.trim() || !f.date) return;
     setBusy(true); setErr("");
-    const rec = { title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [] };
+    const rec = { title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [] };
     try {
       if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec);
       onSaved();
@@ -108,7 +109,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
         </div>
       )}
       {f.time && <div className="grid grid-cols-2 gap-2 mt-2"><span className="text-[12px] text-muted-foreground self-center pl-1">Ends (optional)</span><input type="time" value={f.end_time} onChange={set("end_time")} className={field} aria-label="End time" /></div>}
-      <input value={f.location} onChange={set("location")} placeholder="Where (optional)" className={`${field} mt-2`} />
+      <PlaceFields placeName={f.place_name || ""} address={f.location || ""} onChange={(p) => setF((x) => ({ ...x, ...p }))} />
       <Label>Repeats</Label>
       <Chips options={[["none", "Never"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]]} value={f.repeat} onChange={(v) => setF((x) => ({ ...x, repeat: v }))} />
       {people.length > 1 && (
@@ -401,7 +402,7 @@ export default function CalendarPage() {
     for (const e of week.events) for (const d of occurrences(e, from, to)) {
       const who = e.who.map((id) => people.find((p) => p.id === id)).filter(Boolean);
       out.push({ key: `g-${e.owner}-${e.id}-${d}`, kind: "family", date: d, time: e.time, end_time: e.end_time, title: e.title, busy: e.busy, person: who[0]?.id || e.owner, color: who[0]?.color || "#C9BBA8",
-        sub: [e.time ? `${clock(e.time)}${e.end_time ? `–${clock(e.end_time)}` : ""}` : "All day", who.map((p) => (p.isMe ? "You" : p.first)).join(", "), e.location].filter(Boolean).join(" · "),
+        sub: [e.time ? `${clock(e.time)}${e.end_time ? `–${clock(e.end_time)}` : ""}` : "All day", who.map((p) => (p.isMe ? "You" : p.first)).join(", "), e.place_name || e.location].filter(Boolean).join(" · "),
         ev: e.owner === meId ? data.events.find((x) => x.id === e.id) : null });
     }
     return out.sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || "")));

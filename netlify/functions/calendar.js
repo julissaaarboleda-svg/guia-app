@@ -65,7 +65,8 @@ function routineEvent(r, tz) {
 const RR = { daily: "FREQ=DAILY", weekly: "FREQ=WEEKLY", monthly: "FREQ=MONTHLY", yearly: "FREQ=YEARLY" };
 function calEvent(e, tz) {
   const rr = RR[e.repeat] ? `${RR[e.repeat]}${Number(e.every) > 1 ? `;INTERVAL=${Number(e.every)}` : ""}${e.until ? `;UNTIL=${ymd(e.until)}T235959Z` : ""}` : null;
-  const desc = e.location || "";
+  const where = [e.place_name, e.location].filter(Boolean).join(", ");
+  const desc = where;
   if (!/^\d{2}:\d{2}$/.test(e.time || "")) return allDay(`ev-${e.id}`, e.title || "Event", e.date, null, { rrule: rr, desc });
   const t = (x) => `${ymd(e.date)}T${x.replace(":", "")}00`;
   const end = /^\d{2}:\d{2}$/.test(e.end_time || "") && e.end_time > e.time ? e.end_time : null;
@@ -74,7 +75,7 @@ function calEvent(e, tz) {
     tz ? `DTSTART;TZID=${tz}:${t(e.time)}` : `DTSTART:${t(e.time)}`,
     ...(end ? [tz ? `DTEND;TZID=${tz}:${t(end)}` : `DTEND:${t(end)}`] : ["DURATION:PT1H"]),
     ...(rr ? [`RRULE:${rr}`] : []),
-    `SUMMARY:${esc(e.title || "Event")}`, ...(e.location ? [`LOCATION:${esc(e.location)}`] : []),
+    `SUMMARY:${esc(e.title || "Event")}`, ...(where ? [`LOCATION:${esc(where)}`] : []),
     "END:VEVENT",
   ].map(fold).join("\r\n");
 }
