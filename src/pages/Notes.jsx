@@ -3,6 +3,7 @@ import { ShareListSheet, SharedListView, itemWho } from "@/components/notes/Shar
 import Avatar from "@/components/social/Avatar";
 import GroceryStarterSheet from "@/components/notes/GroceryStarter";
 import { AISLES, byAisle, isGroceryTitle } from "@/lib/aisles";
+import { recordUsuals, topUsuals } from "@/lib/usuals";
 import { sharedLists as fetchSharedLists, getSharedList, listOps, socialCache } from "@/lib/social";
 import { cleanNote, BEAUTY_WORDS } from "@/lib/places";
 import { saveFile } from "@/lib/saveFile";
@@ -90,6 +91,7 @@ export default function Notes() {
   const [sharedOpen, setSharedOpen] = useState(null);
   const pendingOpen = useRef(null);
   const [starterOpen, setStarterOpen] = useState(false);
+  const [restockPick, setRestockPick] = useState(null); // null = the suggested ones
   const [aisleTick, setAisleTick] = useState(0); // re-render after the By aisle switch
   // ?places=plans (from Home) opens Saved places with plans showing.
   const { search: urlSearch } = useLocation();
@@ -560,7 +562,36 @@ export default function Notes() {
                   <input ref={newItemRef} value={newItemText} onChange={(e) => setNewItemText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addListItem()} placeholder="Add item…" enterKeyHint="done" className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F] transition-colors" />
                   <button onClick={addListItem} aria-label="Add item" className="bg-[#A7773F] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl hover:opacity-90 transition-colors flex-shrink-0"><Plus className="w-4 h-4" /></button>
                 </div>
-                {(totalCount === 0 || isGroceryTitle(selected.title)) && (
+                {(() => {
+                  // Restock: the list is empty and there are things you usually buy.
+                  const usual = totalCount === 0 ? topUsuals(selected.list_usuals) : [];
+                  if (!usual.length) return null;
+                  const shown = usual.slice(0, 10);
+                  const sel = restockPick ?? shown.slice(0, 5).map((u) => u.text);
+                  return (
+                    <div className="bg-card border border-border rounded-2xl p-3.5">
+                      <p className="text-[14px] text-foreground">All cleared. Restock?</p>
+                      <p className="text-[12px] text-muted-foreground mt-0.5">Your usuals, from what you've bought before.</p>
+                      <div className="flex flex-wrap gap-1.5 mt-2.5">
+                        {shown.map((u) => {
+                          const on = sel.includes(u.text);
+                          return (
+                            <button key={u.text} type="button" onClick={() => setRestockPick(on ? sel.filter((x) => x !== u.text) : [...sel, u.text])}
+                              className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] border ${on ? "bg-[#E8EBDD] border-[#C9D1B0] text-[#566033]" : "bg-background border-border text-foreground"}`}>
+                              {on && <Check className="w-3.5 h-3.5" strokeWidth={2.5} />}{u.text}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div className="flex gap-2 mt-3">
+                        <button type="button" disabled={!sel.length} onClick={() => { addMany(shown.filter((u) => sel.includes(u.text)).map((u) => ({ text: u.text, aisle: u.aisle }))); setRestockPick(null); }}
+                          className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2 rounded-full text-[13px] disabled:opacity-50">{sel.length ? `Add ${sel.length} ${sel.length === 1 ? "usual" : "usuals"}` : "Pick a few"}</button>
+                        <button type="button" onClick={() => setStarterOpen(true)} className="flex-1 border border-border text-[#A7773F] py-2 rounded-full text-[13px]">More ideas</button>
+                      </div>
+                    </div>
+                  );
+                })()}
+                {(isGroceryTitle(selected.title) ? true : totalCount === 0) && !(totalCount === 0 && topUsuals(selected.list_usuals).length) && (
                   <button type="button" onClick={() => setStarterOpen(true)} className={totalCount === 0 ? "bg-card border border-border rounded-2xl p-3.5 text-left" : "self-start text-[12.5px] text-[#A7773F]"}>
                     {totalCount === 0
                       ? <><span className="block text-[14px] text-foreground">Making a grocery list?</span><span className="block text-[12.5px] text-muted-foreground mt-0.5">Pick from common items, sorted by aisle.</span></>
@@ -574,7 +605,7 @@ export default function Notes() {
                       className={`text-[11.5px] px-3 py-1 rounded-full border ${aisleOn(selected) ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>By aisle</button>
                   </div>
                 )}
-                {starterOpen && <GroceryStarterSheet existing={(selected.list_items || []).map((i) => i.text)} onClose={() => setStarterOpen(false)} onAdd={addMany} />}
+                {starterOpen && <GroceryStarterSheet existing={(selected.list_items || []).filter((i) => !i.checked).map((i) => i.text)} usuals={topUsuals(selected.list_usuals, selected.list_items)} onClose={() => setStarterOpen(false)} onAdd={addMany} />}
                 {(() => {
                   const open = (selected.list_items || []).map((item, idx) => ({ item, idx })).filter(({ item }) => !item.checked);
                   const pantry = open.filter(({ item }) => isPantry(item));
@@ -620,7 +651,7 @@ export default function Notes() {
                           <button onClick={() => setShowCheckedItems((v) => !v)} className="text-[10.5px] tracking-[0.16em] uppercase font-semibold text-muted-foreground flex items-center gap-1.5">
                             Completed · {checked.length} <span className="text-[9px]">{showCheckedItems ? "▲" : "▼"}</span>
                           </button>
-                          <button onClick={async () => { if (!confirm(`Clear ${checked.length} completed ${checked.length === 1 ? "item" : "items"}?`)) return; const items = (selected.list_items || []).filter((i) => !i.checked); setSelected({ ...selected, list_items: items }); setNotes(prev => prev.map(n => n.id === selected.id ? { ...n, list_items: items } : n)); if (selected.share_key) syncShared([{ type: "clear" }]); else await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" }); }} className="text-xs font-medium text-[#A7773F]">Clear {checked.length}</button>
+                          <button onClick={async () => { if (!confirm(`Clear ${checked.length} completed ${checked.length === 1 ? "item" : "items"}?`)) return; const items = (selected.list_items || []).filter((i) => !i.checked); const list_usuals = recordUsuals(selected.list_usuals, (selected.list_items || []).filter((i) => i.checked)); setSelected({ ...selected, list_items: items, list_usuals }); setNotes(prev => prev.map(n => n.id === selected.id ? { ...n, list_items: items, list_usuals } : n)); if (selected.share_key) syncShared([{ type: "clear" }]); /* the server keeps the usuals for shared lists */ else await ent.Note.update(selected.id, { list_items: items, list_usuals, note_type: "list", title: selected.title || "" }); }} className="text-xs font-medium text-[#A7773F]">Clear {checked.length}</button>
                         </li>
                       )}
                       {showCheckedItems && checked.map(({ item, idx }) => (

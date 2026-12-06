@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { X, Check } from "lucide-react";
+import { X, Check, Repeat } from "lucide-react";
 import { AISLES, STARTER } from "@/lib/aisles";
 
 // Common groceries by store section: tap what you need, then add them all.
-export default function GroceryStarterSheet({ existing = [], onClose, onAdd }) {
+export default function GroceryStarterSheet({ existing = [], usuals = [], onClose, onAdd }) {
   const [picked, setPicked] = useState([]);
   useEffect(() => {
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
@@ -21,8 +21,24 @@ export default function GroceryStarterSheet({ existing = [], onClose, onAdd }) {
         </div>
         <p className="px-5 text-[12.5px] text-muted-foreground">Tap what you need. You can add your own items after.</p>
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-3">
+          {usuals.length > 0 && (
+            <div>
+              <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase mt-4 mb-2 text-[#A7773F] inline-flex items-center gap-1"><Repeat className="w-3 h-3" />Your usuals</p>
+              <div className="flex flex-wrap gap-1.5">
+                {usuals.slice(0, 20).map((u) => {
+                  const on = picked.some((x) => x.text === u.text);
+                  return (
+                    <button key={u.text} onClick={() => toggle(u.text, u.aisle)}
+                      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] border ${on ? "bg-[#E8EBDD] border-[#C9D1B0] text-[#566033]" : "bg-card border-border text-foreground"}`}>
+                      {on && <Check className="w-3.5 h-3.5" strokeWidth={2.5} />}{u.text}<span className="text-[11px] text-muted-foreground">· {u.n}×</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {AISLES.filter((a) => STARTER[a.id]).map((a) => {
-            const options = STARTER[a.id].filter((t) => !have.has(t.toLowerCase()));
+            const options = STARTER[a.id].filter((t) => !have.has(t.toLowerCase()) && !usuals.some((u) => u.text.toLowerCase() === t.toLowerCase()));
             if (!options.length) return null;
             return (
               <div key={a.id}>

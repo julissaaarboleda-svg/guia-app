@@ -548,6 +548,16 @@ exports.handler = async (event, context) => {
         } else if (op.type === "remove" && a.owner === me) {
           const i = find(op); if (i >= 0) items.splice(i, 1);
         } else if (op.type === "clear" && a.owner === me) {
+          // Remember what was bought (the list's "usuals"), then clear it.
+          const u = { ...(a.note.list_usuals || {}) };
+          const day = new Date().toISOString().slice(0, 10);
+          for (const it of items) if (it.checked) {
+            const k = String(it.text || "").split(",")[0].replace(/\(.*?\)/g, "").trim().toLowerCase();
+            if (!k || k.length > 60) continue;
+            const t = String(it.text).split(",")[0].replace(/\(.*?\)/g, "").trim();
+            u[k] = { text: (u[k] && u[k].text) || t.charAt(0).toUpperCase() + t.slice(1), n: ((u[k] && u[k].n) || 0) + 1, last: day, ...(it.aisle ? { aisle: it.aisle } : {}) };
+          }
+          a.note.list_usuals = u;
           for (let i = items.length - 1; i >= 0; i--) if (items[i].checked) items.splice(i, 1);
         }
       }
