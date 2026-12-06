@@ -1,0 +1,23 @@
+import { iso, clock, occurrences } from "@/lib/events";
+
+export const KIND_COLOR = { event: "#A7773F", task: "#C9BBA8", step: "#C9BBA8", bill: "#A77C81", plan: "#7D8A53", trip: "#6F7D8C" };
+
+// Everything dated in a run of days: events (with repeats), tasks, goal steps,
+// bills, trips and plans with friends. Sorted by date and time.
+export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], trips = [], plans = [], meId }, days) {
+  const from = iso(days[0]), to = iso(days[days.length - 1]);
+  const out = [];
+  for (const e of events) for (const d of occurrences(e, from, to)) out.push({ key: `ev-${e.id}-${d}`, kind: "event", date: d, time: e.time, end_time: e.end_time, title: e.title, sub: [e.time ? clock(e.time) : "All day", e.location, e.visibility === "private" ? "just you" : e.visibility === "busy" ? "family sees Busy" : ""].filter(Boolean).join(" · "), ev: e });
+  for (const t of tasks) if (!t.completed && t.due_date) { const d = String(t.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `t-${t.id}`, kind: "task", date: d, title: t.title, sub: "Task", to: `/goals?task=${t.id}` }); }
+  for (const g of goals) (g.sub_tasks || []).forEach((st, i) => { if (!st.completed && st.due_date) { const d = String(st.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `s-${g.id}-${i}`, kind: "step", date: d, title: st.text, sub: g.title, to: `/goals?goal=${g.id}` }); } });
+  for (const b of fin) if (b.type === "bill" && !b.paid && b.due_date) { const d = String(b.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `b-${b.id}`, kind: "bill", date: d, title: b.name, sub: Number(b.amount) ? `Bill · $${Number(b.amount).toLocaleString()}` : "Bill", to: "/finance" }); }
+  for (const t of trips) if (t.start_date) {
+    const a = String(t.start_date).slice(0, 10), z = String(t.end_date || t.start_date).slice(0, 10);
+    for (const d of days.map(iso)) if (d >= a && d <= z) out.push({ key: `tr-${t.id}-${d}`, kind: "trip", date: d, title: d === a ? `Trip: ${t.title}` : d === z ? `Back from ${t.title}` : t.title, sub: "Trip", to: `/travel?openTrip=${t.id}` });
+  }
+  for (const p of plans) if (p.date && !p.closed && p.date >= from && p.date <= to) {
+    const st = p.mine ? "in" : (p.guests || []).find((g) => g.id === meId)?.status;
+    if (st !== "out") out.push({ key: `p-${p.id}`, kind: "plan", date: p.date, time: p.time || "", title: p.place?.name || "Plan", sub: [p.time ? clock(p.time) : "", p.mine ? "Your plan" : `${p.owner?.first || "A friend"}'s plan`].filter(Boolean).join(" · "), to: "/notes?places=plans" });
+  }
+  return out.sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || "")));
+}

@@ -33,6 +33,7 @@ const ALL_SECTIONS = [
   { id: "travel",   label: "Journeys", icon: Plane, description: "Trips and itineraries" },
   { id: "projects", label: "Projects", icon: FolderOpen, description: "Personal projects and phases" },
   { id: "notes",    label: "Notes",    icon: FileText, description: "Free-form writing and logs" },
+  { id: "calendar", label: "Calendar", icon: CalendarDays, description: "Your week, events and family" },
 ];
 
 // Brand palette: Charcoal, Clay, Olive, Dusty Mauve, Warm Grey

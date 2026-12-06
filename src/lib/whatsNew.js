@@ -10,7 +10,7 @@ export const RELEASES = [
     id: "2026-12-06.1",
     date: "Dec 6",
     items: [
-      { icon: "calendar", title: "Your calendar, and your family's", body: "Open Calendar from Up Next on Home. Add events, bring in your Google, Apple or Outlook calendar once, and start a family group to see everyone's week.", link: { label: "Open Calendar", to: "/calendar" } },
+      { icon: "calendar", title: "Your calendar, and your family's", body: "Tap the week strip on Home, or add Calendar to your bottom bar in Settings → Tabs. Add events, bring in your Google, Apple or Outlook calendar once, and start a family group to see everyone's week.", link: { label: "Open Calendar", to: "/calendar" } },
     ],
   },
   {
