@@ -11,6 +11,7 @@ const { GoogleGenAI } = require("@google/genai");
 const { withUsage } = require("../lib/usage.cjs");
 const { claudeEnabled, claudeText, fileBlock, CLAUDE_MODEL, CLAUDE_FAST_MODEL } = require("../lib/ai.cjs");
 const { getStore, connectLambda } = require("@netlify/blobs");
+const { readLink, safeUrl } = require("../lib/linkread.cjs");
 
 const RATE_LIMIT = 20;
 const WINDOW_MS = 60 * 60 * 1000;
@@ -213,9 +214,19 @@ const handler = async (event, context) => {
   const useClaude = claudeEnabled();
   if (!apiKey && !useClaude) return reply(500, { error: "The AI key isn't set up on the server." });
 
-  let filename, contentType, base64Data, existing, mode, part, parts;
-  try { ({ filename, contentType, base64Data, existing, mode, part, parts } = JSON.parse(event.body || "{}")); }
+  let filename, contentType, base64Data, existing, mode, part, parts, url;
+  try { ({ filename, contentType, base64Data, existing, mode, part, parts, url } = JSON.parse(event.body || "{}")); }
   catch { return reply(400, { error: "That upload couldn't be read." }); }
+  // A routine from a web page or a post: read the page and use its text.
+  if (url && mode === "routine" && !base64Data) {
+    const u = safeUrl(url);
+    if (!u) return reply(400, { error: "That doesn't look like a web link." });
+    const read = await readLink(u, { fullText: true }).catch(() => ({ text: "", src: {} }));
+    if (read.src && read.src.kind === "instagram" && !read.src.caption) return reply(422, { error: "Instagram didn't let Guía read this post. Take a screenshot of the routine and use Import from a file." });
+    if (!read.text || read.text.replace(/\s/g, "").length < 40) return reply(422, { error: "Guía couldn't read that page. Try a screenshot or PDF instead." });
+    filename = "page.txt"; contentType = "text/plain";
+    base64Data = Buffer.from(read.text.slice(0, 120000), "utf8").toString("base64");
+  }
   if (!base64Data) return reply(400, { error: "No file received." });
 
   const bytes = Buffer.from(base64Data, "base64");

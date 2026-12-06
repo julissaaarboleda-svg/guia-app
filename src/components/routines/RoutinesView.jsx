@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Loader2, EyeOff } from "lucide-react";
+import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff } from "lucide-react";
 import {
   ROUTINE_COLORS, SLOTS, DAY_LETTERS, colorOf, dayKey, isScheduled, doneOn, completeOn,
   scheduleLabel, streaks, completionRate, weekDays, toggleStep, stepsFor, stepOn, daysLabel, setAllToday, combineRoutines,
@@ -36,19 +36,22 @@ export default function RoutinesView({ addSignal = 0 }) {
   const [importErr, setImportErr] = useState("");
   const [found, setFound] = useState(null); // routines read from a file, waiting for review
 
-  const readFile = async (file) => {
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) { setImportErr("That file is over 4 MB. Try a smaller PDF or a screenshot."); return; }
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [link, setLink] = useState("");
+  const readFile = async (file, url) => {
+    if (!file && !url) return;
+    if (file && file.size > 4 * 1024 * 1024) { setImportErr("That file is over 4 MB. Try a smaller PDF or a screenshot."); return; }
     setImportErr(""); setReading(true);
     try {
-      const res = await base44.integrations.Core.ImportFinanceFile({ file, mode: "routine" });
+      const res = await base44.integrations.Core.ImportFinanceFile(url ? { url, mode: "routine" } : { file, mode: "routine" });
       const list = (res.routines || []).map((r, i) => ({
         ...r, include: true,
         color: ROUTINE_COLORS[i % ROUTINE_COLORS.length].key,
         days: r.days && r.days.length && r.days.length < 7 ? r.days : null,
         steps: r.steps.map((st) => ({ id: newId(), text: st.text, note: st.note || "", days: st.days || null })),
       }));
-      if (!list.length) setImportErr("No routine steps were found in that file.");
+      if (!list.length) setImportErr(url ? "No routine steps were found on that page." : "No routine steps were found in that file.");
+      else if (url) setLinkOpen(false);
       else if (list.length === 1) setForm(list[0]);
       else setFound(list);
     } catch (err) {
@@ -66,11 +69,26 @@ export default function RoutinesView({ addSignal = 0 }) {
     <>
       <input ref={fileRef} type="file" accept="application/pdf,image/*,image/heic,image/heif,.heic,.heif,.txt" className="hidden"
         onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; readFile(f); }} />
-      <button type="button" disabled={reading} onClick={() => fileRef.current?.click()}
-        className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#A7773F] disabled:opacity-60">
-        {reading ? <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} /> : <Upload className="w-4 h-4" strokeWidth={1.5} />}
-        {reading ? "Reading your file…" : "Import from a file"}
-      </button>
+      <span className="inline-flex items-center gap-4 flex-wrap">
+        <button type="button" disabled={reading} onClick={() => fileRef.current?.click()}
+          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#A7773F] disabled:opacity-60">
+          {reading ? <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} /> : <Upload className="w-4 h-4" strokeWidth={1.5} />}
+          {reading ? "Reading…" : "Import from a file"}
+        </button>
+        {!reading && (
+          <button type="button" onClick={() => setLinkOpen((v) => !v)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#A7773F]">
+            <Link2 className="w-4 h-4" strokeWidth={1.5} /> From a link
+          </button>
+        )}
+      </span>
+      {linkOpen && (
+        <span className="flex gap-2 w-full mt-2">
+          <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a link to a routine" inputMode="url" autoCapitalize="none"
+            className="flex-1 min-w-0 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]" />
+          <button type="button" disabled={reading || !link.trim()} onClick={() => readFile(null, link.trim())}
+            className="px-4 rounded-xl bg-[#A7773F] text-[#F7F3EC] text-sm disabled:opacity-50">{reading ? "Reading…" : "Read"}</button>
+        </span>
+      )}
     </>
   );
 
@@ -394,7 +412,7 @@ export default function RoutinesView({ addSignal = 0 }) {
           <p className="text-sm text-muted-foreground mb-4">Build a facial routine, a workout, or anything you repeat.</p>
           <button onClick={() => setForm(blank())} className="bg-[#A7773F] text-[#F7F3EC] px-5 py-2.5 rounded-full text-sm font-medium">+ New routine</button>
           <div className="mt-4">{importBtn}</div>
-          <p className="text-[11.5px] text-muted-foreground mt-1">A PDF or photo of a workout plan or skincare routine.</p>
+          <p className="text-[11.5px] text-muted-foreground mt-1">A PDF, photo or link to a workout plan or skincare routine.</p>
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
         </div>
       )}
