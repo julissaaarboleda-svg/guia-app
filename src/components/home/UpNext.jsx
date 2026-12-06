@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, CircleCheck, Target, Receipt, CalendarOff, ChevronRight, Users } from "lucide-react";
+import { ArrowRight, CircleCheck, Target, Receipt, CalendarOff, ChevronRight, Users, CalendarDays } from "lucide-react";
 import { getModule } from "@/lib/homeModules";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 
@@ -8,6 +8,7 @@ const KIND = {
   step: { Icon: Target, color: "#A7773F" },
   bill: { Icon: Receipt, color: "#A77C81" },
   plan: { Icon: Users, color: "#7D8A53" },
+  event: { Icon: CalendarDays, color: "#A7773F" },
 };
 
 export default function UpNext({ items, comingUp = [], undated = [] }) {
@@ -17,6 +18,7 @@ export default function UpNext({ items, comingUp = [], undated = [] }) {
     <section className="h-full flex flex-col">
       <div className="flex items-end justify-between mb-2.5">
         <h2 className="font-heading text-[20px] text-foreground">Up Next</h2>
+        <Link to="/calendar" className="inline-flex items-center gap-0.5 text-[12.5px] text-[#A7773F] font-medium">Calendar <ChevronRight className="w-3.5 h-3.5" /></Link>
       </div>
 
       {items.length === 0 && showList ? null : items.length === 0 ? (

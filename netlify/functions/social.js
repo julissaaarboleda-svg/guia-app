@@ -206,6 +206,103 @@ exports.handler = async (event, context) => {
       return json(200, { sent });
     }
 
+    // ---- Family calendar ----
+    // families/<fid> { id, owner, name, members[{ id, name, first, color, avatar_url, account, status }] }
+    // Members with a Guía account ("account": true) join by accepting; others
+    // (a child, say) are names the owner adds events for. famidx/<uid>/<fid>.
+    // Events stay in each person's own CalEvent records; only "family" ones
+    // (details) and "busy" ones (time only) are read here.
+    if (["families", "familyCreate", "familyUpdate", "familyJoin", "familyLeave", "familyWeek"].includes(action)) {
+      const COLORS = ["#A7773F", "#7D8A53", "#A77C81", "#6F7D8C", "#B08A5B", "#8C6F5A", "#5A7D73", "#9A6A8C"];
+      const data = getStore("guia-data");
+      const mine = await meCard();
+      const famOut = (f) => ({ ...f, isOwner: f.owner === me, myStatus: f.owner === me ? "joined" : ((f.members.find((m) => m.id === me) || {}).status || "invited") });
+      const nextColor = (f) => COLORS.find((c) => !f.members.some((m) => m.color === c)) || COLORS[f.members.length % COLORS.length];
+      const addPeople = async (f, list) => {
+        for (const p of (Array.isArray(list) ? list : []).slice(0, 12)) {
+          if (p.account) {
+            const fid = clean(p.id, 120);
+            if (!fid || f.members.some((m) => m.id === fid) || !(await isFriend(fid))) continue;
+            const prof = (await get(`profiles/${fid}`)) || (await get(`friends/${me}/${fid}`));
+            if (!prof) continue;
+            f.members.push({ ...card({ ...prof, id: fid }), color: nextColor(f), account: true, status: "invited" });
+            await put(`famidx/${fid}/${f.id}`, { since: new Date().toISOString() });
+            await notify(fid, "shares", { title: `${mine.first} added you to ${f.name}`, body: "See the family week in Guía", url: "/calendar?family=1", tag: `fam-${f.id}` });
+          } else {
+            const name = clean(p.name, 60); if (!name) continue;
+            f.members.push({ id: `p-${Math.random().toString(36).slice(2, 10)}`, name, first: name.split(" ")[0], color: nextColor(f), account: false, status: "joined" });
+          }
+        }
+      };
+      const famGet = async (fid) => {
+        const f = await get(`families/${clean(fid, 80)}`);
+        if (!f || (f.owner !== me && !f.members.some((m) => m.id === me))) return null;
+        return f;
+      };
+
+      if (action === "families") {
+        const list = [];
+        for (const k of await keys(`famidx/${me}/`)) {
+          const f = await get(`families/${k.slice(`famidx/${me}/`.length)}`);
+          if (f && (f.owner === me || f.members.some((m) => m.id === me))) list.push(famOut(f)); else await store.delete(k);
+        }
+        return json(200, { families: list });
+      }
+      if (action === "familyCreate") {
+        const f = { id: `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, owner: me, name: clean(body.name, 60) || "Family", created: new Date().toISOString(), members: [] };
+        f.members.push({ ...card(mine), color: COLORS[0], account: true, status: "joined" });
+        await addPeople(f, body.people);
+        await put(`families/${f.id}`, f);
+        await put(`famidx/${me}/${f.id}`, { since: f.created });
+        return json(200, famOut(f));
+      }
+      const f = await famGet(body.fid);
+      if (!f) return json(404, { error: "This family group isn't available anymore." });
+      if (action === "familyUpdate") {
+        if (f.owner !== me) return json(403, { error: "Only the person who made the group can change it." });
+        if (body.name) f.name = clean(body.name, 60);
+        await addPeople(f, body.add);
+        const drop = (Array.isArray(body.remove) ? body.remove : []).map((x) => clean(x, 120)).filter((x) => x !== me);
+        for (const d of drop) await store.delete(`famidx/${d}/${f.id}`);
+        f.members = f.members.filter((m) => !drop.includes(m.id));
+        if (body.color && body.color.id) f.members = f.members.map((m) => (m.id === body.color.id ? { ...m, color: clean(body.color.value, 9) } : m));
+        await put(`families/${f.id}`, f);
+        return json(200, famOut(f));
+      }
+      if (action === "familyJoin") {
+        if (body.accept) f.members = f.members.map((m) => (m.id === me ? { ...m, status: "joined" } : m));
+        else { f.members = f.members.filter((m) => m.id !== me); await store.delete(`famidx/${me}/${f.id}`); }
+        await put(`families/${f.id}`, f);
+        return json(200, body.accept ? famOut(f) : { ok: true });
+      }
+      if (action === "familyLeave") {
+        if (f.owner === me) {
+          for (const m of f.members) await store.delete(`famidx/${m.id}/${f.id}`);
+          await store.delete(`families/${f.id}`);
+        } else {
+          f.members = f.members.filter((m) => m.id !== me);
+          await store.delete(`famidx/${me}/${f.id}`);
+          await put(`families/${f.id}`, f);
+        }
+        return json(200, { ok: true });
+      }
+      if (f.owner !== me && (f.members.find((m) => m.id === me) || {}).status !== "joined") return json(403, { error: "Join the group to see the family week." });
+      // familyWeek: everyone's shared events (busy ones without details).
+      const people = f.members.filter((m) => m.account && m.status === "joined");
+      const events = [];
+      for (const p of people) {
+        const { blobs } = await data.list({ prefix: `${p.id}/CalEvent/` });
+        const recs = await Promise.all(blobs.map((b) => data.get(b.key, { type: "json" })));
+        for (const e of recs) {
+          if (!e || !e.date || e.visibility === "private") continue;
+          const who = (Array.isArray(e.who) && e.who.length ? e.who : [p.id]).filter((id) => f.members.some((m) => m.id === id));
+          const base = { id: e.id, owner: p.id, date: e.date, time: e.time || "", end_time: e.end_time || "", repeat: e.repeat || "none", until: e.until || "", skip: e.skip || [], who: who.length ? who : [p.id] };
+          events.push(e.visibility === "busy" ? { ...base, title: "Busy", busy: true } : { ...base, title: e.title || "Event", location: e.location || "", busy: false });
+        }
+      }
+      return json(200, { family: famOut(f), events });
+    }
+
     // ---- Shared trips ----
     // The trip stays in its owner's Journeys. The group shares the itinerary
     // and saved places; packing, budget and memories stay each person's own.

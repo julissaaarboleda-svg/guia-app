@@ -17,6 +17,7 @@ import Notes from './pages/Notes';
 import Settings from './pages/Settings';
 import SectionPlaceholder from './pages/SectionPlaceholder';
 import Travel from './pages/Travel';
+import CalendarPage from './pages/Calendar';
 import Work from "@/pages/Work";
 import Finance from './pages/Finance';
 import OnboardingDemo from './pages/OnboardingDemo';
@@ -123,6 +124,7 @@ const AuthenticatedApp = () => {
         <Route path="/business" element={<Work />} />
         <Route path="/finance" element={<Finance />} />
         <Route path="/travel" element={<Travel />} />
+        <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/recap" element={<Recap />} />
         <Route path="/review" element={<WeeklyReview />} />

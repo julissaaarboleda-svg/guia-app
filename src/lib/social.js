@@ -89,3 +89,11 @@ export const leaveTrip = (key) => call("tripLeave", { key });
 export const sharedTrips = () => call("trips");
 export const getSharedTrip = (key) => call("tripGet", { key });
 export const setSharedTrip = (key, base, patch) => call("tripSet", { key, base, ...patch });
+
+// Family calendar groups.
+export const families = () => call("families");
+export const createFamily = (name, people) => call("familyCreate", { name, people });
+export const updateFamily = (fid, patch) => call("familyUpdate", { fid, ...patch });
+export const joinFamily = (fid, accept) => call("familyJoin", { fid, accept });
+export const leaveFamily = (fid) => call("familyLeave", { fid });
+export const familyWeek = (fid) => call("familyWeek", { fid });

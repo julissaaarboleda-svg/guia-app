@@ -2,6 +2,7 @@ import { parseISO, differenceInCalendarDays, format } from "date-fns";
 import { categoryToModule } from "@/lib/homeModules";
 import { monthKeyOf, isPaid, billInMonth, isCanceled } from "@/lib/financeHelpers";
 import { weekSummary } from "@/lib/routines";
+import { occurrences, clock } from "@/lib/events";
 
 const PRIORITY_WEIGHT = { urgent: 4, high: 3, normal: 2, low: 1 };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -128,8 +129,15 @@ export function countUndated({ tasks = [], finItems = [] }) {
   ];
 }
 
-export function buildComingUp({ tasks = [], goals = [], finItems = [], projects = [], plans = [] }, now = new Date(), limit = 3) {
+export function buildComingUp({ tasks = [], goals = [], finItems = [], projects = [], plans = [], events = [] }, now = new Date(), limit = 3) {
   const out = [];
+  // Calendar events (today included), with repeats.
+  const todayIso = format(now, "yyyy-MM-dd"), soon = format(new Date(now.getTime() + 14 * 864e5), "yyyy-MM-dd");
+  events.forEach((e) => {
+    const d = occurrences(e, todayIso, soon)[0]; if (!d) return;
+    const n = differenceInCalendarDays(parseISO(d), now);
+    out.push({ id: `ev-${e.id}`, kind: "event", title: e.title, sub: e.time ? clock(e.time) : "All day", path: `/calendar?date=${d}`, _days: n, due: d });
+  });
   // Plans with friends (today included), unless you said you can't make it.
   plans.forEach((p) => {
     if (!p.date || p.closed || p.myStatus === "out") return;

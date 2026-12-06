@@ -61,6 +61,23 @@ function routineEvent(r, tz) {
     "END:VEVENT",
   ].map(fold).join("\r\n");
 }
+// An event made in Guía's calendar, at the person's own local time.
+const RR = { daily: "FREQ=DAILY", weekly: "FREQ=WEEKLY", monthly: "FREQ=MONTHLY", yearly: "FREQ=YEARLY" };
+function calEvent(e, tz) {
+  const rr = RR[e.repeat] ? `${RR[e.repeat]}${e.until ? `;UNTIL=${ymd(e.until)}T235959Z` : ""}` : null;
+  const desc = e.location || "";
+  if (!/^\d{2}:\d{2}$/.test(e.time || "")) return allDay(`ev-${e.id}`, e.title || "Event", e.date, null, { rrule: rr, desc });
+  const t = (x) => `${ymd(e.date)}T${x.replace(":", "")}00`;
+  const end = /^\d{2}:\d{2}$/.test(e.end_time || "") && e.end_time > e.time ? e.end_time : null;
+  return [
+    "BEGIN:VEVENT", `UID:ev-${e.id}@guia`, `DTSTAMP:${stamp}`,
+    tz ? `DTSTART;TZID=${tz}:${t(e.time)}` : `DTSTART:${t(e.time)}`,
+    ...(end ? [tz ? `DTEND;TZID=${tz}:${t(end)}` : `DTEND:${t(end)}`] : ["DURATION:PT1H"]),
+    ...(rr ? [`RRULE:${rr}`] : []),
+    `SUMMARY:${esc(e.title || "Event")}`, ...(e.location ? [`LOCATION:${esc(e.location)}`] : []),
+    "END:VEVENT",
+  ].map(fold).join("\r\n");
+}
 const money = (n) => (Number(n) > 0 ? ` · $${Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "");
 
 function billEvents(b) {
@@ -112,6 +129,8 @@ async function feed(token) {
       events.push(allDay(`task-${t.id}`, t.title || "Task", t.due_date, null, { desc: t.notes || "", alarm: t.source === "sales_tax" ? "early" : t.source === "credit" }));
     });
   }
+  // Events made in Guía (imported ones already live in the calendar they came from).
+  (await readAll(data, rec.userId, "CalEvent")).filter((e) => e.date && !e.imported).forEach((e) => events.push(calEvent(e, rec.tz)));
   if (inc.routines) {
     (await readAll(data, rec.userId, "Routine")).forEach((r) => { const e = routineEvent(r, rec.tz); if (e) events.push(e); });
   }

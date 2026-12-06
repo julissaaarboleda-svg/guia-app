@@ -299,6 +299,13 @@ async function PlacesFromLink({ url, image }) {
   return res.json(); // { source: { kind, url, title, thumbnail }, places: [{ placeId, name, address, types, primaryType, why }], reason }
 }
 
+// Calendar events read from a screenshot, for a one-time import.
+async function EventsFromImage({ image, today }) {
+  const headers = await authHeaders();
+  const res = await checkOk(await fetch(`${API_BASE}/events-from`, { method: "POST", headers, body: JSON.stringify({ image, today }) }));
+  return res.json(); // { events: [...] }
+}
+
 // One business contact from a card photo, screenshot, website or Instagram link.
 async function ContactFrom({ url, image }) {
   const headers = await authHeaders();
@@ -420,7 +427,7 @@ export const base44 = {
   },
   entities,
   integrations: {
-    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ContactFrom, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
+    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
   },
   functions: {
     // KNOWN GAP: base44.functions.invoke("exportTripPdf", ...) (used in TripDetail.jsx)

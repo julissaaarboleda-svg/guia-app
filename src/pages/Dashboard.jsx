@@ -69,6 +69,7 @@ export default function Dashboard() {
   const [bizEntries, setBizEntries] = useState([]);
   const [finItems, setFinItems] = useState([]);
   const [tasks, setTasks] = useState([]);
+  const [calEvents, setCalEvents] = useState([]);
   const [projects, setProjects] = useState([]);
   const [businessGoals, setBusinessGoals] = useState([]);
   const [careerEntries, setCareerEntries] = useState([]);
@@ -217,7 +218,8 @@ export default function Dashboard() {
     return () => window.removeEventListener("guia:social", on);
   }, []);
   const plansForHome = useMemo(() => (social?.plans || []).map((p) => ({ ...p, myStatus: p.mine ? "in" : p.guests?.find((g) => g.id === social?.me?.id)?.status })), [social]);
-  const comingUp = useMemo(() => buildComingUp({ tasks, goals, finItems, projects, plans: plansForHome }), [tasks, goals, finItems, projects, plansForHome]);
+  useEffect(() => { ent.CalEvent.list("date").then((e) => setCalEvents(e || [])).catch(() => {}); }, []);
+  const comingUp = useMemo(() => buildComingUp({ tasks, goals, finItems, projects, plans: plansForHome, events: calEvents }), [tasks, goals, finItems, projects, plansForHome, calEvents]);
   const progress = useMemo(() => {
     const list = buildProgress({ routines, selection: prefs?.life_rings, trips, projects, goals, finItems: allFin, business: bizProgress, spending: spendingProgress, credit: creditProg });
     // Until everything is in, show quiet empty rings with their labels.
