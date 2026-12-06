@@ -227,7 +227,7 @@ exports.handler = async (event, context) => {
             if (!prof) continue;
             f.members.push({ ...card({ ...prof, id: fid }), color: nextColor(f), account: true, status: "invited" });
             await put(`famidx/${fid}/${f.id}`, { since: new Date().toISOString() });
-            await notify(fid, "shares", { title: `${mine.first} added you to ${f.name}`, body: "See the family week in Guía", url: "/calendar?family=1", tag: `fam-${f.id}` });
+            await notify(fid, "shares", { title: `${mine.first} added you to ${f.name}`, body: "See the family week in Guía", url: "/calendar?group=1", tag: `fam-${f.id}` });
           } else {
             const name = clean(p.name, 60); if (!name) continue;
             f.members.push({ id: `p-${Math.random().toString(36).slice(2, 10)}`, name, first: name.split(" ")[0], color: nextColor(f), account: false, status: "joined" });

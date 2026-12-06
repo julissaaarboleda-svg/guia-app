@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Users, Trash2, Check } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import { imagePayload } from "@/components/notes/LinkPlaceImport";
@@ -9,7 +9,26 @@ import { loadSocial, socialCache, families as fetchFamilies, createFamily, updat
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 
-const VIS = [["family", "Family"], ["busy", "Family sees “Busy”"], ["private", "Just me"]];
+const visOptions = (groupLabel) => [["family", groupLabel || "My groups"], ["busy", "They see “Busy”"], ["private", "Just me"]];
+const toMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
+
+// Who else is busy when this event would happen (from the groups' calendars).
+function conflictsFor(f, groupItems, names, editingId) {
+  if (!f.date || !f.time) return [];
+  const s = toMin(f.time), e = f.end_time && f.end_time > f.time ? toMin(f.end_time) : s + 60;
+  const seen = new Set(); const out = [];
+  for (const g of groupItems) {
+    if (g.id === editingId || !g.time || !occurrences(g, f.date, f.date).length) continue;
+    const gs = toMin(g.time), ge = g.end_time && g.end_time > g.time ? toMin(g.end_time) : gs + 60;
+    if (!(gs < e && s < ge)) continue;
+    const who = (g.who || [g.owner]).map((id) => names[id]).filter(Boolean);
+    const k = `${who.join()}|${g.time}|${g.title}`; if (seen.has(k)) continue; seen.add(k);
+    const name = who.length ? who.join(" and ") : "Someone";
+    out.push(g.busy ? `${name} ${who.length > 1 ? "are" : "is"} busy ${clock(g.time)}${g.end_time ? `–${clock(g.end_time)}` : ""}` : `${name} ${name === "You" || who.length > 1 ? "have" : "has"} ${g.title} at ${clock(g.time)}`);
+  }
+  return out;
+}
+const joinList = (a) => (a.length <= 1 ? a.join("") : `${a.slice(0, -1).join(", ")}, and ${a[a.length - 1]}`);
 
 function useLockScroll() {
   useEffect(() => {
@@ -49,12 +68,13 @@ function Chips({ options, value, onChange, multi }) {
 }
 
 // ---- Add or edit an event ----
-function EventSheet({ initial, people, defaultVis, onClose, onSaved }) {
+function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved }) {
   const editing = !!initial?.id;
   const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const clashes = conflictsFor(f, groupItems, names, initial?.id);
   const save = async () => {
     if (!f.title.trim() || !f.date) return;
     setBusy(true); setErr("");
@@ -74,7 +94,7 @@ function EventSheet({ initial, people, defaultVis, onClose, onSaved }) {
       footer={(
         <div className="flex gap-2">
           {editing && <button onClick={remove} disabled={busy} aria-label="Delete event" className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground"><Trash2 className="w-4 h-4" /></button>}
-          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : "Save event"}</button>
+          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : clashes.length ? "Save anyway" : "Save event"}</button>
         </div>
       )}>
       <input value={f.title} onChange={set("title")} placeholder="What's happening?" className={field} autoFocus={!editing} />
@@ -82,6 +102,11 @@ function EventSheet({ initial, people, defaultVis, onClose, onSaved }) {
         <input type="date" value={f.date} onChange={set("date")} className={field} aria-label="Date" />
         <input type="time" value={f.time} onChange={set("time")} className={field} aria-label="Start time" />
       </div>
+      {clashes.length > 0 && (
+        <div className="flex gap-2 bg-[#F8EDE9] text-[#8F4F45] rounded-xl px-3 py-2.5 mt-2 text-[12.5px] leading-snug">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" /><span><b className="font-medium">Heads up:</b> {joinList(clashes)}.</span>
+        </div>
+      )}
       {f.time && <div className="grid grid-cols-2 gap-2 mt-2"><span className="text-[12px] text-muted-foreground self-center pl-1">Ends (optional)</span><input type="time" value={f.end_time} onChange={set("end_time")} className={field} aria-label="End time" /></div>}
       <input value={f.location} onChange={set("location")} placeholder="Where (optional)" className={`${field} mt-2`} />
       <Label>Repeats</Label>
@@ -93,14 +118,15 @@ function EventSheet({ initial, people, defaultVis, onClose, onSaved }) {
         </>
       )}
       <Label>Who can see it</Label>
-      <Chips options={VIS} value={f.visibility} onChange={(v) => setF((x) => ({ ...x, visibility: v }))} />
+      <Chips options={visOptions(groupLabel)} value={f.visibility} onChange={(v) => setF((x) => ({ ...x, visibility: v }))} />
+      {f.visibility === "family" && !groupLabel && <p className="text-[11.5px] text-muted-foreground mt-1.5">Everyone in your groups sees it.</p>}
       {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
     </Sheet>
   );
 }
 
 // ---- One-time import: a calendar file, or a screenshot ----
-function ImportSheet({ hasFamily, onClose, onDone }) {
+function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
   const [found, setFound] = useState(null);
   const [off, setOff] = useState(new Set());
   const [vis, setVis] = useState(hasFamily ? "busy" : "private");
@@ -171,7 +197,7 @@ function ImportSheet({ hasFamily, onClose, onDone }) {
           })}
         </ul>
         <Label>New events are seen by</Label>
-        <Chips options={VIS} value={vis} onChange={setVis} />
+        <Chips options={visOptions(groupLabel)} value={vis} onChange={setVis} />
         {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
       </Sheet>
     );
@@ -224,7 +250,7 @@ function FamilySheet({ fam, onClose, onDone }) {
   const save = async () => {
     setBusy(true); setErr("");
     try {
-      const r = fam ? await updateFamily(fam.id, { name: name.trim() || fam.name, add: people() }) : await createFamily(name.trim() || "Family", people());
+      const r = fam ? await updateFamily(fam.id, { name: name.trim() || fam.name, add: people() }) : await createFamily(name.trim() || "My group", people());
       onDone(r);
     } catch (e) { setErr(e.message || "Couldn't save. Try again."); setBusy(false); }
   };
@@ -242,10 +268,10 @@ function FamilySheet({ fam, onClose, onDone }) {
   const canSave = !fam ? true : picked.length || extra.length || newName.trim() || (name.trim() && name.trim() !== fam.name);
 
   return (
-    <Sheet title={fam ? fam.name : "Start a family group"} onClose={onClose}
-      footer={owner && canSave ? <button onClick={save} disabled={busy} className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : fam ? "Save" : "Create family"}</button> : null}>
-      {!fam && <p className="text-[12.5px] text-muted-foreground">See everyone's week in one place. Each person decides which of their events the family sees.</p>}
-      {owner && <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Family name, like Arboleda family" className={`${field} mt-3`} />}
+    <Sheet title={fam ? fam.name : "Start a group"} onClose={onClose}
+      footer={owner && canSave ? <button onClick={save} disabled={busy} className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : fam ? "Save" : "Create group"}</button> : null}>
+      {!fam && <p className="text-[12.5px] text-muted-foreground">See everyone's week in one place: family, roommates, a book club. Each person decides which of their events the group sees.</p>}
+      {owner && <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name it: family, roommates, book club…" className={`${field} mt-3`} />}
       {fam && (
         <>
           <Label>People</Label>
@@ -283,7 +309,7 @@ function FamilySheet({ fam, onClose, onDone }) {
         </>
       )}
       {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
-      {fam && <button onClick={leave} disabled={busy} className="w-full mt-5 border border-border py-2.5 rounded-full text-[13.5px] text-[#8F5F65]">{fam.isOwner ? "Delete family group" : "Leave family group"}</button>}
+      {fam && <button onClick={leave} disabled={busy} className="w-full mt-5 border border-border py-2.5 rounded-full text-[13.5px] text-[#8F5F65]">{fam.isOwner ? "Delete group" : "Leave group"}</button>}
     </Sheet>
   );
 }
@@ -292,15 +318,16 @@ export default function CalendarPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [day, setDay] = useState(() => (params.get("date") ? fromIso(params.get("date")) : new Date()));
-  const [view, setView] = useState(params.get("family") ? "family" : "mine");
+  const [mode, setModeState] = useState(() => { try { return localStorage.getItem("guia-cal-mode") || "month"; } catch { return "month"; } });
+  const setMode = (m) => { setModeState(m); try { localStorage.setItem("guia-cal-mode", m); } catch { /* ignore */ } };
+  const [view, setView] = useState("mine"); // "mine" or a group id
   const [data, setData] = useState({ events: [], tasks: [], goals: [], fin: [], trips: [] });
   const [loading, setLoading] = useState(true);
   const [fams, setFams] = useState([]);
-  const [famId, setFamId] = useState(null);
-  const [famWeek, setFamWeek] = useState(null);
-  const [famErr, setFamErr] = useState("");
-  const [sheet, setSheet] = useState(null); // { kind: "event", initial } | { kind: "import" } | { kind: "family", fam }
+  const [weeks, setWeeks] = useState({}); // group id -> { family, events } | { error }
+  const [sheet, setSheet] = useState(null);
   const [s, setS] = useState(socialCache());
+  const wantGroup = useRef(!!(params.get("family") || params.get("group")));
 
   const load = async () => {
     const [events, tasks, goals, fin, trips] = await Promise.all([
@@ -310,171 +337,224 @@ export default function CalendarPage() {
     setData({ events, tasks, goals, fin, trips });
     setLoading(false);
   };
-  const loadFams = () => fetchFamilies().then((r) => {
-    const list = r.families || [];
-    setFams(list);
-    setFamId((cur) => (list.some((f) => f.id === cur) ? cur : (list.find((f) => f.myStatus === "joined") || {}).id || null));
-  }).catch(() => {});
-  useEffect(() => { load(); loadFams(); loadSocial(false).then(setS).catch(() => {}); }, []);
-  useEffect(() => { if (params.get("date") || params.get("family")) setParams({}, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadGroups = async () => {
+    try {
+      const list = (await fetchFamilies()).families || [];
+      setFams(list);
+      const joined = list.filter((f) => f.myStatus === "joined");
+      const next = {};
+      await Promise.all(joined.map((f) => familyWeek(f.id).then((w) => { next[f.id] = w; }).catch((e) => { next[f.id] = { error: e.message || "Couldn't load this group." }; })));
+      setWeeks(next);
+      if (wantGroup.current && joined[0]) { wantGroup.current = false; setView(joined[0].id); }
+      setView((v) => (v === "mine" || joined.some((f) => f.id === v) ? v : "mine"));
+    } catch { /* offline */ }
+  };
+  useEffect(() => { load(); loadGroups(); loadSocial(false).then(setS).catch(() => {}); }, []);
+  useEffect(() => { if ([...params.keys()].length) setParams({}, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fam = fams.find((f) => f.id === famId) || null;
+  const joined = fams.filter((f) => f.myStatus === "joined");
   const invites = fams.filter((f) => f.myStatus === "invited");
-  const loadWeek = () => { if (!famId) { setFamWeek(null); return; } setFamErr(""); familyWeek(famId).then(setFamWeek).catch((e) => setFamErr(e.message || "Couldn't load the family week.")); };
-  useEffect(() => { if (view === "family") loadWeek(); }, [view, famId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const start = weekStart(day);
-  const days = weekDays(start);
-  const from = iso(days[0]), to = iso(days[6]);
-  const dayIso = iso(day);
-  const todayIso = iso(new Date());
+  const fam = joined.find((f) => f.id === view) || null;
   const meId = s?.me?.id;
+  const todayIso = iso(new Date());
+  const dayIso = iso(day);
 
-  // Everything dated in my week.
+  // The days on screen: a month grid (Monday first) or one week.
+  const days = useMemo(() => {
+    if (mode === "week") return weekDays(weekStart(day));
+    const first = new Date(day.getFullYear(), day.getMonth(), 1);
+    const last = new Date(day.getFullYear(), day.getMonth() + 1, 0);
+    const start = weekStart(first);
+    const n = Math.ceil(((last - start) / 864e5 + 1) / 7) * 7;
+    return Array.from({ length: n }, (_, i) => addDays(start, i));
+  }, [mode, dayIso]); // eslint-disable-line react-hooks/exhaustive-deps
+  const from = iso(days[0]), to = iso(days[days.length - 1]);
+
+  // My things.
   const mine = useMemo(() => buildDayItems({ ...data, plans: s?.plans || [], meId }, days), [data, s, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The family's week.
+  // Everyone in every group: names, and events for the conflict check.
+  const names = useMemo(() => {
+    const n = {};
+    for (const f of joined) for (const m of f.members) n[m.id] = m.id === meId ? "You" : m.first || m.name;
+    return n;
+  }, [fams, meId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allGroupEvents = useMemo(() => {
+    const seen = new Set(); const out = [];
+    for (const w of Object.values(weeks)) for (const e of w.events || []) { const k = `${e.owner}/${e.id}`; if (!seen.has(k)) { seen.add(k); out.push(e); } }
+    // My own private events matter for clashes too.
+    for (const e of data.events) if (e.visibility === "private") out.push({ ...e, owner: meId, who: e.who?.length ? e.who : [meId] });
+    return out;
+  }, [weeks, data.events, meId]);
+
+  // The group's calendar.
   const people = useMemo(() => (fam?.members || []).filter((m) => m.status === "joined").map((m) => ({ ...m, isMe: m.id === meId })), [fam, meId]);
-  const family = useMemo(() => {
-    if (!famWeek) return [];
+  const week = fam ? weeks[fam.id] : null;
+  const group = useMemo(() => {
+    if (!week?.events) return [];
     const out = [];
-    for (const e of famWeek.events || []) for (const d of occurrences(e, from, to)) {
+    for (const e of week.events) for (const d of occurrences(e, from, to)) {
       const who = e.who.map((id) => people.find((p) => p.id === id)).filter(Boolean);
-      out.push({ key: `f-${e.owner}-${e.id}-${d}`, kind: "family", date: d, time: e.time, end_time: e.end_time, title: e.title, busy: e.busy, person: who[0]?.id || e.owner, color: who[0]?.color || "#C9BBA8",
+      out.push({ key: `g-${e.owner}-${e.id}-${d}`, kind: "family", date: d, time: e.time, end_time: e.end_time, title: e.title, busy: e.busy, person: who[0]?.id || e.owner, color: who[0]?.color || "#C9BBA8",
         sub: [e.time ? `${clock(e.time)}${e.end_time ? `–${clock(e.end_time)}` : ""}` : "All day", who.map((p) => (p.isMe ? "You" : p.first)).join(", "), e.location].filter(Boolean).join(" · "),
         ev: e.owner === meId ? data.events.find((x) => x.id === e.id) : null });
     }
     return out.sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || "")));
-  }, [famWeek, people, from, to, data.events, meId]);
-  const notes = useMemo(() => (view === "family" && people.length > 1 ? familyNotes(family, days, people) : []), [view, family, people]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [week, people, from, to, data.events, meId]);
+  const notes = useMemo(() => (fam && people.length > 1 ? familyNotes(group, mode === "week" ? days : weekDays(weekStart(day)), people) : []), [fam, group, people, mode, dayIso]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const list = view === "family" ? family : mine;
-  const dotsFor = (d) => {
-    const ds = iso(d);
-    const items = list.filter((x) => x.date === ds);
-    if (view === "family") return [...new Set(items.map((x) => x.color))].slice(0, 3);
-    return [...new Set(items.map((x) => KIND_COLOR[x.kind]))].slice(0, 3);
-  };
+  const list = fam ? group : mine;
+  const colorOf = (it) => it.color || KIND_COLOR[it.kind];
+  const dotsFor = (ds) => [...new Set(list.filter((x) => x.date === ds).map(colorOf))].slice(0, 3);
   const todays = list.filter((x) => x.date === dayIso);
   const dayNotes = notes.filter((n) => n.kind === "free" || n.date === dayIso);
-  const defaultVis = fams.some((f) => f.myStatus === "joined") ? "family" : "private";
+  const groupLabel = joined.length === 1 ? joined[0].name : "";
+  const defaultVis = joined.length ? "family" : "private";
 
-  const tap = (it) => {
-    if (it.ev) setSheet({ kind: "event", initial: it.ev });
-    else if (it.to) navigate(it.to);
+  const step = (dir) => {
+    if (mode === "week") setDay(addDays(day, 7 * dir));
+    else setDay(new Date(day.getFullYear(), day.getMonth() + dir, 1));
   };
+  const title = mode === "week"
+    ? `${days[0].toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString("en-US", days[0].getMonth() === days[6].getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" })}`
+    : day.toLocaleDateString("en-US", { month: "long", ...(day.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+  const tap = (it) => { if (it.ev) setSheet({ kind: "event", initial: it.ev }); else if (it.to) navigate(it.to); };
+  const refresh = () => { load(); setTimeout(loadGroups, 400); };
+
+  const itemRow = (it) => (
+    <li key={it.key}>
+      <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to} className="w-full flex items-stretch gap-3 py-2.5 border-t border-border/60 text-left">
+        <span className="w-[3px] rounded-full flex-shrink-0" style={{ background: colorOf(it) }} />
+        <span className="flex-1 min-w-0">
+          <span className="block text-[14px] text-foreground truncate">{it.title}</span>
+          <span className="block text-[12px] text-muted-foreground truncate">{it.sub}</span>
+        </span>
+        {it.busy && <Lock className="w-3.5 h-3.5 text-muted-foreground self-center" aria-label="Details are private" />}
+      </button>
+    </li>
+  );
+  const tint = (c) => `${c}22`;
+  const pill = (it) => (
+    <button key={it.key} type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to}
+      className="inline-flex items-center gap-1 max-w-full text-[11.5px] px-2 py-[3px] rounded-md mr-1 mb-1 truncate" style={{ background: tint(colorOf(it)), color: "#2E2A27" }}>
+      {it.busy && <Lock className="w-3 h-3 flex-shrink-0" />}
+      <span className="truncate">{it.time ? `${clock(it.time).replace(":00", "").replace(" ", "").toLowerCase()} ` : ""}{it.title}</span>
+    </button>
+  );
 
   return (
     <div className="max-w-[760px] mx-auto w-full px-5 md:px-8 pt-4 pb-28">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1.5">
         <button onClick={() => navigate(-1)} aria-label="Back" className="w-9 h-9 -ml-2 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><ArrowLeft className="w-5 h-5" /></button>
-        <h1 className="font-heading text-[28px] text-foreground flex-1">{start.toLocaleDateString("en-US", { month: "long" })}{days[6].getMonth() !== start.getMonth() ? ` – ${days[6].toLocaleDateString("en-US", { month: "short" })}` : ""}</h1>
-        <div className="inline-flex bg-secondary rounded-full p-0.5">
-          {[["mine", "Mine"], ["family", "Family"]].map(([v, l]) => (
-            <button key={v} onClick={() => setView(v)} className={`px-3.5 py-1.5 rounded-full text-[12.5px] ${view === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{l}</button>
+        <button onClick={() => step(-1)} aria-label={mode === "week" ? "Previous week" : "Previous month"} className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><ChevronLeft className="w-4 h-4" /></button>
+        <h1 className="font-heading text-[24px] text-foreground truncate">{title}</h1>
+        <button onClick={() => step(1)} aria-label={mode === "week" ? "Next week" : "Next month"} className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><ChevronRight className="w-4 h-4" /></button>
+        <div className="ml-auto inline-flex bg-secondary rounded-full p-0.5 flex-shrink-0">
+          {[["month", "Month"], ["week", "Week"]].map(([v, l]) => (
+            <button key={v} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-full text-[12px] ${mode === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{l}</button>
           ))}
         </div>
+      </div>
+
+      <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar">
+        {[{ id: "mine", name: "Mine" }, ...joined].map((g) => (
+          <button key={g.id} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border ${view === g.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>{g.name}</button>
+        ))}
+        <button onClick={() => setSheet({ kind: "family", fam: null })} className="px-3 py-1 rounded-full text-[12px] whitespace-nowrap border border-dashed border-[#C9BBA8] text-[#A7773F]">{joined.length ? "+ Group" : "+ Start a group"}</button>
+        {fam && <button onClick={() => setSheet({ kind: "family", fam })} className="ml-auto px-2 text-[12px] whitespace-nowrap text-[#A7773F]">{fam.isOwner ? "Manage" : "Group"}</button>}
       </div>
 
       {invites.map((f) => (
         <div key={f.id} className="bg-card border border-border rounded-2xl p-3.5 mt-3">
           <p className="text-[13.5px] text-foreground"><b className="font-medium">{(f.members.find((m) => m.id === f.owner) || {}).first || "A friend"}</b> added you to <b className="font-medium">{f.name}</b></p>
-          <p className="text-[12px] text-muted-foreground mt-0.5">You'll see the family week. Your events stay private unless you share them.</p>
+          <p className="text-[12px] text-muted-foreground mt-0.5">You'll see the group's calendar. Your events stay private unless you share them.</p>
           <div className="flex gap-2 mt-2.5">
-            <button onClick={async () => { await joinFamily(f.id, true).catch(() => {}); await loadFams(); setFamId(f.id); setView("family"); }} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2 rounded-full text-[13px]">Join</button>
-            <button onClick={async () => { await joinFamily(f.id, false).catch(() => {}); loadFams(); }} className="flex-1 border border-border py-2 rounded-full text-[13px] text-muted-foreground">Not now</button>
+            <button onClick={async () => { await joinFamily(f.id, true).catch(() => {}); wantGroup.current = false; await loadGroups(); setView(f.id); }} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2 rounded-full text-[13px]">Join</button>
+            <button onClick={async () => { await joinFamily(f.id, false).catch(() => {}); loadGroups(); }} className="flex-1 border border-border py-2 rounded-full text-[13px] text-muted-foreground">Not now</button>
           </div>
         </div>
       ))}
 
-      {/* Week strip */}
-      <div className="flex items-center gap-1 mt-4">
-        <button onClick={() => setDay(addDays(day, -7))} aria-label="Previous week" className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary flex-shrink-0"><ChevronLeft className="w-4 h-4" /></button>
-        <div className="flex-1 grid grid-cols-7 gap-1">
-          {days.map((d) => {
-            const ds = iso(d); const sel = ds === dayIso; const dots = dotsFor(d);
-            return (
-              <button key={ds} onClick={() => setDay(d)} className={`rounded-xl py-1.5 flex flex-col items-center ${sel ? "bg-[#2E2A27] text-[#F7F3EC]" : ds === todayIso ? "bg-[#F3E7D8] text-foreground" : "text-muted-foreground"}`}>
-                <span className="text-[10.5px]">{d.toLocaleDateString("en-US", { weekday: "narrow" })}</span>
-                <span className="text-[14px] font-medium">{d.getDate()}</span>
-                <span className="flex gap-0.5 h-1.5 mt-0.5">{dots.map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: c }} />)}</span>
-              </button>
-            );
-          })}
-        </div>
-        <button onClick={() => setDay(addDays(day, 7))} aria-label="Next week" className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary flex-shrink-0"><ChevronRight className="w-4 h-4" /></button>
-      </div>
-      {dayIso !== todayIso && <button onClick={() => setDay(new Date())} className="text-[12px] text-[#A7773F] mt-1.5">Back to today</button>}
-
-      {view === "family" && !fam && (
-        <div className="bg-card border border-border rounded-2xl p-4 mt-4 text-center">
-          <Users className="w-6 h-6 text-[#A7773F] mx-auto" strokeWidth={1.5} />
-          <p className="font-heading text-[18px] text-foreground mt-1">See your family's week</p>
-          <p className="text-[12.5px] text-muted-foreground mt-1">Everyone in one view, with a color each. People choose what the family sees.</p>
-          <button onClick={() => setSheet({ kind: "family", fam: null })} className="mt-3 bg-[#A7773F] text-[#F7F3EC] px-4 py-2 rounded-full text-[13px]">Start a family group</button>
-        </div>
-      )}
-
-      {view === "family" && fam && (
-        <div className="flex items-center gap-2 mt-3 flex-wrap">
-          {fams.filter((f) => f.myStatus === "joined").length > 1 ? (
-            <select value={famId} onChange={(e) => setFamId(e.target.value)} className="text-[12.5px] bg-card border border-border rounded-full px-3 py-1 text-foreground">
-              {fams.filter((f) => f.myStatus === "joined").map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </select>
-          ) : null}
+      {fam && people.length > 0 && (
+        <div className="flex items-center gap-3 mt-2.5 flex-wrap">
           {people.map((p) => <span key={p.id} className="inline-flex items-center gap-1 text-[12px] text-muted-foreground"><span className="w-2 h-2 rounded-full" style={{ background: p.color }} />{p.isMe ? "You" : p.first}</span>)}
-          <button onClick={() => setSheet({ kind: "family", fam })} className="ml-auto text-[12px] text-[#A7773F]">{fam.isOwner ? "Manage" : "Group"}</button>
         </div>
       )}
 
-      {(view === "mine" || fam) && (
-        <>
+      {mode === "month" ? (
+        <div className="mt-3">
+          <div className="grid grid-cols-7 text-center text-[10.5px] text-muted-foreground mb-1">{["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}</div>
+          <div className="grid grid-cols-7 gap-1">
+            {days.map((d) => {
+              const ds = iso(d); const sel = ds === dayIso; const other = d.getMonth() !== day.getMonth();
+              return (
+                <button key={ds} onClick={() => setDay(d)} className={`rounded-xl h-11 flex flex-col items-center pt-1 ${sel ? "bg-[#2E2A27] text-[#F7F3EC]" : ds === todayIso ? "bg-[#F3E7D8] text-foreground" : other ? "text-muted-foreground/40" : "text-foreground"}`}>
+                  <span className="text-[13.5px]">{d.getDate()}</span>
+                  <span className="flex gap-0.5 h-1.5 mt-0.5">{dotsFor(ds).map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: c }} />)}</span>
+                </button>
+              );
+            })}
+          </div>
+          {(dayIso !== todayIso) && <button onClick={() => setDay(new Date())} className="text-[12px] text-[#A7773F] mt-2">Back to today</button>}
           {dayNotes.map((n) => (
             <div key={n.text} className={`flex items-center gap-2 rounded-xl px-3 py-2 mt-3 text-[12.5px] ${n.kind === "free" ? "bg-[#E8EBDD] text-[#566033]" : "bg-[#F8EDE9] text-[#8F4F45]"}`}>
               {n.kind === "free" ? <Sparkles className="w-3.5 h-3.5 flex-shrink-0" /> : <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />}{n.text}
             </div>
           ))}
           <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-1">{day.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</p>
-          {(loading || (view === "family" && !famWeek && !famErr)) ? (
+          {loading || (fam && !week) ? (
             <p className="text-[13px] text-muted-foreground py-3 inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />Loading…</p>
-          ) : famErr && view === "family" ? (
-            <p className="text-[13px] text-[#8F5F65] py-3">{famErr}</p>
+          ) : week?.error ? (
+            <p className="text-[13px] text-[#8F5F65] py-3">{week.error}</p>
           ) : todays.length === 0 ? (
             <p className="text-[13px] text-muted-foreground py-3">Nothing planned.</p>
-          ) : (
-            <ul>
-              {todays.map((it) => (
-                <li key={it.key}>
-                  <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to} className="w-full flex items-stretch gap-3 py-2.5 border-t border-border/60 text-left">
-                    <span className="w-[3px] rounded-full flex-shrink-0" style={{ background: it.color || KIND_COLOR[it.kind] }} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block text-[14px] text-foreground truncate">{it.title}</span>
-                      <span className="block text-[12px] text-muted-foreground truncate">{it.sub}</span>
-                    </span>
-                    {it.busy && <Lock className="w-3.5 h-3.5 text-muted-foreground self-center" aria-label="Details are private" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+          ) : <ul>{todays.map(itemRow)}</ul>}
+        </div>
+      ) : (
+        <div className="mt-3">
+          {notes.map((n) => (
+            <div key={n.text} className={`flex items-center gap-2 rounded-xl px-3 py-2 mb-2 text-[12.5px] ${n.kind === "free" ? "bg-[#E8EBDD] text-[#566033]" : "bg-[#F8EDE9] text-[#8F4F45]"}`}>
+              {n.kind === "free" ? <Sparkles className="w-3.5 h-3.5 flex-shrink-0" /> : <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />}{n.text}
+            </div>
+          ))}
+          {loading || (fam && !week) ? (
+            <p className="text-[13px] text-muted-foreground py-3 inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />Loading…</p>
+          ) : week?.error ? (
+            <p className="text-[13px] text-[#8F5F65] py-3">{week.error}</p>
+          ) : days.map((d) => {
+            const ds = iso(d); const items = list.filter((x) => x.date === ds);
+            return (
+              <div key={ds} className="flex gap-3 py-2 border-t border-border/60">
+                <button onClick={() => { setDay(d); setMode("month"); }} className={`w-10 flex-shrink-0 text-center rounded-lg py-0.5 ${ds === todayIso ? "bg-[#F3E7D8]" : ""}`} aria-label={`Open ${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}`}>
+                  <span className="block text-[10px] text-muted-foreground uppercase">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
+                  <span className="block text-[16px] font-medium text-foreground">{d.getDate()}</span>
+                </button>
+                <div className="flex-1 min-w-0 pt-0.5">{items.length ? items.map(pill) : <span className="text-[12.5px] text-muted-foreground">Nothing planned</span>}</div>
+              </div>
+            );
+          })}
+          {weekStart(new Date()).getTime() !== weekStart(day).getTime() && <button onClick={() => setDay(new Date())} className="text-[12px] text-[#A7773F] mt-2">Back to this week</button>}
+        </div>
       )}
 
+      {view !== "mine" && !fam && !loading && <p className="text-[13px] text-muted-foreground mt-4">This group isn't available anymore.</p>}
+
       <div className="flex gap-2 mt-5">
-        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: view === "family" && meId ? [meId] : [] } })} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] py-2.5 rounded-full text-[13.5px] font-medium"><Plus className="w-4 h-4" /> Add event</button>
+        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] py-2.5 rounded-full text-[13.5px] font-medium"><Plus className="w-4 h-4" /> Add event</button>
         <button onClick={() => setSheet({ kind: "import" })} className="flex-1 inline-flex items-center justify-center gap-1.5 border border-border text-[#A7773F] py-2.5 rounded-full text-[13.5px]"><Download className="w-4 h-4" /> Import</button>
       </div>
 
       {sheet?.kind === "event" && (
-        <EventSheet initial={sheet.initial} people={people.length ? people : []} defaultVis={defaultVis} onClose={() => setSheet(null)}
-          onSaved={() => { setSheet(null); load(); if (view === "family") setTimeout(loadWeek, 400); }} />
+        <EventSheet initial={sheet.initial} people={fam ? people : (joined[0]?.members || []).filter((m) => m.status === "joined").map((m) => ({ ...m, isMe: m.id === meId }))}
+          defaultVis={defaultVis} groupLabel={groupLabel} groupItems={allGroupEvents} names={names}
+          onClose={() => setSheet(null)} onSaved={() => { setSheet(null); refresh(); }} />
       )}
       {sheet?.kind === "import" && (
-        <ImportSheet hasFamily={defaultVis === "family"} onClose={() => setSheet(null)} onDone={() => { setSheet(null); load(); if (view === "family") setTimeout(loadWeek, 400); }} />
+        <ImportSheet hasFamily={!!joined.length} groupLabel={groupLabel} onClose={() => setSheet(null)} onDone={() => { setSheet(null); refresh(); }} />
       )}
       {sheet?.kind === "family" && (
         <FamilySheet fam={sheet.fam} onClose={() => setSheet(null)}
-          onDone={(r, stay) => { if (!stay) setSheet(null); else setSheet({ kind: "family", fam: r }); loadFams().then(() => { if (r?.id) setFamId(r.id); }); if (view === "family") setTimeout(loadWeek, 300); }} />
+          onDone={(r, stay) => { if (!stay) setSheet(null); else setSheet({ kind: "family", fam: r }); loadGroups().then(() => { if (r?.id) setView(r.id); else setView("mine"); }); }} />
       )}
     </div>
   );
