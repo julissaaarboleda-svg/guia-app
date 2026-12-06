@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -16,6 +16,10 @@ export function SettingsGroup({ title, children, dark = false }) {
 
 export default function SettingsRow({ id, Icon, title, status, badge, children, onClick, to, defaultOpen = false }) {
   const [open, setOpen] = useState(() => defaultOpen || (typeof window !== "undefined" && id && window.location.hash === `#${id}`));
+  // Opened from a link like /settings#friends: bring it into view.
+  useEffect(() => {
+    if (id && window.location.hash === `#${id}`) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+  }, [id]);
   const head = (
     <>
       <span className="srow-ic w-[30px] h-[30px] rounded-[9px] bg-[#EFE8DC] text-[#A7773F] flex items-center justify-center flex-shrink-0"><Icon className="w-4 h-4" strokeWidth={1.7} /></span>

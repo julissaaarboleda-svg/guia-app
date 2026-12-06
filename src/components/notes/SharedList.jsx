@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Plus, Send, Check, X, Loader2 } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Plus, Send, Check, X, Loader2, UserPlus } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
 import { loadSocial, socialCache, shareList, unshareList, leaveList, getSharedList, listOps } from "@/lib/social";
 import { isPantry } from "@/lib/pantry";
@@ -45,7 +46,7 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
     <div className="fixed inset-0 z-[70] bg-black/30 flex items-end md:items-center justify-center" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full md:max-w-md bg-background rounded-t-3xl md:rounded-3xl max-h-[88dvh] overflow-y-auto overscroll-contain px-5 pt-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-[20px] text-foreground truncate">Share “{note.title || "this list"}”</h2>
+          <h2 className="font-heading text-[20px] text-foreground truncate">Share “{(note.title || "this list").trim()}”</h2>
           <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary"><X className="w-4 h-4" /></button>
         </div>
 
@@ -63,9 +64,17 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
 
         <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-1">{members.length ? "Add Guía friends" : "With Guía friends"}</p>
         {!s && !err && <p className="text-[13px] text-muted-foreground py-2 inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />Loading friends…</p>}
-        {s && friends.length === 0 && (
-          <p className="text-[13px] text-muted-foreground py-2">{(s.friends || []).length ? "It's shared with all your friends." : "Add friends in Settings → Friends to share lists with them."}</p>
-        )}
+        {s && friends.length === 0 && ((s.friends || []).length ? (
+          <p className="text-[13px] text-muted-foreground py-2">It's shared with all your Guía friends.</p>
+        ) : (
+          <div className="bg-card border border-border rounded-2xl p-3.5 mt-1">
+            <p className="text-[13.5px] text-foreground">You don't have Guía friends yet.</p>
+            <p className="text-[12.5px] text-muted-foreground mt-0.5">Find someone by name and send a request. Once they accept, you can share this list with them.</p>
+            <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#A7773F] text-[#F7F3EC] text-[13px]">
+              <UserPlus className="w-4 h-4" /> Find friends
+            </Link>
+          </div>
+        ))}
         {friends.map((f) => {
           const on = picked.includes(f.id);
           return (
@@ -75,7 +84,7 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
             </button>
           );
         })}
-        <p className="text-[12px] text-muted-foreground mt-2">They can check items off and add to the list. Only you can delete it.</p>
+        {(friends.length > 0 || members.length > 0) && <p className="text-[12px] text-muted-foreground mt-2">They can check items off and add to the list. Only you can delete it.</p>}
         {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
         {picked.length > 0 && (
           <button onClick={share} disabled={busy} className="w-full mt-4 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
@@ -83,7 +92,7 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
           </button>
         )}
         <button onClick={() => { onClose(); onSendText?.(); }} className="w-full mt-2 border border-border py-2.5 rounded-full text-[13.5px] text-foreground inline-flex items-center justify-center gap-2">
-          <Send className="w-4 h-4" /> Send as text instead
+          <Send className="w-4 h-4" /> {friends.length || members.length ? "Send as text instead" : "Send as a text message"}
         </button>
       </div>
     </div>
