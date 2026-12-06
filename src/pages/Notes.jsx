@@ -36,7 +36,7 @@ import NotesLanding from "@/components/notes/NotesLanding";
 import LinkPlaceImport from "@/components/notes/LinkPlaceImport";
 import CollectionSheet from "@/components/notes/CollectionSheet";
 import NewCollectionSheet from "@/components/notes/NewCollectionSheet";
-import { accentHex } from "@/components/notes/collectionAccents";
+import { collectionColor } from "@/components/notes/CollectionCard";
 
 const PLACE_TYPES = ["Restaurant", "Café", "Bar", "Shop", "Beauty", "Hotel", "Attraction", "Park", "Other"];
 
@@ -759,9 +759,9 @@ export default function Notes() {
             <>
               <span
                 className="w-5 h-5 rounded-[6px] flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: `${accentHex(noteFolder.accent_color)}1F` }}
+                style={{ backgroundColor: `${collectionColor(noteFolder)}1F` }}
               >
-                <FolderIcon className="w-3 h-3" style={{ color: accentHex(noteFolder.accent_color) }} strokeWidth={1.8} />
+                <FolderIcon className="w-3 h-3" style={{ color: collectionColor(noteFolder) }} strokeWidth={1.8} />
               </span>
               <span className="font-body text-[13px] text-muted-foreground truncate flex-1 min-w-0">{noteFolder.name}</span>
             </>
@@ -890,9 +890,9 @@ export default function Notes() {
           </button>
           <span
             className="w-6 h-6 rounded-[7px] flex items-center justify-center flex-shrink-0"
-            style={{ backgroundColor: `${accentHex(openCollection.accent_color)}1F` }}
+            style={{ backgroundColor: `${collectionColor(openCollection)}1F` }}
           >
-            <FolderIcon className="w-3.5 h-3.5" style={{ color: accentHex(openCollection.accent_color) }} strokeWidth={1.8} />
+            <FolderIcon className="w-3.5 h-3.5" style={{ color: collectionColor(openCollection) }} strokeWidth={1.8} />
           </span>
           <h1 className="font-heading text-[17px] text-foreground flex-1 min-w-0 truncate">{openCollection.name}</h1>
           <button onClick={() => setLongPressFolder(openCollection)} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors flex-shrink-0" title="Edit collection">

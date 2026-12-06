@@ -1,10 +1,10 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
-import { Search, SlidersHorizontal, FileText, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X } from "lucide-react";
+import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
-import CollectionCard from "./CollectionCard";
-import { accentHex, COLLECTION_ACCENTS } from "./collectionAccents";
+import CollectionCard, { collectionColor } from "./CollectionCard";
+import { COLLECTION_ACCENTS } from "./collectionAccents";
 
 const noteDateLabel = (d) => {
   const date = new Date(d);
@@ -26,6 +26,20 @@ function ExampleTag() {
 function ExampleCard({ children, tour }) {
   return <div data-tour={tour} className="relative bg-card/80 border border-dashed border-[#CDBFA8] rounded-2xl p-3.5 opacity-80">{children}<ExampleTag /></div>;
 }
+
+// Press and hold opens the menu; a normal tap opens the note.
+function useHold(onHold) {
+  const t = useRef(null);
+  const held = useRef(false);
+  return (item) => ({
+    onTouchStart: () => { held.current = false; t.current = setTimeout(() => { held.current = true; if (navigator.vibrate) navigator.vibrate(10); onHold(item); }, 450); },
+    onTouchEnd: () => clearTimeout(t.current),
+    onTouchMove: () => clearTimeout(t.current),
+    onContextMenu: (e) => { e.preventDefault(); onHold(item); },
+    wasHeld: () => { const h = held.current; held.current = false; return h; },
+  });
+}
+const HINT_KEY = "guia-notes-hold-hint";
 
 // Universal Google Maps search link — opens whatever maps app is installed,
 // or falls back to the browser. Same approach used for itinerary addresses.
@@ -67,7 +81,12 @@ export default function NotesLanding({
 
   const countFor = (folderId) => plainNotes.filter((n) => n.folder_id === folderId).length;
   const folderName = (id) => folders.find((f) => f.id === id)?.name;
-  const folderColor = (id) => { const f = folders.find((x) => x.id === id); return f ? accentHex(f.accent_color) : "#A7773F"; };
+  const folderColor = (id) => { const f = folders.find((x) => x.id === id); return f ? collectionColor(f) : "#A7773F"; };
+  const chipText = (c) => (c === "#7D8A53" ? "#566033" : c === "#A77C81" ? "#8F5F65" : c);
+  // The press-and-hold tip shows until it's been used once.
+  const [showHint, setShowHint] = useState(() => { try { return !localStorage.getItem(HINT_KEY); } catch { return false; } });
+  const openMenu = (n) => { if (showHint) { setShowHint(false); try { localStorage.setItem(HINT_KEY, "1"); } catch { /* optional */ } } onNoteMenu(n); };
+  const hold = useHold(openMenu);
   // Checklists have no color setting yet, so each gets a steady brand color from its id.
   const LIST_COLORS = Object.values(COLLECTION_ACCENTS);
   const listColor = (id = "") => LIST_COLORS[[...String(id)].reduce((t, ch) => t + ch.charCodeAt(0), 0) % LIST_COLORS.length];
@@ -87,29 +106,40 @@ export default function NotesLanding({
   const [showAllRecent, setShowAllRecent] = useState(false);
   const recent = showAllRecent || searching ? recentAll : recentAll.slice(0, 3);
 
-  const renderNoteRow = (n, i) => {
+  const preview = (n) => stripHtml(n.content).replace(/\s+/g, " ").trim();
+  const Chip = ({ n }) => {
     const fname = n.folder_id ? folderName(n.folder_id) : null;
-    const preview = stripHtml(n.content).replace(/\s+/g, " ").trim();
+    if (!fname) return null;
+    const c = folderColor(n.folder_id);
+    return <span className="inline-block max-w-full text-[10.5px] font-medium px-2 py-0.5 rounded-full truncate" style={{ background: `${c}1F`, color: chipText(c) }}>{fname}</span>;
+  };
+  const renderNoteRow = (n, i) => {
+    const h = hold(n);
+    const text = preview(n);
     return (
-      <div key={n.id} className={`flex items-start transition-colors ${i !== 0 ? "border-t border-border/40" : ""}`}>
-        <button onClick={() => onOpenNote(n)} className="flex-1 min-w-0 py-3 pl-4 pr-2 flex items-start gap-3 text-left hover:bg-secondary/50 transition-colors">
-          <span className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: `${n.folder_id ? folderColor(n.folder_id) : "#A7773F"}1F` }}>
-            <FileText className="w-[17px] h-[17px]" style={{ color: n.folder_id ? folderColor(n.folder_id) : "#A7773F" }} strokeWidth={1.5} />
-          </span>
-          <div className="flex-1 min-w-0">
-            <p className="font-heading text-[16px] text-foreground truncate leading-snug">{n.title || "Untitled"}</p>
-            {preview && <p className="font-body text-[12.5px] text-muted-foreground mt-0.5 line-clamp-1 leading-snug">{preview}</p>}
-            <div className="flex items-center gap-1.5 mt-1.5 min-w-0">
-              {n.pinned && <Pin className="w-3 h-3 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />}
-              <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{noteDateLabel(n.updated_date)}</span>
-              {fname && <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full truncate" style={{ background: `${folderColor(n.folder_id)}1F`, color: folderColor(n.folder_id) === "#7D8A53" ? "#566033" : folderColor(n.folder_id) === "#A77C81" ? "#8F5F65" : folderColor(n.folder_id) }}>{fname}</span>}
-            </div>
-          </div>
-        </button>
-        <button onClick={() => onNoteMenu(n)} aria-label="Note options" className="w-8 h-8 mt-2 mr-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
-          <MoreHorizontal className="w-4 h-4" />
-        </button>
-      </div>
+      <button key={n.id} type="button" onClick={() => { if (!h.wasHeld()) onOpenNote(n); }}
+        onTouchStart={h.onTouchStart} onTouchEnd={h.onTouchEnd} onTouchMove={h.onTouchMove} onContextMenu={h.onContextMenu}
+        className={`w-full text-left px-4 py-3 hover:bg-secondary/50 transition-colors select-none [-webkit-touch-callout:none] ${i !== 0 ? "border-t border-border/40" : ""}`}>
+        <span className="flex items-baseline gap-2 min-w-0">
+          <span className="flex-1 min-w-0 font-heading text-[16px] text-foreground truncate leading-snug">{n.title || "Untitled"}</span>
+          <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{noteDateLabel(n.updated_date)}</span>
+        </span>
+        {text && <span className="block font-body text-[12.5px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">{text}</span>}
+        {n.folder_id && folderName(n.folder_id) && <span className="block mt-1.5"><Chip n={n} /></span>}
+      </button>
+    );
+  };
+  const renderPinCard = (n) => {
+    const h = hold(n);
+    const text = preview(n);
+    return (
+      <button key={n.id} type="button" onClick={() => { if (!h.wasHeld()) onOpenNote(n); }}
+        onTouchStart={h.onTouchStart} onTouchEnd={h.onTouchEnd} onTouchMove={h.onTouchMove} onContextMenu={h.onContextMenu}
+        className="text-left bg-card border border-border/60 rounded-2xl p-3 flex flex-col min-w-0 hover:border-[#A7773F]/50 transition-colors select-none [-webkit-touch-callout:none]">
+        <span className="font-heading text-[15px] text-foreground truncate leading-snug">{n.title || "Untitled"}</span>
+        <span className="font-body text-[12px] text-muted-foreground mt-1 line-clamp-2 leading-snug min-h-[2lh]">{text || noteDateLabel(n.updated_date)}</span>
+        <span className="mt-2 min-w-0"><Chip n={n} /></span>
+      </button>
     );
   };
 
@@ -166,16 +196,17 @@ export default function NotesLanding({
     return Object.keys(n).sort((a, b) => (a === "Other") - (b === "Other") || n[b] - n[a] || a.localeCompare(b)).map((t) => ({ t, n: n[t] }));
   }, [savedPlaces]);
 
-  const subtitle = { notes: "Capture, plan and keep what matters.", checklists: "Track what needs doing.", places: "Somewhere you want to check out." }[view];
+  const viewCount = view === "notes" ? plainNotes.length : view === "checklists" ? checklistNotes.length : savedPlaces.length;
+  const countWord = { notes: ["note", "notes"], checklists: ["checklist", "checklists"], places: ["place", "places"] }[view];
   const addLabel = { notes: "Note", checklists: "Checklist", places: "Place" }[view];
   const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : onAddPlace());
 
   return (
     <div className="px-6 md:px-10 lg:px-14 pb-8 max-w-[1200px] 2xl:max-w-[1400px] mx-auto w-full space-y-3" style={{ paddingTop: "1rem" }}>
       {/* Header */}
-      <header className="pb-1">
-        <h1 className="font-heading text-[30px] leading-tight font-bold text-foreground">Notes</h1>
-        <p className="font-heading italic text-[15px] text-muted-foreground mt-0.5">{subtitle}</p>
+      <header className="flex items-baseline justify-between">
+        <h1 className="font-heading text-[26px] leading-tight font-bold text-foreground">Notes</h1>
+        {!loading && <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span>}
       </header>
 
       {/* Three-way toggle */}
@@ -220,9 +251,10 @@ export default function NotesLanding({
         <button
           data-tour="notes-new"
           onClick={onAdd}
-          className="h-10 px-1.5 font-body text-[13px] font-medium text-[#A7773F] flex-shrink-0 whitespace-nowrap hover:opacity-80 transition-opacity"
+          aria-label={`New ${addLabel.toLowerCase()}`}
+          className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
         >
-          + New {addLabel.toLowerCase()}
+          <Plus className="w-4 h-4" strokeWidth={2} /> New
         </button>
       </div>
 
@@ -232,19 +264,18 @@ export default function NotesLanding({
           <section className="space-y-2.5 pt-1">
             <div className="flex items-end justify-between">
               <h2 className="font-heading text-[20px] text-foreground leading-tight">Collections</h2>
-              {visibleFolders.length > 0 && <span className="font-body text-[11px] text-muted-foreground">Press and hold to edit</span>}
             </div>
             {loading ? (
               <div className="flex gap-2 overflow-hidden">
-                {[0, 1, 2].map((i) => <div key={i} className="h-[52px] w-[150px] flex-shrink-0 rounded-2xl bg-card border border-border/50 animate-pulse" />)}
+                {[0, 1, 2].map((i) => <div key={i} className="h-[94px] w-[132px] flex-shrink-0 rounded-2xl bg-card border border-border/50 animate-pulse" />)}
               </div>
             ) : (
               <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-6 px-6 md:mx-0 md:px-0 md:flex-wrap pb-0.5">
                 {visibleFolders.map((f) => (
                   <CollectionCard key={f.id} folder={f} count={countFor(f.id)} onOpen={onOpenCollection} onLongPress={onLongPressCollection} compact />
                 ))}
-                <button onClick={onNewCollection} className="flex-shrink-0 h-[52px] px-4 rounded-2xl border border-dashed border-border bg-card/40 font-body text-[13px] text-muted-foreground hover:bg-card transition-colors">
-                  + New
+                <button onClick={onNewCollection} className="flex-shrink-0 w-[132px] min-h-[94px] rounded-2xl border border-dashed border-[#CDBFA8] bg-card/40 font-body text-[12.5px] text-[#A7773F] hover:bg-card transition-colors flex flex-col items-center justify-center gap-1">
+                  <Plus className="w-4 h-4" /> New collection
                 </button>
               </div>
             )}
@@ -252,8 +283,8 @@ export default function NotesLanding({
 
           {pinned.length > 0 && (
             <section className="space-y-2.5 pt-2">
-              <h2 className="font-heading text-[20px] text-foreground leading-tight">Pinned</h2>
-              <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">{pinned.map(renderNoteRow)}</div>
+              <h2 className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground px-1 inline-flex items-center gap-1"><Pin className="w-3 h-3" strokeWidth={2} /> Pinned</h2>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">{pinned.map(renderPinCard)}</div>
             </section>
           )}
 
@@ -289,6 +320,9 @@ export default function NotesLanding({
               </div>
             )}
           </section>
+          {showHint && !loading && plainNotes.length > 0 && (
+            <p className="text-center font-body text-[11.5px] text-muted-foreground pt-1">Press and hold a note or collection to pin, move or edit it</p>
+          )}
         </>
       )}
 
