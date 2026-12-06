@@ -1,13 +1,17 @@
-import { iso, clock, occurrences } from "@/lib/events";
+import { iso, clock, occurrences, turning, possessive } from "@/lib/events";
 
-export const KIND_COLOR = { event: "#A7773F", task: "#C9BBA8", step: "#C9BBA8", bill: "#A77C81", plan: "#7D8A53", trip: "#6F7D8C" };
+export const KIND_COLOR = { birthday: "#A77C81", event: "#A7773F", task: "#C9BBA8", step: "#C9BBA8", bill: "#A77C81", plan: "#7D8A53", trip: "#6F7D8C" };
 
 // Everything dated in a run of days: events (with repeats), tasks, goal steps,
 // bills, trips and plans with friends. Sorted by date and time.
 export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], trips = [], plans = [], meId }, days) {
   const from = iso(days[0]), to = iso(days[days.length - 1]);
   const out = [];
-  for (const e of events) for (const d of occurrences(e, from, to)) out.push({ key: `ev-${e.id}-${d}`, kind: "event", date: d, time: e.time, end_time: e.end_time, title: e.title, sub: [e.time ? clock(e.time) : "All day", e.place_name || e.location, e.visibility === "private" ? "just you" : e.visibility === "busy" ? "family sees Busy" : ""].filter(Boolean).join(" · "), ev: e });
+  for (const e of events) if (e.kind === "birthday") for (const d of occurrences(e, from, to)) {
+    const age = turning(e, d);
+    out.push({ key: `bd-${e.id}-${d}`, kind: "birthday", date: d, title: `${possessive(e.title)} birthday`, name: e.title, sub: age && age > 0 ? `Turns ${age}` : "Birthday", ev: e });
+  }
+  for (const e of events) if (e.kind !== "birthday") for (const d of occurrences(e, from, to)) out.push({ key: `ev-${e.id}-${d}`, kind: "event", date: d, time: e.time, end_time: e.end_time, title: e.title, sub: [e.time ? clock(e.time) : "All day", e.place_name || e.location, e.visibility === "private" ? "just you" : e.visibility === "busy" ? "family sees Busy" : ""].filter(Boolean).join(" · "), ev: e });
   for (const t of tasks) if (!t.completed && t.due_date) { const d = String(t.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `t-${t.id}`, kind: "task", date: d, title: t.title, sub: "Task", to: `/goals?task=${t.id}` }); }
   for (const g of goals) (g.sub_tasks || []).forEach((st, i) => { if (!st.completed && st.due_date) { const d = String(st.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `s-${g.id}-${i}`, kind: "step", date: d, title: st.text, sub: g.title, to: `/goals?goal=${g.id}` }); } });
   for (const b of fin) if (b.type === "bill" && !b.paid && b.due_date) { const d = String(b.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `b-${b.id}`, kind: "bill", date: d, title: b.name, sub: Number(b.amount) ? `Bill · $${Number(b.amount).toLocaleString()}` : "Bill", to: "/finance" }); }

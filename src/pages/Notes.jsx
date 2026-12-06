@@ -90,6 +90,7 @@ export default function Notes() {
   const [sharedIn, setSharedIn] = useState([]); // lists friends shared with me
   const [sharedOpen, setSharedOpen] = useState(null);
   const pendingOpen = useRef(null);
+  const giftHandled = useRef(false);
   const [starterOpen, setStarterOpen] = useState(false);
   const [restockPick, setRestockPick] = useState(null); // null = the suggested ones
   const [aisleTick, setAisleTick] = useState(0); // re-render after the By aisle switch
@@ -119,6 +120,16 @@ export default function Notes() {
     healed.forEach((x, i) => { if (x !== n[i]) ent.Note.update(x.id, { note_type: "list", list_items: x.list_items, title: x.title }).catch(() => {}); });
     setNotes(healed);
     setFolders(f);
+    // ?gift=<name> from a birthday: open (or start) a gift ideas list for them.
+    const giftFor = new URLSearchParams(window.location.search).get("gift");
+    if (giftFor && !giftHandled.current) {
+      giftHandled.current = true;
+      const title = `Gift ideas for ${giftFor}`;
+      const found = healed.find((x) => String(x.title || "").toLowerCase() === title.toLowerCase());
+      if (found) setSelected(found);
+      else ent.Note.create({ title, note_type: "list", list_items: [], content: "" }).then((rec) => { if (rec) { setNotes((prev) => [rec, ...prev]); setSelected(rec); } }).catch(() => {});
+      window.history.replaceState(null, "", "/notes");
+    }
     // One-time: places saved before the Beauty category existed.
     const fixed = p.map((x) => (!localStorage.getItem("guia-beauty-fix-v1") && (!x.type || x.type === "Other") && BEAUTY_WORDS.test(`${x.name} ${x.notes || ""}`)) ? { ...x, type: "Beauty" } : x);
     fixed.forEach((x, i) => { if (x !== p[i]) { const { id, created_date, updated_date, created_by, created_by_id, ...rest } = x; void created_date; void updated_date; void created_by; void created_by_id; ent.SavedPlace.update(id, rest).catch(() => {}); } });

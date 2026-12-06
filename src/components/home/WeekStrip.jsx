@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import { iso, addDays, weekStart, weekDays, clock } from "@/lib/events";
+import { iso, addDays, weekStart, weekDays, clock, occurrences, possessive } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 
 // Home: this week at a glance, and what's next. Tap a day to open the calendar there.
@@ -20,8 +20,25 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
   const nextLater = !nextToday && items.find((x) => x.date === tomorrowIso);
   const next = nextToday || nextLater;
 
+  // Birthdays: today, or coming up within a week (when asked to be reminded early).
+  const bdays = (events || []).filter((e) => e.kind === "birthday").map((e) => {
+    const d = occurrences(e, todayIso, iso(addDays(now, 7)))[0];
+    return d ? { e, d, n: Math.round((new Date(`${d}T12:00:00`) - new Date(`${todayIso}T12:00:00`)) / 864e5) } : null;
+  }).filter(Boolean).filter((b) => b.n === 0 || (b.n === 7 || b.n <= 3) && b.e.remind !== "day").sort((a, b) => a.n - b.n);
+  const bday = bdays[0];
+  const firstName = (n) => String(n || "").split(" ")[0];
+
   return (
     <section className="bg-card border border-border/60 rounded-2xl px-2.5 pt-2.5 pb-2" aria-label="This week">
+      {bday && (
+        <button type="button" onClick={() => navigate(`/calendar?date=${bday.d}`)} className="w-full flex items-center gap-2 bg-[#F1E4E5] text-[#7E5358] rounded-full px-3 py-1.5 mb-2 text-left text-[12.5px]">
+          <span aria-hidden="true">{bday.n === 0 ? "🎉" : "🎂"}</span>
+          <span className="flex-1 min-w-0 truncate">
+            {bday.n === 0 ? <>It's <b className="font-medium">{possessive(bday.e.title)}</b> birthday today</> : <><b className="font-medium">{possessive(firstName(bday.e.title))}</b> birthday is {bday.n === 1 ? "tomorrow" : new Date(`${bday.d}T12:00:00`).toLocaleDateString("en-US", { weekday: "long" })}{bday.n === 7 ? " next week" : ""}</>}
+          </span>
+          <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
+        </button>
+      )}
       <div className="grid grid-cols-7 gap-1">
         {days.map((d) => {
           const ds = iso(d);

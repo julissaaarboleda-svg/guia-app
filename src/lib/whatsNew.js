@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-06.3",
+    date: "Dec 6",
+    items: [
+      { icon: "calendar", title: "Birthdays", body: "Add birthdays in Calendar (tap Add event → Birthday), or import them. Guía reminds you, shows how old they're turning, and gives you a quick way to text them.", link: { label: "Open Calendar", to: "/calendar" } },
+    ],
+  },
+  {
     id: "2026-12-06.2",
     date: "Dec 6",
     items: [

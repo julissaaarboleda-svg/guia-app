@@ -296,7 +296,7 @@ exports.handler = async (event, context) => {
         for (const e of recs) {
           if (!e || !e.date || e.visibility === "private") continue;
           const who = (Array.isArray(e.who) && e.who.length ? e.who : [p.id]).filter((id) => f.members.some((m) => m.id === id));
-          const base = { id: e.id, owner: p.id, date: e.date, time: e.time || "", end_time: e.end_time || "", repeat: e.repeat || "none", every: e.every || 1, until: e.until || "", skip: e.skip || [], who: who.length ? who : [p.id] };
+          const base = { id: e.id, owner: p.id, date: e.date, time: e.time || "", end_time: e.end_time || "", repeat: e.repeat || "none", every: e.every || 1, until: e.until || "", skip: e.skip || [], who: who.length ? who : [p.id], ...(e.kind === "birthday" ? { kind: "birthday", born_year: e.born_year || null } : {}) };
           events.push(e.visibility === "busy" ? { ...base, title: "Busy", busy: true } : { ...base, title: e.title || "Event", location: e.location || "", place_name: e.place_name || "", busy: false });
         }
       }

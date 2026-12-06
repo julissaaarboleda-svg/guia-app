@@ -32,6 +32,28 @@ export default async () => {
     await store.setJSON(b.key, { ...plan, reminded: tomorrow });
   }
   console.log(`plan reminders for ${tomorrow}: ${sent} sent`);
+
+  // Birthdays in people's calendars: the day of, and a week before.
+  const today = chicagoDay(0), weekOut = chicagoDay(7);
+  const data = getStore("guia-data");
+  const { blobs: all } = await data.list({ prefix: "" });
+  let bsent = 0;
+  for (const b of all.filter((x) => x.key.includes("/CalEvent/"))) {
+    const e = await data.get(b.key, { type: "json" });
+    if (!e || e.kind !== "birthday" || !e.date) continue;
+    const md = String(e.date).slice(5);
+    const uid = b.key.split("/")[0];
+    const remind = e.remind || "week";
+    const name = String(e.title || "Someone");
+    const pos = /s$/i.test(name) ? `${name}’` : `${name}’s`;
+    if (md === today.slice(5) && remind !== "week") {
+      const age = e.born_year ? Number(today.slice(0, 4)) - Number(e.born_year) : 0;
+      bsent += await push.sendPush(store, uid, "reminders", { title: `🎉 ${pos} birthday`, body: age > 0 ? `${name.split(" ")[0]} turns ${age} today.` : "Send them some love today.", url: `/calendar?date=${today}`, tag: `bday-${e.id}-${today}` });
+    } else if (md === weekOut.slice(5) && remind !== "day") {
+      bsent += await push.sendPush(store, uid, "reminders", { title: "🎂 Birthday next week", body: `${pos} birthday is a week from today.`, url: `/calendar?date=${weekOut}`, tag: `bday-${e.id}-${weekOut}` });
+    }
+  }
+  console.log(`birthday reminders: ${bsent} sent`);
 };
 
 export const config = { schedule: "0 14 * * *" };

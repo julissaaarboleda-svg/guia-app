@@ -7,7 +7,7 @@ import { imagePayload } from "@/components/notes/LinkPlaceImport";
 import Avatar from "@/components/social/Avatar";
 import PlaceFields from "@/components/calendar/PlaceFields";
 import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek } from "@/lib/social";
-import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes } from "@/lib/events";
+import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes, turning, possessive, birthdayName, looksLikeBirthday } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 
 const visOptions = (groupLabel) => [["family", groupLabel || "My groups"], ["busy", "They see “Busy”"], ["private", "Just me"]];
@@ -75,11 +75,19 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
-  const clashes = conflictsFor(f, groupItems, names, initial?.id);
+  const isBday = f.kind === "birthday";
+  const clashes = isBday ? [] : conflictsFor(f, groupItems, names, initial?.id);
   const save = async () => {
     if (!f.title.trim() || !f.date) return;
     setBusy(true); setErr("");
-    const rec = { title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [] };
+    if (isBday) {
+      const by = Number(f.born_year);
+      const rec = { kind: "birthday", title: birthdayName(f.title.trim()), date: f.date, time: "", end_time: "", repeat: "yearly", every: 1, born_year: by > 1900 && by <= new Date().getFullYear() ? by : null, remind: f.remind || "week", visibility: f.visibility, who: f.who || [], location: "", place_name: "" };
+      try { if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec); onSaved(); }
+      catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
+      return;
+    }
+    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [] };
     try {
       if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec);
       onSaved();
@@ -95,9 +103,30 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       footer={(
         <div className="flex gap-2">
           {editing && <button onClick={remove} disabled={busy} aria-label="Delete event" className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground"><Trash2 className="w-4 h-4" /></button>}
-          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : clashes.length ? "Save anyway" : "Save event"}</button>
+          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : clashes.length ? "Save anyway" : "Save event"}</button>
         </div>
       )}>
+      <div className="flex bg-secondary rounded-full p-0.5 mb-3">
+        {[["", "Event"], ["birthday", "🎂 Birthday"]].map(([k, l]) => (
+          <button key={l} type="button" onClick={() => setF((x) => ({ ...x, kind: k, ...(k === "birthday" ? { title: birthdayName(x.title), remind: x.remind || "week" } : {}) }))}
+            className={`flex-1 py-1.5 rounded-full text-[13px] ${(f.kind || "") === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{l}</button>
+        ))}
+      </div>
+      {isBday ? (
+        <>
+          <input value={f.title} onChange={set("title")} placeholder="Whose birthday? Their name" className={field} autoFocus={!editing} />
+          <div className="grid grid-cols-2 gap-2 mt-2">
+            <input type="date" value={f.date} onChange={set("date")} className={field} aria-label="Birthday" />
+            <input value={f.born_year || ""} onChange={(e) => setF((x) => ({ ...x, born_year: e.target.value.replace(/\D/g, "").slice(0, 4) }))} inputMode="numeric" placeholder="Year born (optional)" className={field} aria-label="Year born" />
+          </div>
+          <p className="text-[11.5px] text-muted-foreground mt-1.5">Add the year to see how old they're turning.</p>
+          <Label>Remind me</Label>
+          <Chips options={[["day", "Day of"], ["week", "1 week before"], ["both", "Both"]]} value={f.remind || "week"} onChange={(v) => setF((x) => ({ ...x, remind: v }))} />
+          <Label>Who can see it</Label>
+          <Chips options={visOptions(groupLabel).filter(([v]) => v !== "busy")} value={f.visibility === "busy" ? "family" : f.visibility} onChange={(v) => setF((x) => ({ ...x, visibility: v }))} />
+          {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
+        </>
+      ) : (<>
       <input value={f.title} onChange={set("title")} placeholder="What's happening?" className={field} autoFocus={!editing} />
       <div className="grid grid-cols-2 gap-2 mt-2">
         <input type="date" value={f.date} onChange={set("date")} className={field} aria-label="Date" />
@@ -122,6 +151,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       <Chips options={visOptions(groupLabel)} value={f.visibility} onChange={(v) => setF((x) => ({ ...x, visibility: v }))} />
       {f.visibility === "family" && !groupLabel && <p className="text-[11.5px] text-muted-foreground mt-1.5">Everyone in your groups sees it.</p>}
       {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
+      </>)}
     </Sheet>
   );
 }
@@ -175,7 +205,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
     const pick = found.filter((_, i) => !off.has(i));
     setBusy(true);
     try {
-      for (const e of pick) await ent.CalEvent.create({ title: e.title, date: e.date, time: e.time || "", end_time: e.end_time || "", location: e.location || "", repeat: e.repeat || "none", every: e.every || 1, until: e.until || "", skip: e.skip || [], who: [], visibility: vis, imported: true });
+      for (const e of pick) await ent.CalEvent.create({ ...(e.kind === "birthday" ? { kind: "birthday", born_year: e.born_year || null, remind: "week" } : {}), title: e.title, date: e.date, time: e.time || "", end_time: e.end_time || "", location: e.location || "", repeat: e.repeat || "none", every: e.every || 1, until: e.until || "", skip: e.skip || [], who: [], visibility: vis, imported: true });
       onDone(pick.length);
     } catch { setErr("Some events couldn't be added. Try again."); setBusy(false); }
   };
@@ -194,7 +224,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
                 <button type="button" onClick={() => setOff((s) => { const x = new Set(s); if (x.has(i)) x.delete(i); else x.add(i); return x; })} className="w-full flex items-center gap-3 py-2 border-t border-border/60 text-left">
                   <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                   <span className="flex-1 min-w-0">
-                    <span className={`block text-[13.5px] truncate ${on ? "text-foreground" : "text-muted-foreground"}`}>{e.title}</span>
+                    <span className={`block text-[13.5px] truncate ${on ? "text-foreground" : "text-muted-foreground"}`}>{e.kind === "birthday" ? `🎂 ${possessive(e.title)} birthday` : e.title}</span>
                     <span className="block text-[11.5px] text-muted-foreground">{fromIso(e.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}{e.time ? ` · ${clock(e.time)}` : ""}{e.repeat && e.repeat !== "none" ? ` · repeats ${e.every > 1 ? `every ${e.every} ${({ daily: "days", weekly: "weeks", monthly: "months", yearly: "years" })[e.repeat]}` : e.repeat}` : ""}</span>
                   </span>
                 </button>
@@ -333,6 +363,7 @@ export default function CalendarPage() {
   const [weeks, setWeeks] = useState({}); // group id -> { family, events } | { error }
   const [sheet, setSheet] = useState(null);
   const [s, setS] = useState(socialCache());
+  const [contacts, setContacts] = useState([]);
   const wantGroup = useRef(!!(params.get("family") || params.get("group")));
 
   const load = async () => {
@@ -340,8 +371,21 @@ export default function CalendarPage() {
       ent.CalEvent.list("date").catch(() => []), ent.Task.list("-due_date", 200).catch(() => []), ent.Goal.list().catch(() => []),
       ent.FinanceItem.list().catch(() => []), ent.Trip.list("-start_date").catch(() => []),
     ]);
+    // One time: birthdays imported before Guía knew about them.
+    if (!localStorage.getItem("guia-bday-fix-v1")) {
+      for (const e of events) {
+        if (e.kind || e.time) continue;
+        if (looksLikeBirthday(e.title) || (e.imported && e.repeat === "yearly")) {
+          const patch = { kind: "birthday", title: birthdayName(e.title), repeat: "yearly", every: 1, remind: "week" };
+          Object.assign(e, patch);
+          ent.CalEvent.update(e.id, patch).catch(() => {});
+        }
+      }
+      try { localStorage.setItem("guia-bday-fix-v1", "1"); } catch { /* ignore */ }
+    }
     setData({ events, tasks, goals, fin, trips });
     setLoading(false);
+    ent.BusinessContact.list().then((c) => setContacts(c || [])).catch(() => {});
   };
   const loadGroups = async () => {
     try {
@@ -401,6 +445,7 @@ export default function CalendarPage() {
     const out = [];
     for (const e of week.events) for (const d of occurrences(e, from, to)) {
       const who = e.who.map((id) => people.find((p) => p.id === id)).filter(Boolean);
+      if (e.kind === "birthday" && !e.busy) { const age = turning(e, d); out.push({ key: `g-${e.owner}-${e.id}-${d}`, kind: "birthday", date: d, title: `${possessive(e.title)} birthday`, name: e.title, sub: age && age > 0 ? `Turns ${age}` : "Birthday", ev: e.owner === meId ? data.events.find((x) => x.id === e.id) : null }); continue; }
       out.push({ key: `g-${e.owner}-${e.id}-${d}`, kind: "family", date: d, time: e.time, end_time: e.end_time, title: e.title, busy: e.busy, person: who[0]?.id || e.owner, color: who[0]?.color || "#C9BBA8",
         sub: [e.time ? `${clock(e.time)}${e.end_time ? `–${clock(e.end_time)}` : ""}` : "All day", who.map((p) => (p.isMe ? "You" : p.first)).join(", "), e.place_name || e.location].filter(Boolean).join(" · "),
         ev: e.owner === meId ? data.events.find((x) => x.id === e.id) : null });
@@ -427,7 +472,31 @@ export default function CalendarPage() {
   const tap = (it) => { if (it.ev) setSheet({ kind: "event", initial: it.ev }); else if (it.to) navigate(it.to); };
   const refresh = () => { load(); setTimeout(loadGroups, 400); };
 
-  const itemRow = (it) => (
+  const smsTo = (name) => {
+    const first = String(name || "").split(" ")[0].toLowerCase();
+    const c = contacts.find((x) => String(x.name || "").toLowerCase() === String(name || "").toLowerCase()) || contacts.find((x) => String(x.name || "").split(" ")[0].toLowerCase() === first);
+    const tel = (c?.phone || "").replace(/[^\d+]/g, "");
+    return `sms:${tel}${/iPhone|iPad|Mac/.test(navigator.userAgent) ? "&" : "?"}body=${encodeURIComponent(`Happy birthday, ${String(name).split(" ")[0]}! 🎉`)}`;
+  };
+  const bdayCard = (it) => (
+    <li key={it.key} className="mt-2">
+      <div className="relative overflow-hidden rounded-2xl bg-[#F1E4E5] p-3.5">
+        <span className="absolute right-3 top-2 text-[10px] tracking-[3px] text-[#A77C81]/70" aria-hidden="true">✦ · ✧ · ✦</span>
+        <button type="button" onClick={() => tap(it)} className="flex items-center gap-3 text-left w-full">
+          <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-[20px] flex-shrink-0" aria-hidden="true">🎂</span>
+          <span className="min-w-0">
+            <span className="block font-heading text-[17px] text-foreground truncate">{it.title}</span>
+            <span className="block text-[12px] text-[#7E5358]">{it.sub} · every {fromIso(it.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+          </span>
+        </button>
+        <div className="flex gap-2 mt-3">
+          <a href={smsTo(it.name)} className="flex-1 text-center bg-[#A77C81] text-white rounded-full py-2 text-[12.5px]">Text happy birthday</a>
+          <button type="button" onClick={() => navigate(`/notes?gift=${encodeURIComponent(it.name)}`)} className="bg-white text-[#7E5358] rounded-full px-3.5 py-2 text-[12.5px]">Gift ideas</button>
+        </div>
+      </div>
+    </li>
+  );
+  const itemRow = (it) => it.kind === "birthday" ? bdayCard(it) : (
     <li key={it.key}>
       <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to} className="w-full flex items-stretch gap-3 py-2.5 border-t border-border/60 text-left">
         <span className="w-[3px] rounded-full flex-shrink-0" style={{ background: colorOf(it) }} />
@@ -496,7 +565,9 @@ export default function CalendarPage() {
               return (
                 <button key={ds} onClick={() => setDay(d)} className={`rounded-xl h-11 flex flex-col items-center pt-1 ${sel ? "bg-[#2E2A27] text-[#F7F3EC]" : ds === todayIso ? "bg-[#F3E7D8] text-foreground" : other ? "text-muted-foreground/40" : "text-foreground"}`}>
                   <span className="text-[13.5px]">{d.getDate()}</span>
-                  <span className="flex gap-0.5 h-1.5 mt-0.5">{dotsFor(ds).map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: c }} />)}</span>
+                  {list.some((x) => x.date === ds && x.kind === "birthday")
+                    ? <span className="text-[9px] leading-none mt-0.5" aria-label="Birthday">🎂</span>
+                    : <span className="flex gap-0.5 h-1.5 mt-0.5">{dotsFor(ds).map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: c }} />)}</span>}
                 </button>
               );
             })}

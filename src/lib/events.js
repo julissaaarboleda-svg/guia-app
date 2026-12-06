@@ -81,6 +81,7 @@ export function parseICS(text, months = 3, now = new Date()) {
   const horizon = iso(new Date(now.getFullYear(), now.getMonth() + months, now.getDate()));
   const raw = [];
   let cur = null;
+  const calName = ((unfold(text).match(/^X-WR-CALNAME:(.*)$/m) || [])[1] || "").trim();
   for (const line of lines) {
     const L = line.trim();
     if (L === "BEGIN:VEVENT") { cur = { skip: [] }; continue; }
@@ -90,6 +91,8 @@ export function parseICS(text, months = 3, now = new Date()) {
     const prop = L.slice(0, i).toUpperCase(); const val = L.slice(i + 1);
     const name = prop.split(";")[0];
     if (name === "SUMMARY") cur.title = unescape(val).slice(0, 200);
+    else if (name === "CATEGORIES" && /birthday/i.test(val)) cur.bday = true;
+    else if (name === "X-APPLE-OMIT-YEAR") cur.omitYear = true;
     else if (name === "LOCATION") cur.location = unescape(val).slice(0, 200);
     else if (name === "STATUS") cur.status = val.trim().toUpperCase();
     else if (name === "RECURRENCE-ID") cur.override = true;
@@ -111,6 +114,12 @@ export function parseICS(text, months = 3, now = new Date()) {
     if (!c.title || !c.date || c.status === "CANCELLED") continue;
     seen++;
     const base = { title: c.title, date: c.date, time: c.time || "", end_time: c.end_time || "", location: c.location || "", repeat: c.repeat || "none", every: c.every || 1, until: c.until || "", count: c.count || 0, skip: c.skip };
+    // Birthdays: from a Birthdays calendar, a Birthday category, or the word in the title.
+    if (c.bday || (!c.time && looksLikeBirthday(c.title, calName))) {
+      base.kind = "birthday"; base.title = birthdayName(c.title); base.repeat = "yearly"; base.every = 1; base.time = ""; base.end_time = "";
+      const y = Number(c.date.slice(0, 4));
+      if (!c.omitYear && y > 1900 && y < now.getFullYear() - 1 && (c.bday || /birthday/i.test(calName))) base.born_year = y;
+    }
     // A weekly event on several days (Mon, Wed, Fri) becomes one per day.
     const variants = base.repeat === "weekly" && c.byday && c.byday.length
       ? c.byday.map((wd) => { const s0 = fromIso(base.date); const shift = (wd - s0.getDay() + 7) % 7; return { ...base, date: iso(addDays(s0, shift)), count: base.count ? Math.ceil(base.count / c.byday.length) : 0 }; })
@@ -165,5 +174,17 @@ export function familyNotes(items, days, people) {
   }
   return notes;
 }
+
+// ---- Birthdays ----
+const BDAY_RX = /\b(birthday|bday|b-day|cumplea[nñ]os|cumple)\b/i;
+// "Nolberto's Birthday" / "Cumpleaños de Ana" → "Nolberto" / "Ana"
+export const birthdayName = (t) => String(t || "")
+  .replace(/^(happy\s+)?(birthday|bday|b-day)\s*[:\-–]\s*/i, "")
+  .replace(/^(feliz\s+)?cumplea[nñ]os\s+(de\s+)?/i, "").replace(/^cumple\s+(de\s+)?/i, "")
+  .replace(/[’']s\s+(birthday|bday|b-day)\b.*$/i, "").replace(/\s+(birthday|bday|b-day)\b.*$/i, "")
+  .replace(/[🎂🎉🎈🥳]/gu, "").trim() || String(t || "").trim();
+export const looksLikeBirthday = (title, calName = "") => BDAY_RX.test(title) || BDAY_RX.test(calName);
+export const turning = (ev, onDate) => (ev.born_year ? Number(String(onDate).slice(0, 4)) - Number(ev.born_year) : null);
+export const possessive = (n) => (/s$/i.test(n) ? `${n}’` : `${n}’s`);
 
 export const PEOPLE_COLORS = ["#A7773F", "#7D8A53", "#A77C81", "#6F7D8C", "#B08A5B", "#8C6F5A", "#5A7D73", "#9A6A8C"];

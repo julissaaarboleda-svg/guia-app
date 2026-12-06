@@ -136,7 +136,8 @@ export function buildComingUp({ plans = [], events = [] }, now = new Date(), lim
   events.forEach((e) => {
     const d = occurrences(e, todayIso, soon)[0]; if (!d) return;
     const n = differenceInCalendarDays(parseISO(d), now);
-    out.push({ id: `ev-${e.id}`, kind: "event", title: e.title, sub: e.time ? clock(e.time) : "All day", path: `/calendar?date=${d}`, _days: n, due: d });
+    const bday = e.kind === "birthday";
+    out.push({ id: `ev-${e.id}`, kind: "event", title: bday ? `🎂 ${/s$/i.test(e.title) ? `${e.title}’` : `${e.title}’s`} birthday` : e.title, sub: bday ? "Birthday" : e.time ? clock(e.time) : "All day", path: `/calendar?date=${d}`, _days: n, due: d });
   });
   // Plans with friends (today included), unless you said you can't make it.
   plans.forEach((p) => {
