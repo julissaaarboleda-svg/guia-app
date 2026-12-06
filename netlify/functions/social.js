@@ -594,6 +594,7 @@ exports.handler = async (event, context) => {
         id, owner: card(mine), place: publicPlace(body.place),
         date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : null, time: clean(body.time, 20) || null,
         note: clean(body.note, 240), guests,
+        ...(body.kind === "party" ? { kind: "party", list_key: clean(body.list_key, 260) || "" } : {}),
         // People not on Guía, by name. Only the plan's maker marks their answer.
         outside: (Array.isArray(body.outside) ? body.outside : []).map((n) => clean(typeof n === "string" ? n : n && n.name, 40)).filter(Boolean).slice(0, 15)
           .map((name) => ({ id: randomUUID().slice(0, 8), name, status: "invited" })),
@@ -607,7 +608,7 @@ exports.handler = async (event, context) => {
           await put(`sentidx/${me}/${g.id}`, { id: g.id });
         }
       }
-      for (const g of guests) await notify(g.id, "plans", { title: `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/notes?places=plans", tag: `plan-${id}` });
+      for (const g of guests) await notify(g.id, "plans", { title: plan.kind === "party" ? `🎉 ${mine.first} invited you to a party` : `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/notes?places=plans", tag: `plan-${id}` });
       return json(200, { plan: { ...plan, mine: true, closed: false } });
     }
 

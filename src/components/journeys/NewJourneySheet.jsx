@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, Plus } from "lucide-react";
 import DateRangePicker from "@/components/DateRangePicker";
 import { searchCountries, searchCities } from "@/lib/cityData";
 
-export default function NewJourneySheet({ open, onClose, onCreate }) {
-  const [form, setForm] = useState({ title: "", country: "", cities: "", start_date: "", end_date: "", budget_target: "" });
+export default function NewJourneySheet({ open, onClose, onCreate, startDate = "" }) {
+  const [form, setForm] = useState({ title: "", country: "", cities: "", start_date: startDate, end_date: "", budget_target: "" });
+  useEffect(() => { if (open && startDate) setForm((f) => (f.start_date ? f : { ...f, start_date: startDate })); }, [open, startDate]);
   const [countryInput, setCountryInput] = useState("");
   const [cityInput, setCityInput] = useState("");
   const [countrySugs, setCountrySugs] = useState([]);

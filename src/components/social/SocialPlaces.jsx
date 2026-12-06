@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Navigation, MapPin, MessageSquare } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
 import { loadSocial, socialCache, openPlans, planPast, rsvpPlan, cancelPlan, closePlan, dismissShared, planText, guestList, markOutside } from "@/lib/social";
@@ -64,13 +65,16 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
             <div className="flex gap-3">
               <PlaceThumb place={p.place} />
               <div className="min-w-0 flex-1">
-                <p className="font-heading text-[16px] text-foreground leading-snug truncate">{p.place.name}</p>
+                <p className="font-heading text-[16px] text-foreground leading-snug truncate">{p.kind === "party" ? "🎉 " : ""}{p.place.name}</p>
                 <p className="text-[12.5px] text-[#8A5F2F]">{whenLabel(p)}</p>
-                <p className="text-[11.5px] text-muted-foreground">{p.mine ? "Your plan" : `${p.owner.first || p.owner.name}'s plan`}</p>
+                <p className="text-[11.5px] text-muted-foreground">{p.kind === "party" ? (p.mine ? "Your party" : `${p.owner.first || p.owner.name}'s party`) : p.mine ? "Your plan" : `${p.owner.first || p.owner.name}'s plan`}</p>
               </div>
               <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" aria-label="Directions" className="w-9 h-9 rounded-full border border-border flex items-center justify-center flex-shrink-0"><Navigation className="w-4 h-4 text-[#A7773F]" /></a>
             </div>
             {p.note && <p className="text-[13px] text-foreground mt-2">{p.note}</p>}
+            {p.list_key && (
+              <Link to={`/notes?shared=${encodeURIComponent(p.list_key)}`} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[#A7773F] font-medium">Party list ›</Link>
+            )}
             {(() => {
               const list = guestList(p);
               const inCount = list.filter((g) => g.status === "in").length;

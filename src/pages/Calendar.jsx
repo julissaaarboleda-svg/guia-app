@@ -6,6 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { imagePayload } from "@/components/notes/LinkPlaceImport";
 import Avatar from "@/components/social/Avatar";
 import PlaceFields from "@/components/calendar/PlaceFields";
+import SharePlanSheet from "@/components/social/SharePlanSheet";
 import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek } from "@/lib/social";
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes, turning, possessive, birthdayName, looksLikeBirthday } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
@@ -69,7 +70,7 @@ function Chips({ options, value, onChange, multi }) {
 }
 
 // ---- Add or edit an event ----
-function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved }) {
+function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved, onType }) {
   const editing = !!initial?.id;
   const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", place_name: "", place_id: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
   const [busy, setBusy] = useState(false);
@@ -106,11 +107,16 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
           <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : clashes.length ? "Save anyway" : "Save event"}</button>
         </div>
       )}>
-      <div className="flex bg-secondary rounded-full p-0.5 mb-3">
-        {[["", "Event"], ["birthday", "🎂 Birthday"]].map(([k, l]) => (
-          <button key={l} type="button" onClick={() => setF((x) => ({ ...x, kind: k, ...(k === "birthday" ? { title: birthdayName(x.title), remind: x.remind || "week" } : {}) }))}
-            className={`flex-1 py-1.5 rounded-full text-[13px] ${(f.kind || "") === k ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{l}</button>
-        ))}
+      <div className="grid grid-cols-5 gap-1.5 mb-3">
+        {[["", "Event", "📅"], ["birthday", "Birthday", "🎂"], ...(editing ? [] : [["trip", "Trip", "✈️"], ["dinner", "Dinner", "🍽️"], ["party", "Party", "🎉"]])].map(([k, l, e]) => {
+          const on = (f.kind || "") === k;
+          return (
+            <button key={l} type="button" onClick={() => (["trip", "dinner", "party"].includes(k) ? onType?.(k, f.date) : setF((x) => ({ ...x, kind: k, ...(k === "birthday" ? { title: birthdayName(x.title), remind: x.remind || "week" } : {}) })))}
+              className={`rounded-xl py-2 flex flex-col items-center gap-0.5 text-[11px] border ${on ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card border-border text-muted-foreground"}`}>
+              <span className="text-[17px] leading-none" aria-hidden="true">{e}</span>{l}
+            </button>
+          );
+        })}
       </div>
       {isBday ? (
         <>
@@ -346,6 +352,67 @@ function FamilySheet({ fam, onClose, onDone }) {
       )}
       {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
       {fam && <button onClick={leave} disabled={busy} className="w-full mt-5 border border-border py-2.5 rounded-full text-[13.5px] text-[#8F5F65]">{fam.isOwner ? "Delete group" : "Leave group"}</button>}
+    </Sheet>
+  );
+}
+
+// ---- Dinner: pick a place (saved or searched), then plan it with friends ----
+function DinnerPickSheet({ onClose, onPick }) {
+  const [q, setQ] = useState("");
+  const [saved, setSaved] = useState([]);
+  const [hits, setHits] = useState([]);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { ent.SavedPlace.list("-updated_date").then((p) => setSaved(p || [])).catch(() => {}); }, []);
+  useEffect(() => {
+    if (q.trim().length < 2) { setHits([]); return undefined; }
+    const t = setTimeout(async () => {
+      setBusy(true);
+      try { const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: q }); setHits((predictions || []).slice(0, 5)); } catch { setHits([]); }
+      setBusy(false);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q]);
+  const mine = saved.filter((p) => !q.trim() || `${p.name} ${p.address || ""}`.toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8);
+  const pickHit = async (h) => {
+    const base = { name: h.name || String(h.description || "").split(",")[0], address: h.secondary || h.description || "", place_id: h.placeId || "" };
+    setBusy(true);
+    try { const d = await base44.integrations.Core.LookupPlace({ place_id: h.placeId }); onPick({ ...base, name: d.name || base.name, address: d.address || base.address, maps_url: d.mapsUrl || "", website_url: d.website || "" }); }
+    catch { onPick(base); }
+  };
+  return (
+    <Sheet title="Where's dinner?" onClose={onClose}>
+      <div className="relative">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a restaurant or your saved places" className={field} autoFocus />
+        {busy && <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground absolute right-3 top-3.5" />}
+      </div>
+      {mine.length > 0 && <Label>Your saved places</Label>}
+      {mine.map((p) => (
+        <button key={p.id} type="button" onClick={() => onPick(p)} className="w-full flex items-center gap-3 py-2 border-t border-border/60 text-left">
+          {p.photo_url ? <img src={p.photo_url} alt="" className="w-9 h-9 rounded-lg object-cover flex-shrink-0" /> : <span className="w-9 h-9 rounded-lg bg-[#F3E7D8] flex items-center justify-center flex-shrink-0">🍽️</span>}
+          <span className="min-w-0"><span className="block text-[14px] text-foreground truncate">{p.name}</span><span className="block text-[11.5px] text-muted-foreground truncate">{[p.type, p.address].filter(Boolean).join(" · ")}</span></span>
+        </button>
+      ))}
+      {hits.length > 0 && <Label>Search results</Label>}
+      {hits.map((h) => (
+        <button key={h.placeId || h.description} type="button" onClick={() => pickHit(h)} className="w-full flex items-start gap-2 py-2 border-t border-border/60 text-left">
+          <span className="text-[#A7773F] mt-0.5">📍</span>
+          <span className="min-w-0"><span className="block text-[14px] text-foreground truncate">{h.name || String(h.description || "").split(",")[0]}</span><span className="block text-[11.5px] text-muted-foreground truncate">{h.secondary || h.description}</span></span>
+        </button>
+      ))}
+    </Sheet>
+  );
+}
+
+// ---- Party: name it and where, then invite people ----
+function PartyStartSheet({ onClose, onNext }) {
+  const [name, setName] = useState("");
+  const [where, setWhere] = useState({ place_name: "", location: "" });
+  return (
+    <Sheet title="🎉 Plan a party" onClose={onClose}
+      footer={<button onClick={() => onNext({ name: name.trim(), address: [where.place_name, where.location].filter(Boolean).join(", "), place_id: where.place_id || "" })} disabled={!name.trim()} className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">Next: date and guests</button>}>
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Mateo's 8th birthday party" className={field} autoFocus />
+      <PlaceFields placeName={where.place_name || ""} address={where.location || ""} onChange={(p) => setWhere((x) => ({ ...x, ...p }))} />
+      <p className="text-[12px] text-muted-foreground mt-2">Next you'll pick the date, invite people and start a party list they can help with.</p>
     </Sheet>
   );
 }
@@ -621,8 +688,14 @@ export default function CalendarPage() {
         <button onClick={() => setSheet({ kind: "import" })} className="flex-1 inline-flex items-center justify-center gap-1.5 border border-border text-[#A7773F] py-2.5 rounded-full text-[13.5px]"><Download className="w-4 h-4" /> Import</button>
       </div>
 
+      {sheet?.kind === "dinner" && <DinnerPickSheet onClose={() => setSheet(null)} onPick={(place) => setSheet({ kind: "plan", place, date: sheet.date })} />}
+      {sheet?.kind === "party" && <PartyStartSheet onClose={() => setSheet(null)} onNext={(place) => setSheet({ kind: "plan", place, date: sheet.date, party: true })} />}
+      {sheet?.kind === "plan" && (
+        <SharePlanSheet place={sheet.place} mode="plan" kind={sheet.party ? "party" : ""} initialDate={sheet.date && sheet.date >= todayIso ? sheet.date : ""}
+          onClose={() => { setSheet(null); loadSocial(true).then(setS).catch(() => {}); }} onDone={() => loadSocial(true).then(setS).catch(() => {})} />
+      )}
       {sheet?.kind === "event" && (
-        <EventSheet initial={sheet.initial} people={fam ? people : (joined[0]?.members || []).filter((m) => m.status === "joined").map((m) => ({ ...m, isMe: m.id === meId }))}
+        <EventSheet onType={(t, d) => { if (t === "trip") navigate(`/travel?new=1${d ? `&start=${d}` : ""}`); else setSheet({ kind: t, date: d }); }} initial={sheet.initial} people={fam ? people : (joined[0]?.members || []).filter((m) => m.status === "joined").map((m) => ({ ...m, isMe: m.id === meId }))}
           defaultVis={defaultVis} groupLabel={groupLabel} groupItems={allGroupEvents} names={names}
           onClose={() => setSheet(null)} onSaved={() => { setSheet(null); refresh(); }} />
       )}

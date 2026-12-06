@@ -26,6 +26,7 @@ export default function Travel() {
   const [selectedAdd, setSelectedAdd] = useState(null);
   const [autoEditTrip, setAutoEditTrip] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
+  const [newStart, setNewStart] = useState("");
   const [showCover, setShowCover] = useState(null);
   const [showSearch, setShowSearch] = useState(false);
   const [query, setQuery] = useState("");
@@ -51,7 +52,14 @@ export default function Travel() {
 
   useEffect(() => {
     load();
-  }, []);
+    // From the calendar's Add → Trip.
+    if (searchParams.get("new")) {
+      setNewStart(searchParams.get("start") || "");
+      setShowAdd(true);
+      searchParams.delete("new"); searchParams.delete("start");
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Deep-link: open a specific trip + tab via query params (from Travel Assistant)
   useEffect(() => {
@@ -378,7 +386,7 @@ export default function Travel() {
         )}
       </div>
 
-      <NewJourneySheet open={showAdd} onClose={() => setShowAdd(false)} onCreate={createJourney} />
+      <NewJourneySheet open={showAdd} startDate={newStart} onClose={() => { setShowAdd(false); setNewStart(""); }} onCreate={createJourney} />
       <CoverCustomizer
         trip={showCover}
         onClose={() => setShowCover(null)}

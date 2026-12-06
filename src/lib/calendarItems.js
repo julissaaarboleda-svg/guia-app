@@ -21,7 +21,7 @@ export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], t
   }
   for (const p of plans) if (p.date && !p.closed && p.date >= from && p.date <= to) {
     const st = p.mine ? "in" : (p.guests || []).find((g) => g.id === meId)?.status;
-    if (st !== "out") out.push({ key: `p-${p.id}`, kind: "plan", date: p.date, time: p.time || "", title: p.place?.name || "Plan", sub: [p.time ? clock(p.time) : "", p.mine ? "Your plan" : `${p.owner?.first || "A friend"}'s plan`].filter(Boolean).join(" · "), to: "/notes?places=plans" });
+    if (st !== "out") out.push({ key: `p-${p.id}`, kind: "plan", date: p.date, time: p.time || "", title: `${p.kind === "party" ? "🎉 " : ""}${p.place?.name || "Plan"}`, sub: [p.time ? clock(p.time) : "", p.kind === "party" ? (p.mine ? "Your party" : `${p.owner?.first || "A friend"}'s party`) : p.mine ? "Your plan" : `${p.owner?.first || "A friend"}'s plan`].filter(Boolean).join(" · "), to: "/notes?places=plans" });
   }
   return out.sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || "")));
 }

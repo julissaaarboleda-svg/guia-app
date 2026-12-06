@@ -3,7 +3,8 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { X, UserPlus, Check, Loader2, Calendar, Clock, Search } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
-import { loadSocial, socialCache, sharePlace, makePlan, planText, todayKey, searchPeople } from "@/lib/social";
+import { loadSocial, socialCache, sharePlace, makePlan, planText, todayKey, searchPeople, shareList } from "@/lib/social";
+import { ent } from "@/lib/freshEntities";
 
 // Dates for the quick picks, in local time.
 const keyOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -32,7 +33,10 @@ function PickerField({ type, value, onChange, min, Icon, label, placeholder, sho
 // Share a saved place with friends, or plan a visit together.
 // mode: "share" | "plan". Only the place itself is shared: never your notes,
 // stars or "been there".
-export default function SharePlanSheet({ place, mode, onClose, onDone }) {
+export default function SharePlanSheet({ place, mode, onClose, onDone, initialDate = "", kind = "" }) {
+  const party = kind === "party";
+  const [partyItems, setPartyItems] = useState([]);
+  const [partyDraft, setPartyDraft] = useState("");
   const nav = useNavigate();
   const [s, setS] = useState(socialCache());
   const [picked, setPicked] = useState([]);
@@ -44,7 +48,7 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
     if (n && !outsideNames.some((x) => x.toLowerCase() === n.toLowerCase())) setOutsideNames((x) => [...x, n]);
     setOutsideDraft("");
   };
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(initialDate || "");
   const [time, setTime] = useState("");
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
@@ -94,7 +98,14 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
     setSaving(true); setErr("");
     try {
       if (plan) {
-        const r = await makePlan({ place, date: date || null, time: time || null, note, guests: picked, invite: invitees.map((p) => p.id), outside: allOutside });
+        // A party gets a shared list for what to bring; friends on it can check things off and add.
+        let listKey = "";
+        if (party) {
+          const items = [...partyItems, ...(partyDraft.trim() ? [partyDraft.trim()] : [])].map((t) => ({ text: t, checked: false }));
+          const listNote = await ent.Note.create({ title: `Party list · ${place.name}`, note_type: "list", list_items: items, content: "" });
+          if (listNote?.id && picked.length) { try { listKey = (await shareList(listNote.id, picked)).key || ""; } catch { /* the party still goes out */ } }
+        }
+        const r = await makePlan({ place, date: date || null, time: time || null, note, guests: picked, invite: invitees.map((p) => p.id), outside: allOutside, ...(party ? { kind: "party", list_key: listKey } : {}) });
         const names = [...picked.map((id) => friends.find((f) => f.id === id)?.first), ...invitees.map((p) => p.first)].filter(Boolean);
         onDone?.(names.length ? `Plan sent to ${names.length <= 2 ? names.join(" and ") : `${names.length} people`}` : "Plan saved");
         if (allOutside.length) { setToText(r?.plan || { place, date, time, note }); return; }
@@ -114,7 +125,7 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
         <div className="w-10 h-1 rounded-full bg-[#D9D0C3] mx-auto mb-3" />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F]">{plan ? "Plan a visit" : "Share this place"}</p>
+            <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F]">{party ? "🎉 Plan a party" : plan ? "Plan a visit" : "Share this place"}</p>
             <p className="font-heading text-[21px] text-[#2E2A27] leading-snug truncate">{place.name}</p>
           </div>
           <button type="button" onClick={close} aria-label="Close" className="p-1 text-[#8A8076]"><X className="w-5 h-5" /></button>
@@ -210,7 +221,22 @@ export default function SharePlanSheet({ place, mode, onClose, onDone }) {
           </p>
         )}
 
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={240} placeholder={plan ? "Brunch after church" : "Add a note (optional)"}
+        {party && (
+          <div className="mt-4">
+            <p className="text-[12.5px] text-[#6B625A] mb-1.5">Party list <span className="text-[#8A8076]">· shared with Guía guests, who can check things off and add</span></p>
+            {partyItems.map((t, i) => (
+              <div key={i} className="flex items-center justify-between py-1.5 text-[14px] text-[#2E2A27] border-b border-[#EFE8DC]">{t}
+                <button type="button" onClick={() => setPartyItems((x) => x.filter((_, j) => j !== i))} aria-label={`Remove ${t}`} className="p-1 text-[#8A8076]"><X className="w-3.5 h-3.5" /></button>
+              </div>
+            ))}
+            <form onSubmit={(e) => { e.preventDefault(); if (partyDraft.trim()) { setPartyItems((x) => [...x, partyDraft.trim()]); setPartyDraft(""); } }} className="flex gap-2 mt-2">
+              <input value={partyDraft} onChange={(e) => setPartyDraft(e.target.value)} placeholder="Cake, juice boxes, piñata…" maxLength={80}
+                className="flex-1 min-w-0 bg-white border border-[#E4DCCF] rounded-xl px-3 h-11 outline-none" style={{ fontSize: 16 }} />
+              <button type="submit" className={`h-11 px-4 rounded-xl text-[13px] ${partyDraft.trim() ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-[#E4DCCF] text-[#8A8076]"}`}>Add</button>
+            </form>
+          </div>
+        )}
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={240} placeholder={party ? "Bring swimsuits!" : plan ? "Brunch after church" : "Add a note (optional)"}
           className="mt-4 w-full h-11 px-3.5 rounded-xl border border-[#E4DCCF] bg-white text-[14px] outline-none placeholder:text-[#B0A698]" />
 
         {err && <p className="text-[12.5px] text-destructive mt-2">{err}</p>}

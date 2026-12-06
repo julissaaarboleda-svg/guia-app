@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-06.4",
+    date: "Dec 6",
+    items: [
+      { icon: "calendar", title: "Trips, dinners and parties from the calendar", body: "Tap Add event and pick Trip, Dinner or Party. Dinners invite friends to a place, and parties come with a guest list and a shared party list.", link: { label: "Open Calendar", to: "/calendar" } },
+    ],
+  },
+  {
     id: "2026-12-06.3",
     date: "Dec 6",
     items: [
