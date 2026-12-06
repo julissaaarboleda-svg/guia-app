@@ -206,6 +206,112 @@ exports.handler = async (event, context) => {
       return json(200, { sent });
     }
 
+    // ---- Shared checklists ----
+    // The list stays in its owner's own Notes; friends it's shared with read
+    // and change it through here. shares/<owner>__<noteId> { owner, ownerCard,
+    // noteId, members[] } and listidx/<uid>/<key> for the people it's shared with.
+    if (["listShare", "listUnshare", "listLeave", "lists", "listGet", "listOp"].includes(action)) {
+      const data = getStore("guia-data");
+      const noteKey = (owner, nid) => `${owner}/Note/${nid}`;
+      const split = (k) => { const [owner, nid] = String(k || "").split("__"); return owner && nid ? { owner, nid } : null; };
+      const out = (key, sh, note) => ({
+        key, mine: sh.owner === me, owner: sh.ownerCard, members: sh.members, id: note.id,
+        title: note.title || "Untitled list", list_items: note.list_items || [], list_note: note.list_note || "", updated: note.updated_date || "",
+      });
+      const access = async (key) => {
+        const p = split(key); if (!p) return null;
+        const sh = await get(`shares/${key}`);
+        if (!sh || (p.owner !== me && !sh.members.some((m) => m.id === me))) return null;
+        const note = await data.get(noteKey(p.owner, p.nid), { type: "json" });
+        return note ? { ...p, sh, note } : null;
+      };
+      const saveMembers = async (key, sh, note) => {
+        if (sh.members.length) await put(`shares/${key}`, sh); else await store.delete(`shares/${key}`);
+        const fresh = (await data.get(noteKey(sh.owner, sh.noteId), { type: "json" })) || note;
+        await data.setJSON(noteKey(sh.owner, sh.noteId), { ...fresh, shared_with: sh.members, share_key: sh.members.length ? key : null });
+      };
+
+      if (action === "listShare") {
+        const nid = clean(body.noteId, 120);
+        const note = await data.get(noteKey(me, nid), { type: "json" });
+        if (!note) return json(404, { error: "List not found" });
+        const key = `${me}__${nid}`;
+        const mine = await meCard();
+        const sh = (await get(`shares/${key}`)) || { owner: me, noteId: nid, members: [], created: new Date().toISOString() };
+        sh.ownerCard = card(mine);
+        const to = (Array.isArray(body.to) ? body.to : []).map((x) => clean(x, 120)).slice(0, 20);
+        for (const fid of to) {
+          if (sh.members.some((m) => m.id === fid) || !(await isFriend(fid))) continue;
+          const prof = (await get(`profiles/${fid}`)) || (await get(`friends/${me}/${fid}`));
+          if (!prof) continue;
+          sh.members.push(card({ ...prof, id: fid }));
+          await put(`listidx/${fid}/${key}`, { key, since: new Date().toISOString() });
+          await notify(fid, "shares", { title: `${mine.first} shared a list`, body: clean(note.title, 80) || "A checklist", url: `/notes?shared=${encodeURIComponent(key)}`, tag: `list-${key}` });
+        }
+        await saveMembers(key, sh, note);
+        return json(200, { key, members: sh.members });
+      }
+
+      if (action === "listUnshare") {
+        const nid = clean(body.noteId, 120);
+        const key = `${me}__${nid}`;
+        const sh = await get(`shares/${key}`);
+        if (!sh) return json(200, { members: [] });
+        const drop = body.id ? [clean(body.id, 120)] : sh.members.map((m) => m.id);
+        sh.members = sh.members.filter((m) => !drop.includes(m.id));
+        await Promise.all(drop.map((fid) => store.delete(`listidx/${fid}/${key}`)));
+        await saveMembers(key, sh, await data.get(noteKey(me, nid), { type: "json" }) || {});
+        return json(200, { members: sh.members });
+      }
+
+      if (action === "listLeave") {
+        const key = clean(body.key, 260);
+        const sh = await get(`shares/${key}`);
+        await store.delete(`listidx/${me}/${key}`);
+        if (sh) { sh.members = sh.members.filter((m) => m.id !== me); await saveMembers(key, sh, {}); }
+        return json(200, { ok: true });
+      }
+
+      if (action === "lists") {
+        const lists = [];
+        for (const k of await keys(`listidx/${me}/`)) {
+          const key = k.slice(`listidx/${me}/`.length);
+          const a = await access(key);
+          if (a) lists.push(out(key, a.sh, a.note)); else await store.delete(k);
+        }
+        return json(200, { lists: lists.sort((x, y) => String(y.updated).localeCompare(String(x.updated))) });
+      }
+
+      const key = clean(body.key, 260);
+      const a = await access(key);
+      if (!a) return json(404, { error: "This list isn't shared with you anymore." });
+      if (action === "listGet") return json(200, out(key, a.sh, a.note));
+
+      // listOp: apply small changes to the freshest copy so two people's
+      // changes don't overwrite each other.
+      const mine = await meCard();
+      const who = a.owner === me ? (mine.first || "You") : mine.first;
+      const items = [...(a.note.list_items || [])];
+      const find = (op) => (items[op.idx] && items[op.idx].text === op.text ? op.idx : items.findIndex((i) => i.text === op.text));
+      for (const op of (Array.isArray(body.ops) ? body.ops : []).slice(0, 50)) {
+        if (op.type === "toggle") {
+          const i = find(op); if (i < 0) continue;
+          const checked = op.checked !== undefined ? !!op.checked : !items[i].checked;
+          items[i] = { ...items[i], checked, checked_by: checked ? who : undefined, checked_by_id: checked ? me : undefined };
+        } else if (op.type === "add") {
+          const text = clean(op.text, 300); if (!text) continue;
+          items.push({ text, checked: false, added_by: who, added_by_id: me });
+        } else if (op.type === "remove" && a.owner === me) {
+          const i = find(op); if (i >= 0) items.splice(i, 1);
+        } else if (op.type === "clear" && a.owner === me) {
+          for (let i = items.length - 1; i >= 0; i--) if (items[i].checked) items.splice(i, 1);
+        }
+      }
+      const note = { ...a.note, list_items: items, updated_date: new Date().toISOString() };
+      await data.setJSON(noteKey(a.owner, a.nid), note);
+      return json(200, out(key, a.sh, note));
+    }
+
     if (action === "dismiss") {
       await store.delete(`inbox/${me}/${clean(body.id, 120)}`);
       return json(200, { ok: true });

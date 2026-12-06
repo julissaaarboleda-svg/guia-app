@@ -38,7 +38,7 @@ export default function NotesLanding({
   onQuickCapture, onOpenCollection, onOpenNote,
   onNewCollection, onLongPressCollection, onNoteMenu,
   onAddPlace, onPlaceMenu, onPlaceOpen,
-  touring = false, tourView = null, socialSlot = null,
+  touring = false, tourView = null, socialSlot = null, sharedIn = [], onOpenShared,
 }) {
   const [view, setView] = useState("notes"); // "notes" | "checklists" | "places"
   useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
@@ -295,6 +295,25 @@ export default function NotesLanding({
       {/* ---------------- CHECKLISTS VIEW ---------------- */}
       {view === "checklists" && (
         <>
+          {sharedIn.length > 0 && !query && (
+            <div className="space-y-2.5">
+              <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground px-1">Shared with you</p>
+              {sharedIn.map((l) => {
+                const items = l.list_items || [];
+                const done = items.filter((it) => it.checked).length;
+                return (
+                  <button key={l.key} onClick={() => onOpenShared?.(l)} className="w-full bg-card border border-border/60 rounded-2xl p-3.5 text-left" style={{ borderLeft: "4px solid #A77C81" }}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <p className="font-heading text-[16px] text-foreground truncate leading-snug">{l.title}</p>
+                      <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{done} of {items.length}</span>
+                    </div>
+                    <p className="font-body text-[12px] text-muted-foreground mt-0.5">Shared by {l.owner?.first || l.owner?.name || "a friend"}</p>
+                  </button>
+                );
+              })}
+              <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground px-1 pt-2">Your lists</p>
+            </div>
+          )}
           {loading ? (
             <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">
               {[0, 1, 2].map((i) => (
@@ -329,7 +348,7 @@ export default function NotesLanding({
                     <button onClick={() => onOpenNote(n)} className="flex-1 min-w-0 p-3.5 text-left">
                       <div className="flex items-baseline justify-between gap-2">
                         <p className="font-heading text-[16px] text-foreground truncate leading-snug">{n.title || "Untitled"}</p>
-                        <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{done} of {items.length}</span>
+                        <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{n.shared_with?.length ? "Shared · " : ""}{done} of {items.length}</span>
                       </div>
                       {firstLine(n.list_note) && <p className="font-body text-[12px] text-muted-foreground truncate mt-0.5">{firstLine(n.list_note)}</p>}
                       {items.length > 0 && (

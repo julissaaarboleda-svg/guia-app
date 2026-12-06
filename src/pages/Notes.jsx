@@ -1,4 +1,7 @@
 import { useState, useEffect, useRef } from "react";
+import { ShareListSheet, SharedListView, itemWho } from "@/components/notes/SharedList";
+import Avatar from "@/components/social/Avatar";
+import { sharedLists as fetchSharedLists, getSharedList, listOps, socialCache } from "@/lib/social";
 import { cleanNote, BEAUTY_WORDS } from "@/lib/places";
 import { saveFile } from "@/lib/saveFile";
 import ReactQuill from "react-quill";
@@ -80,6 +83,10 @@ export default function Notes() {
   const [placeMenu, setPlaceMenu] = useState(null);
   const [placeView, setPlaceView] = useState(null);
   const [placeShare, setPlaceShare] = useState(null); // { place, mode: "share" | "plan" }
+  const [listShare, setListShare] = useState(null); // my checklist being shared with friends
+  const [sharedIn, setSharedIn] = useState([]); // lists friends shared with me
+  const [sharedOpen, setSharedOpen] = useState(null);
+  const pendingOpen = useRef(null);
   // ?places=plans (from Home) opens Saved places with plans showing.
   const { search: urlSearch } = useLocation();
   const placesParam = new URLSearchParams(urlSearch).get("places");
@@ -182,6 +189,9 @@ export default function Notes() {
     // Send everything we know (type and collection too) so a save can never put
     // back an older version of a field it didn't mention.
     const patch = { title: note.title, content: note.content, list_items: note.list_items, attachments: note.attachments || [], note_type: note.note_type || "text", folder_id: note.folder_id || null, list_note: note.list_note || "", list_steps_done: note.list_steps_done || [] };
+    // Shared lists: items change through the friends' service so nobody's
+    // check-offs get overwritten by an older copy.
+    if (note.share_key) delete patch.list_items;
     setNotes(prev => prev.map(n => n.id === note.id ? { ...n, ...patch } : n));
     await ent.Note.update(note.id, patch);
     if (showToast) toast({ title: "Note saved" });
@@ -220,25 +230,60 @@ export default function Notes() {
     setSelected(updated);
     setNotes(prev => prev.map(n => n.id === selected.id ? { ...n, list_items: items } : n));
     setNewItemText("");
-    await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
+    if (selected.share_key) syncShared([{ type: "add", text: items[items.length - 1].text }]);
+    else await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
     newItemRef.current?.focus();
   };
 
+  // A shared list: send the change, then show the list as everyone sees it.
+  const applyShared = (r) => {
+    if (!r?.id) return;
+    setSelected((sel) => (sel && sel.id === r.id ? { ...sel, list_items: r.list_items } : sel));
+    setNotes((prev) => prev.map((n) => (n.id === r.id ? { ...n, list_items: r.list_items } : n)));
+  };
+  const syncShared = (ops) => listOps(selectedRef.current?.share_key, ops).then(applyShared)
+    .catch(() => toast({ title: "Couldn't save that", description: "Check your connection and try again.", variant: "destructive" }));
+
   const toggleItem = async (idx) => {
-    const items = (selected.list_items || []).map((it, i) =>
-      i === idx ? { ...it, checked: !it.checked } : it
+    const it = (selected.list_items || [])[idx];
+    const meFirst = socialCache()?.me?.first;
+    const items = (selected.list_items || []).map((x, i) =>
+      i === idx ? { ...x, checked: !x.checked, ...(selected.share_key ? { checked_by: !x.checked ? meFirst : undefined } : {}) } : x
     );
     setSelected({ ...selected, list_items: items });
     setNotes(prev => prev.map(n => n.id === selected.id ? { ...n, list_items: items } : n));
-    await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
+    if (selected.share_key) syncShared([{ type: "toggle", idx, text: it.text, checked: !it.checked }]);
+    else await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
   };
 
   const removeItem = async (idx) => {
+    const it = (selected.list_items || [])[idx];
     const items = (selected.list_items || []).filter((_, i) => i !== idx);
     setSelected({ ...selected, list_items: items });
     setNotes(prev => prev.map(n => n.id === selected.id ? { ...n, list_items: items } : n));
-    await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
+    if (selected.share_key) syncShared([{ type: "remove", idx, text: it.text }]);
+    else await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
   };
+
+  useEffect(() => {
+    if (!pendingOpen.current) return;
+    const n = notes.find((x) => x.id === pendingOpen.current);
+    if (n) { pendingOpen.current = null; setSelected(n); }
+  }, [notes]);
+
+  // Opening one of my shared lists: pick up what friends changed.
+  useEffect(() => {
+    if (!selected?.share_key) return;
+    getSharedList(selected.share_key).then(applyShared).catch(() => {});
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Lists friends shared with me, and ?shared=<key> from a notification.
+  const loadSharedIn = () => fetchSharedLists().then((r) => setSharedIn(r.lists || [])).catch(() => {});
+  useEffect(() => {
+    loadSharedIn();
+    const key = new URLSearchParams(window.location.search).get("shared");
+    if (key) getSharedList(key).then((r) => { if (r.mine) pendingOpen.current = r.id; else setSharedOpen(r); }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleUpload = async (newAttachments) => {
     if (!selected) return;
@@ -498,6 +543,7 @@ export default function Notes() {
                         <li key={idx} className="flex items-center gap-3 group">
                           <button onClick={() => toggleItem(idx)} className="w-5 h-5 rounded-full border-2 border-muted-foreground/30 hover:border-muted-foreground flex items-center justify-center flex-shrink-0 transition-all" />
                           <button type="button" onClick={() => toggleItem(idx)} className="text-sm flex-1 text-left text-foreground py-1">{item.text}{item.from && mixedSources && <span className="ml-2 text-[11px] text-muted-foreground">{item.from}</span>}</button>
+                          {selected.share_key && itemWho(item, socialCache()?.me?.first) && <span className="text-[11px] text-muted-foreground flex-shrink-0">{itemWho(item, socialCache()?.me?.first)}</span>}
                           <button onClick={() => removeItem(idx)} className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 text-muted-foreground/40 hover:text-destructive transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
                         </li>
                   );
@@ -517,7 +563,7 @@ export default function Notes() {
                           <button onClick={() => setShowCheckedItems((v) => !v)} className="text-[10.5px] tracking-[0.16em] uppercase font-semibold text-muted-foreground flex items-center gap-1.5">
                             Completed · {checked.length} <span className="text-[9px]">{showCheckedItems ? "▲" : "▼"}</span>
                           </button>
-                          <button onClick={async () => { if (!confirm(`Clear ${checked.length} completed ${checked.length === 1 ? "item" : "items"}?`)) return; const items = (selected.list_items || []).filter((i) => !i.checked); setSelected({ ...selected, list_items: items }); setNotes(prev => prev.map(n => n.id === selected.id ? { ...n, list_items: items } : n)); await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" }); }} className="text-xs font-medium text-[#A7773F]">Clear {checked.length}</button>
+                          <button onClick={async () => { if (!confirm(`Clear ${checked.length} completed ${checked.length === 1 ? "item" : "items"}?`)) return; const items = (selected.list_items || []).filter((i) => !i.checked); setSelected({ ...selected, list_items: items }); setNotes(prev => prev.map(n => n.id === selected.id ? { ...n, list_items: items } : n)); if (selected.share_key) syncShared([{ type: "clear" }]); else await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" }); }} className="text-xs font-medium text-[#A7773F]">Clear {checked.length}</button>
                         </li>
                       )}
                       {showCheckedItems && checked.map(({ item, idx }) => (
@@ -576,9 +622,34 @@ export default function Notes() {
       ? folders.find((f) => f.id === selected.folder_id)
       : null;
 
+  if (sharedOpen && !selected) {
+    return (
+      <SharedListView
+        list={sharedOpen}
+        toast={toast}
+        onUpdated={(l) => setSharedIn((prev) => prev.map((x) => (x.key === l.key ? l : x)))}
+        onBack={(left) => { setSharedOpen(null); if (left) loadSharedIn(); }}
+      />
+    );
+  }
+
   if (showingDetail) {
     return (
       <div className="max-w-[900px] mx-auto w-full pb-12">
+        {listShare && (
+          <ShareListSheet
+            note={listShare}
+            onClose={() => setListShare(null)}
+            onSendText={() => shareNote(listShare)}
+            onChanged={(members, key, msg) => {
+              const patch = { shared_with: members, share_key: members.length ? key : null };
+              setSelected((sel) => (sel && sel.id === listShare.id ? { ...sel, ...patch } : sel));
+              setNotes((prev) => prev.map((n) => (n.id === listShare.id ? { ...n, ...patch } : n)));
+              setListShare((ls) => (ls ? { ...ls, ...patch } : ls));
+              if (msg) toast({ title: msg });
+            }}
+          />
+        )}
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm px-6 md:px-10 lg:px-14 pb-4 border-b border-border flex items-center gap-2.5" style={{ paddingTop: "1.25rem" }}>
           <button onClick={backToList} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors flex-shrink-0" title="Back">
             <ArrowLeft className="w-4 h-4" />
@@ -601,7 +672,7 @@ export default function Notes() {
               {(isEditing
                 ? <button onClick={() => { persistNote(selected, false); setEditingId(null); }} className="mr-1 bg-[#A7773F] text-[#F7F3EC] rounded-full text-xs px-3.5 py-1.5">Done</button>
                 : <button onClick={() => setEditingId(selected.id)} className="mr-1 border border-[#A7773F] text-[#A7773F] rounded-full text-xs px-3.5 py-1.5">Edit</button>)}
-              <button onClick={() => shareNote(selected)} disabled={sharing} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-full transition-colors disabled:opacity-50" title="Share">
+              <button onClick={() => (selected.note_type === "list" ? setListShare(selected) : shareNote(selected))} disabled={sharing} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-full transition-colors disabled:opacity-50" title="Share">
                 <Share2 className="w-4 h-4" />
               </button>
               <button onClick={() => downloadNote(selected)} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-full transition-colors" title="Download">
@@ -624,6 +695,12 @@ export default function Notes() {
                 {isList && paperBtn}
               </div>
               {selected.updated_date && <p className="text-[11px] text-muted-foreground mt-1 truncate">Edited {new Date(selected.updated_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{isList && hasText(selected.list_note) ? ` · ${firstLine(selected.list_note)}` : ""}</p>}
+              {isList && selected.shared_with?.length > 0 && (
+                <button onClick={() => setListShare(selected)} className="mt-1.5 flex items-center gap-2 text-left">
+                  <span className="flex">{selected.shared_with.slice(0, 4).map((m, i) => <span key={m.id} style={{ marginLeft: i ? -8 : 0 }}><Avatar person={m} size={22} ring="ring-2 ring-background" /></span>)}</span>
+                  <span className="text-[12px] text-muted-foreground">Shared with {selected.shared_with.map((m) => m.first || m.name).join(", ")}</span>
+                </button>
+              )}
             </div>
             {isList ? (
               <>
@@ -779,6 +856,8 @@ export default function Notes() {
         onQuickCapture={(type) => startNewNote(null, type)}
         onOpenCollection={(f) => setOpenCollection(f)}
         onOpenNote={(n) => setSelected(n)}
+        sharedIn={sharedIn}
+        onOpenShared={(l) => setSharedOpen(l)}
         onNewCollection={() => setShowNewCollection(true)}
         onLongPressCollection={(f) => setLongPressFolder(f)}
         onNoteMenu={(n) => setNoteMenu(n)}

@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-05.2",
+    date: "Dec 5",
+    items: [
+      { icon: "users", title: "Share a checklist with friends", body: "Tap share on any checklist to add Guía friends. You can both check things off and add to it, and you'll see who did what.", link: { label: "Open Checklists", to: "/notes" } },
+    ],
+  },
+  {
     id: "2026-12-05.1",
     date: "Dec 5",
     items: [

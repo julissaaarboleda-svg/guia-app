@@ -32,6 +32,14 @@ export const cancelPlan = (id) => after(call("planCancel", { id }));
 export const closePlan = (id) => after(call("planClose", { id }));
 export const markOutside = (id, guest, status) => after(call("planOutside", { id, guest, status }));
 
+// Shared checklists: the list lives in its owner's Notes.
+export const shareList = (noteId, to) => call("listShare", { noteId, to });
+export const unshareList = (noteId, id) => call("listUnshare", { noteId, id });
+export const leaveList = (key) => call("listLeave", { key });
+export const sharedLists = () => call("lists");
+export const getSharedList = (key) => call("listGet", { key });
+export const listOps = (key, ops) => call("listOp", { key, ops });
+
 // Small helpers for the UI.
 export const initials = (name) => String(name || "?").split(/\s+/).map((w) => w[0]).join("").replace(/[^A-Za-zÀ-ÿ]/g, "").slice(0, 2).toUpperCase() || "?";
 const COLORS = ["#A77C81", "#7D8A53", "#A7773F", "#6F7D8C", "#8C6F5A"];
