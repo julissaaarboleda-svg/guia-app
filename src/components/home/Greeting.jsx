@@ -33,13 +33,26 @@ export default function Greeting({ dateStr, greeting, firstName, status, place }
   const sentinel = useRef(null);
   const [stuck, setStuck] = useState(false);
 
+  // Shrink after a real scroll, grow back only near the top. The gap between the two
+  // keeps it from flipping back and forth during the iPhone bounce at the top,
+  // which made Home shake (the header changing size moves everything under it).
   useEffect(() => {
     const el = sentinel.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
-    const root = el.closest("main") || null;
-    const io = new IntersectionObserver(([e]) => setStuck(!e.isIntersecting), { root, threshold: 0 });
-    io.observe(el);
-    return () => io.disconnect();
+    const root = el?.closest("main");
+    const target = root || window;
+    const top = () => (root ? root.scrollTop : window.scrollY);
+    let raf = 0;
+    const on = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const y = top();
+        setStuck((s) => (s ? y > 8 : y > 48));
+      });
+    };
+    on();
+    target.addEventListener("scroll", on, { passive: true });
+    return () => { target.removeEventListener("scroll", on); if (raf) cancelAnimationFrame(raf); };
   }, []);
 
   return (
