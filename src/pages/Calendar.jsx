@@ -143,9 +143,14 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
       if (/\.zip$/i.test(file.name)) { setErr("Unzip the download first, then pick the .ics file inside."); return; }
       text = await file.text();
     } catch { setErr("Couldn't open that file."); return; }
-    const list = parseICS(text);
-    if (!list.length) { setErr(text.includes("BEGIN:VCALENDAR") ? "No upcoming events in the next 3 months." : "That doesn't look like a calendar file (.ics)."); return; }
-    setFound(list); setOff(new Set());
+    if (!text.includes("BEGIN:VCALENDAR")) { setErr("That doesn't look like a calendar file (.ics)."); return; }
+    const r = parseICS(text);
+    if (!r.events.length) {
+      const fmt = (d) => fromIso(d).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      setErr(!r.seen ? "That calendar file is empty. In Calendar on your Mac, select the calendar that has your events before exporting." : `The file has ${r.seen} ${r.seen === 1 ? "event" : "events"}, but none in the next 3 months${r.latest ? ` (the latest is ${fmt(r.latest)})` : ""}. If you have more than one calendar, export the one with your upcoming events.`);
+      return;
+    }
+    setFound(r.events); setOff(new Set());
   };
   const fromShot = async (files) => {
     const list = [...(files || [])].slice(0, 4);
@@ -169,7 +174,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
     const pick = found.filter((_, i) => !off.has(i));
     setBusy(true);
     try {
-      for (const e of pick) await ent.CalEvent.create({ title: e.title, date: e.date, time: e.time || "", end_time: e.end_time || "", location: e.location || "", repeat: e.repeat || "none", until: e.until || "", who: [], visibility: vis, imported: true });
+      for (const e of pick) await ent.CalEvent.create({ title: e.title, date: e.date, time: e.time || "", end_time: e.end_time || "", location: e.location || "", repeat: e.repeat || "none", every: e.every || 1, until: e.until || "", skip: e.skip || [], who: [], visibility: vis, imported: true });
       onDone(pick.length);
     } catch { setErr("Some events couldn't be added. Try again."); setBusy(false); }
   };
@@ -189,7 +194,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
                   <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                   <span className="flex-1 min-w-0">
                     <span className={`block text-[13.5px] truncate ${on ? "text-foreground" : "text-muted-foreground"}`}>{e.title}</span>
-                    <span className="block text-[11.5px] text-muted-foreground">{fromIso(e.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}{e.time ? ` · ${clock(e.time)}` : ""}{e.repeat && e.repeat !== "none" ? ` · repeats ${e.repeat}` : ""}</span>
+                    <span className="block text-[11.5px] text-muted-foreground">{fromIso(e.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}{e.time ? ` · ${clock(e.time)}` : ""}{e.repeat && e.repeat !== "none" ? ` · repeats ${e.every > 1 ? `every ${e.every} ${({ daily: "days", weekly: "weeks", monthly: "months", yearly: "years" })[e.repeat]}` : e.repeat}` : ""}</span>
                   </span>
                 </button>
               </li>

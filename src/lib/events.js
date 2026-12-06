@@ -17,6 +17,7 @@ export const clock = (t) => {
 const mins = (t) => { if (!t) return null; const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
 
 // Every date an event happens on between from and to (ISO strings, inclusive).
+// ev.repeat: none | daily | weekly | monthly | yearly; ev.every: repeat every N (default 1).
 export function occurrences(ev, from, to) {
   if (!ev?.date) return [];
   const out = [];
@@ -28,17 +29,29 @@ export function occurrences(ev, from, to) {
     if (ev.date >= from && ev.date <= to) out.push(ev.date);
     return out;
   }
+  const every = Math.max(1, Number(ev.every) || 1);
   const skip = new Set(ev.skip || []);
-  let d = new Date(start);
-  for (let i = 0; i < 800 && d <= end; i++) {
-    if (until && d > until) break;
-    const s = iso(d);
-    if (d >= first && !skip.has(s)) out.push(s);
-    if (ev.repeat === "weekly") d = addDays(d, 7);
-    else if (ev.repeat === "daily") d = addDays(d, 1);
-    else if (ev.repeat === "monthly") { const n = new Date(start); n.setMonth(start.getMonth() + i + 1); if (n.getDate() !== start.getDate()) n.setDate(0); d = n; }
-    else if (ev.repeat === "yearly") { const n = new Date(start); n.setFullYear(start.getFullYear() + i + 1); d = n; }
-    else break;
+  const nth = (k) => {
+    if (ev.repeat === "daily") return addDays(start, k * every);
+    if (ev.repeat === "weekly") return addDays(start, k * 7 * every);
+    if (ev.repeat === "monthly") { const n = new Date(start.getFullYear(), start.getMonth() + k * every, 1); const last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); n.setDate(Math.min(start.getDate(), last)); return n; }
+    if (ev.repeat === "yearly") { const n = new Date(start.getFullYear() + k * every, start.getMonth(), 1); const last = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(); n.setDate(Math.min(start.getDate(), last)); return n; }
+    return null;
+  };
+  // Jump close to the window instead of walking from a start years ago.
+  let k = 0;
+  if (first > start) {
+    const days = Math.floor((first - start) / 864e5);
+    const per = { daily: 1, weekly: 7, monthly: 28, yearly: 365 }[ev.repeat] * every;
+    k = Math.max(0, Math.floor(days / per) - 2);
+  }
+  if (ev.count) k = Math.min(k, Number(ev.count)); // don't skip past the last one
+  for (let i = 0; i < 400; i++, k++) {
+    if (ev.count && k >= Number(ev.count)) break;
+    const d = nth(k); if (!d) break;
+    if (d > end || (until && d > until)) break;
+    const ds = iso(d);
+    if (d >= first && !skip.has(ds)) out.push(ds);
   }
   return out;
 }
@@ -58,49 +71,67 @@ function parseWhen(prop, val) {
   return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}` };
 }
 
+const WD = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 };
+
 // Events from today through `months` ahead (plus repeating ones still going).
+// Returns { events, seen, latest } so an empty result can say why.
 export function parseICS(text, months = 3, now = new Date()) {
   const lines = unfold(text).split(/\r?\n/);
   const today = iso(now);
   const horizon = iso(new Date(now.getFullYear(), now.getMonth() + months, now.getDate()));
-  const out = [];
+  const raw = [];
   let cur = null;
   for (const line of lines) {
-    if (line === "BEGIN:VEVENT") { cur = {}; continue; }
-    if (line === "END:VEVENT") {
-      if (cur && cur.title && cur.date) {
-        const ev = { title: cur.title, date: cur.date, time: cur.time || "", end_time: cur.end_time || "", location: cur.location || "", repeat: cur.repeat || "none", until: cur.until || "" };
-        const keep = ev.repeat === "none" ? ev.date >= today && ev.date <= horizon : (!ev.until || ev.until >= today) && ev.date <= horizon;
-        if (keep && cur.status !== "CANCELLED") {
-          if (ev.repeat !== "none" && ev.date < today) {
-            const next = occurrences(ev, today, horizon)[0];
-            if (next) out.push({ ...ev, date: next, first_date: ev.date }); // keep the pattern, start from the next one
-          } else out.push(ev);
-        }
-      }
-      cur = null; continue;
-    }
+    const L = line.trim();
+    if (L === "BEGIN:VEVENT") { cur = { skip: [] }; continue; }
+    if (L === "END:VEVENT") { if (cur) raw.push(cur); cur = null; continue; }
     if (!cur) continue;
-    const i = line.indexOf(":"); if (i < 0) continue;
-    const prop = line.slice(0, i).toUpperCase(); const val = line.slice(i + 1);
+    const i = L.indexOf(":"); if (i < 0) continue;
+    const prop = L.slice(0, i).toUpperCase(); const val = L.slice(i + 1);
     const name = prop.split(";")[0];
     if (name === "SUMMARY") cur.title = unescape(val).slice(0, 200);
     else if (name === "LOCATION") cur.location = unescape(val).slice(0, 200);
     else if (name === "STATUS") cur.status = val.trim().toUpperCase();
+    else if (name === "RECURRENCE-ID") cur.override = true;
     else if (name === "DTSTART") { const w = parseWhen(prop, val); if (w) { cur.date = w.date; cur.time = w.time; } }
     else if (name === "DTEND") { const w = parseWhen(prop, val); if (w && w.time) cur.end_time = w.time; }
+    else if (name === "EXDATE") val.split(",").forEach((v) => { const w = parseWhen(prop, v); if (w) cur.skip.push(w.date); });
     else if (name === "RRULE") {
-      const f = (val.match(/FREQ=(\w+)/) || [])[1];
-      const interval = Number((val.match(/INTERVAL=(\d+)/) || [])[1] || 1);
-      cur.repeat = interval === 1 && { DAILY: "daily", WEEKLY: "weekly", MONTHLY: "monthly", YEARLY: "yearly" }[f] || "none";
-      const u = (val.match(/UNTIL=(\d{8})/) || [])[1];
-      if (u) cur.until = `${u.slice(0, 4)}-${u.slice(4, 6)}-${u.slice(6, 8)}`;
+      const get = (k) => (val.match(new RegExp(`${k}=([^;]+)`)) || [])[1];
+      cur.repeat = { DAILY: "daily", WEEKLY: "weekly", MONTHLY: "monthly", YEARLY: "yearly" }[get("FREQ")] || "none";
+      cur.every = Number(get("INTERVAL") || 1);
+      const u = get("UNTIL"); if (u) cur.until = `${u.slice(0, 4)}-${u.slice(4, 6)}-${u.slice(6, 8)}`;
+      if (get("COUNT")) cur.count = Number(get("COUNT"));
+      if (cur.repeat === "weekly" && get("BYDAY")) cur.byday = get("BYDAY").split(",").map((d) => WD[d.replace(/^[+-]?\d+/, "")]).filter((d) => d !== undefined);
     }
   }
-  // Same event listed twice (exported from two calendars): keep one.
-  const seen = new Set();
-  return out.filter((e) => { const k = `${e.title}|${e.date}|${e.time}`; if (seen.has(k)) return false; seen.add(k); return true; })
+  let seen = 0, latest = "";
+  const out = [];
+  for (const c of raw) {
+    if (!c.title || !c.date || c.status === "CANCELLED") continue;
+    seen++;
+    const base = { title: c.title, date: c.date, time: c.time || "", end_time: c.end_time || "", location: c.location || "", repeat: c.repeat || "none", every: c.every || 1, until: c.until || "", count: c.count || 0, skip: c.skip };
+    // A weekly event on several days (Mon, Wed, Fri) becomes one per day.
+    const variants = base.repeat === "weekly" && c.byday && c.byday.length
+      ? c.byday.map((wd) => { const s0 = fromIso(base.date); const shift = (wd - s0.getDay() + 7) % 7; return { ...base, date: iso(addDays(s0, shift)), count: base.count ? Math.ceil(base.count / c.byday.length) : 0 }; })
+      : [base];
+    for (const ev of variants) {
+      if (ev.repeat === "none") {
+        if (ev.date > latest) latest = ev.date;
+        if (ev.date >= today && ev.date <= horizon) out.push(ev);
+        continue;
+      }
+      const next = occurrences(ev, today, horizon)[0];
+      if (!next) { if (ev.date > latest) latest = ev.date; continue; }
+      if (next > latest) latest = next;
+      // Keep the pattern, starting from the next one (count no longer applies from there).
+      out.push({ ...ev, date: next, first_date: ev.date, count: 0, until: ev.until || (ev.count ? iso(fromIso(occurrences({ ...ev, until: "" }, ev.date, "2100-01-01").slice(-1)[0] || ev.date)) : "") });
+    }
+  }
+  const dedupe = new Set();
+  const events = out.filter((e) => { const k = `${e.title}|${e.date}|${e.time}`; if (dedupe.has(k)) return false; dedupe.add(k); return true; })
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  return { events, seen, latest };
 }
 
 // ---- Family callouts ----

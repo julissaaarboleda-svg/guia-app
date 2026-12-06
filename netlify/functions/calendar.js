@@ -64,7 +64,7 @@ function routineEvent(r, tz) {
 // An event made in Guía's calendar, at the person's own local time.
 const RR = { daily: "FREQ=DAILY", weekly: "FREQ=WEEKLY", monthly: "FREQ=MONTHLY", yearly: "FREQ=YEARLY" };
 function calEvent(e, tz) {
-  const rr = RR[e.repeat] ? `${RR[e.repeat]}${e.until ? `;UNTIL=${ymd(e.until)}T235959Z` : ""}` : null;
+  const rr = RR[e.repeat] ? `${RR[e.repeat]}${Number(e.every) > 1 ? `;INTERVAL=${Number(e.every)}` : ""}${e.until ? `;UNTIL=${ymd(e.until)}T235959Z` : ""}` : null;
   const desc = e.location || "";
   if (!/^\d{2}:\d{2}$/.test(e.time || "")) return allDay(`ev-${e.id}`, e.title || "Event", e.date, null, { rrule: rr, desc });
   const t = (x) => `${ymd(e.date)}T${x.replace(":", "")}00`;
