@@ -80,3 +80,12 @@ export function friendAlerts(s) {
   });
   return out.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
 }
+
+// Shared trips: the group shares the itinerary and saved places.
+export const shareTrip = (tripId, to) => call("tripShare", { tripId, to });
+export const setTripRole = (tripId, id, role) => call("tripRole", { tripId, id, role });
+export const unshareTrip = (tripId, id) => call("tripUnshare", { tripId, id });
+export const leaveTrip = (key) => call("tripLeave", { key });
+export const sharedTrips = () => call("trips");
+export const getSharedTrip = (key) => call("tripGet", { key });
+export const setSharedTrip = (key, base, patch) => call("tripSet", { key, base, ...patch });

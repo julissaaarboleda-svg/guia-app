@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ent } from "@/lib/freshEntities";
+import { withSharedTrips, refreshShared } from "@/lib/sharedTrips";
+import { toast } from "sonner";
 import TripDetail from "@/components/travel/TripDetail";
 import JourneyHero from "@/components/journeys/JourneyHero";
 import JourneyCard from "@/components/journeys/JourneyCard";
@@ -35,7 +37,7 @@ export default function Travel() {
   const [knowError, setKnowError] = useState(false);
 
   const load = async () => {
-    const data = await ent.Trip.list("-start_date");
+    const data = await withSharedTrips(await ent.Trip.list("-start_date"));
     setTrips(data);
     setLoading(false);
     const now = new Date();
@@ -54,6 +56,11 @@ export default function Travel() {
   // Deep-link: open a specific trip + tab via query params (from Travel Assistant)
   useEffect(() => {
     if (!trips.length) return;
+    const sharedKey = searchParams.get("sharedTrip");
+    if (sharedKey) {
+      const t = trips.find((tr) => tr.shared_from_key === sharedKey || tr.share_key === sharedKey);
+      if (t) { openTrip(t, "Itinerary"); searchParams.delete("sharedTrip"); setSearchParams(searchParams, { replace: true }); }
+    }
     const openTripId = searchParams.get("openTrip");
     const openTab = searchParams.get("tab");
     if (openTripId) {
@@ -82,6 +89,19 @@ export default function Travel() {
     // "Upcoming" tab (or nowhere, with no dates) and look like nothing happened.
     if (created && created.id) openTrip(created, "Itinerary");
   };
+
+  // Shared trips: show the group's latest plan when one is opened.
+  useEffect(() => {
+    if (!selected?.share_key) return;
+    let alive = true;
+    refreshShared(selected).then((t) => { if (alive && t !== selected) setSelected(t); });
+    return () => { alive = false; };
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const show = (e) => toast(e.detail);
+    window.addEventListener("guia:trip-note", show);
+    return () => window.removeEventListener("guia:trip-note", show);
+  }, []);
 
   const openTrip = (trip, tab = "Itinerary", date = null, add = null) => {
     setSelected(trip);

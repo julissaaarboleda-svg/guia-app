@@ -206,6 +206,151 @@ exports.handler = async (event, context) => {
       return json(200, { sent });
     }
 
+    // ---- Shared trips ----
+    // The trip stays in its owner's Journeys. The group shares the itinerary
+    // and saved places; packing, budget and memories stay each person's own.
+    // tripshares/<owner>__<tripId> { owner, ownerCard, tripId, members[{...card, role}] }
+    // role "add" (add only) or "edit" (change and remove too). tripidx/<uid>/<key>.
+    if (["tripShare", "tripRole", "tripUnshare", "tripLeave", "trips", "tripGet", "tripSet"].includes(action)) {
+      const data = getStore("guia-data");
+      const tripKey = (owner, tid) => `${owner}/Trip/${tid}`;
+      const split = (k) => { const [owner, tid] = String(k || "").split("__"); return owner && tid ? { owner, tid } : null; };
+      const SHARED = ["id", "title", "cities", "country", "flag_emoji", "start_date", "end_date", "hero_image_url", "hero_image_pos", "itinerary", "wish_list", "description"];
+      const out = (key, sh, trip) => {
+        const o = { key, mine: sh.owner === me, owner: sh.ownerCard, members: sh.members, role: sh.owner === me ? "admin" : ((sh.members.find((m) => m.id === me) || {}).role || "add") };
+        SHARED.forEach((k) => { o[k] = trip[k] !== undefined ? trip[k] : (k === "itinerary" || k === "wish_list" || k === "cities" ? [] : null); });
+        o.updated = trip.updated_date || "";
+        return o;
+      };
+      const access = async (key) => {
+        const p = split(key); if (!p) return null;
+        const sh = await get(`tripshares/${key}`);
+        if (!sh || (p.owner !== me && !sh.members.some((m) => m.id === me))) return null;
+        const trip = await data.get(tripKey(p.owner, p.tid), { type: "json" });
+        return trip ? { ...p, sh, trip } : null;
+      };
+      const saveGroup = async (key, sh) => {
+        if (sh.members.length) await put(`tripshares/${key}`, sh); else await store.delete(`tripshares/${key}`);
+        const t = await data.get(tripKey(sh.owner, sh.tripId), { type: "json" });
+        if (t) await data.setJSON(tripKey(sh.owner, sh.tripId), { ...t, shared_with: sh.members, share_key: sh.members.length ? key : null });
+      };
+
+      if (action === "tripShare") {
+        const tid = clean(body.tripId, 120);
+        const trip = await data.get(tripKey(me, tid), { type: "json" });
+        if (!trip) return json(404, { error: "Trip not found" });
+        const key = `${me}__${tid}`;
+        const mine = await meCard();
+        const sh = (await get(`tripshares/${key}`)) || { owner: me, tripId: tid, members: [], created: new Date().toISOString() };
+        sh.ownerCard = card(mine);
+        for (const fid of (Array.isArray(body.to) ? body.to : []).map((x) => clean(x, 120)).slice(0, 20)) {
+          if (sh.members.some((m) => m.id === fid) || !(await isFriend(fid))) continue;
+          const prof = (await get(`profiles/${fid}`)) || (await get(`friends/${me}/${fid}`));
+          if (!prof) continue;
+          sh.members.push({ ...card({ ...prof, id: fid }), role: "add" });
+          await put(`tripidx/${fid}/${key}`, { key, since: new Date().toISOString() });
+          await notify(fid, "shares", { title: `${mine.first} added you to a trip`, body: clean(trip.title, 80) || "A trip", url: `/travel?sharedTrip=${encodeURIComponent(key)}`, tag: `trip-${key}` });
+        }
+        await saveGroup(key, sh);
+        return json(200, { key, members: sh.members });
+      }
+      if (action === "tripRole" || action === "tripUnshare") {
+        const key = `${me}__${clean(body.tripId, 120)}`;
+        const sh = await get(`tripshares/${key}`);
+        if (!sh) return json(200, { members: [] });
+        const fid = clean(body.id, 120);
+        if (action === "tripRole") sh.members = sh.members.map((m) => (m.id === fid ? { ...m, role: body.role === "edit" ? "edit" : "add" } : m));
+        else {
+          const drop = fid ? [fid] : sh.members.map((m) => m.id);
+          sh.members = sh.members.filter((m) => !drop.includes(m.id));
+          await Promise.all(drop.map((d) => store.delete(`tripidx/${d}/${key}`)));
+        }
+        await saveGroup(key, sh);
+        return json(200, { key, members: sh.members });
+      }
+      if (action === "tripLeave") {
+        const key = clean(body.key, 260);
+        const sh = await get(`tripshares/${key}`);
+        await store.delete(`tripidx/${me}/${key}`);
+        if (sh) { sh.members = sh.members.filter((m) => m.id !== me); await saveGroup(key, sh); }
+        return json(200, { ok: true });
+      }
+      if (action === "trips") {
+        const trips = [];
+        for (const k of await keys(`tripidx/${me}/`)) {
+          const key = k.slice(`tripidx/${me}/`.length);
+          const a = await access(key);
+          if (a) trips.push(out(key, a.sh, a.trip)); else await store.delete(k);
+        }
+        return json(200, { trips });
+      }
+
+      const key = clean(body.key, 260);
+      const a = await access(key);
+      if (!a) return json(404, { error: "This trip isn't shared with you anymore." });
+      if (action === "tripGet") return json(200, out(key, a.sh, a.trip));
+
+      // tripSet: apply what changed since the copy the person had (base) onto
+      // the newest trip, so the group's additions never overwrite each other.
+      const role = a.owner === me ? "admin" : ((a.sh.members.find((m) => m.id === me) || {}).role || "add");
+      const canEdit = role !== "add";
+      const mine = await meCard();
+      const who = mine.first || "A friend";
+      const STAMP = ["added_by", "added_by_id"];
+      const fp = (x) => JSON.stringify(Object.keys(x || {}).filter((k) => !STAMP.includes(k)).sort().map((k) => [k, x[k]]));
+      const base = body.base || {};
+      let blocked = false;
+      const trip = { ...a.trip };
+
+      if (Array.isArray(body.itinerary)) {
+        const dk = (d) => d.date || `d${d.day}`;
+        const cur = (trip.itinerary || []).map((d) => ({ ...d, activities: [...(d.activities || [])] }));
+        const baseDays = Array.isArray(base.itinerary) ? base.itinerary : [];
+        const subKeys = new Set(body.itinerary.map(dk));
+        for (const sd of body.itinerary) {
+          const bd = baseDays.find((d) => dk(d) === dk(sd));
+          let cd = cur.find((d) => dk(d) === dk(sd));
+          const subActs = sd.activities || [];
+          const baseActs = (bd && bd.activities) || [];
+          const baseSet = new Set(baseActs.map(fp)), subSet = new Set(subActs.map(fp));
+          const added = subActs.filter((x) => !baseSet.has(fp(x))).map((x) => (x.added_by ? x : { ...x, added_by: who, added_by_id: me }));
+          const removed = new Set(baseActs.filter((x) => !subSet.has(fp(x))).map(fp));
+          if (removed.size && !canEdit) { blocked = true; }
+          if (!cd) {
+            const { activities: _acts, ...rest } = sd; void _acts;
+            cd = { ...rest, activities: [] }; cur.push(cd);
+          } else if (canEdit) {
+            const { activities: _acts, ...rest } = sd; void _acts;
+            Object.assign(cd, rest);
+          }
+          cd.activities = cd.activities.filter((x) => !(canEdit && removed.has(fp(x)))).concat(added.filter((x) => !cd.activities.some((y) => fp(y) === fp(x))))
+            .sort((p, q) => String(p.time || "99").localeCompare(String(q.time || "99")));
+        }
+        const goneDays = baseDays.filter((d) => !subKeys.has(dk(d)));
+        if (goneDays.length && !canEdit) blocked = true;
+        trip.itinerary = cur.filter((d) => !(canEdit && goneDays.some((g) => dk(g) === dk(d))))
+          .sort((p, q) => String(p.date || "").localeCompare(String(q.date || "")) || (Number(p.day) || 0) - (Number(q.day) || 0));
+      }
+      if (Array.isArray(body.wish_list)) {
+        const cur = [...(trip.wish_list || [])];
+        const baseW = Array.isArray(base.wish_list) ? base.wish_list : [];
+        const baseById = new Map(baseW.map((w) => [w.id, w]));
+        const subIds = new Set(body.wish_list.map((w) => w.id));
+        for (const w of body.wish_list) {
+          const b = baseById.get(w.id);
+          const i = cur.findIndex((x) => x.id === w.id);
+          if (!b) { if (i < 0) cur.push(w.added_by ? w : { ...w, added_by: who, added_by_id: me }); }
+          else if (fp(b) !== fp(w)) { if (canEdit) { if (i >= 0) cur[i] = { ...cur[i], ...w }; } else blocked = true; }
+        }
+        const gone = baseW.filter((w) => !subIds.has(w.id));
+        if (gone.length) { if (canEdit) { for (const g of gone) { const i = cur.findIndex((x) => x.id === g.id); if (i >= 0) cur.splice(i, 1); } } else blocked = true; }
+        trip.wish_list = cur;
+      }
+      trip.updated_date = new Date().toISOString();
+      await data.setJSON(tripKey(a.owner, a.tid), trip);
+      return json(200, { ...out(key, a.sh, trip), blocked: blocked ? `Only ${a.sh.ownerCard?.first || "the trip's admin"} or someone who can edit can change or remove things here. Your additions were saved.` : "" });
+    }
+
     // ---- Shared checklists ----
     // The list stays in its owner's own Notes; friends it's shared with read
     // and change it through here. shares/<owner>__<noteId> { owner, ownerCard,

@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-05.4",
+    date: "Dec 5",
+    items: [
+      { icon: "trip", title: "Plan trips with friends", body: "Add Guía friends to a trip from the ⋯ menu. You plan the itinerary and saved places together, and everyone keeps their own packing list, budget and memories.", link: { label: "Open Journeys", to: "/travel" } },
+    ],
+  },
+  {
     id: "2026-12-05.3",
     date: "Dec 5",
     items: [

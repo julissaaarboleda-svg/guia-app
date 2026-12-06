@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { toast } from "sonner";
 import { saveFile } from "@/lib/saveFile";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 import ImageAdjuster from "@/components/ui/ImageAdjuster";
@@ -6,7 +7,10 @@ import { searchCities, searchCountries } from "@/lib/cityData";
 import { parseISO, eachDayOfInterval, format } from "date-fns";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { ArrowLeft, Edit2, Check, X, Trash2, Download, Plus, Upload, ImageIcon, MoreVertical, Move } from "lucide-react";
+import { ArrowLeft, Edit2, Check, X, Trash2, Download, Plus, Upload, ImageIcon, MoreVertical, Move, Users } from "lucide-react";
+import TripGroupSheet from "@/components/travel/TripGroupSheet";
+import Avatar from "@/components/social/Avatar";
+import { noteOwnShare } from "@/lib/sharedTrips";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import SavedTab from "./saved/SavedTab";
 import PackingTab from "./PackingTab";
@@ -34,6 +38,8 @@ const statusColors = {
 };
 
 export default function TripDetail({ trip, onBack, onUpdate, initialTab, initialEditOpen, initialDate, initialAdd }) {
+  const [showGroup, setShowGroup] = useState(false);
+  const isGuest = !!trip.shared_from; // a trip a friend shared with me
   const [tab, setTab] = useState(initialTab && TABS.some(t => t.id === initialTab) ? initialTab : "Itinerary");
   const [editing, setEditing] = useState(!!initialEditOpen);
   const [citySuggestions, setCitySuggestions] = useState([]);
@@ -173,16 +179,19 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
                   <MoreVertical className="w-5 h-5" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-44 rounded-lg">
-                <DropdownMenuItem onClick={() => setEditing(true)} className="gap-2 cursor-pointer">
-                  <Edit2 className="w-4 h-4" /> Edit trip
+              <DropdownMenuContent align="end" className="w-48 rounded-lg">
+                <DropdownMenuItem onClick={() => setShowGroup(true)} className="gap-2 cursor-pointer">
+                  <Users className="w-4 h-4" /> {isGuest || trip.shared_with?.length ? "Trip group" : "Share with friends"}
                 </DropdownMenuItem>
+                {!isGuest && <DropdownMenuItem onClick={() => setEditing(true)} className="gap-2 cursor-pointer">
+                  <Edit2 className="w-4 h-4" /> Edit trip
+                </DropdownMenuItem>}
                 <DropdownMenuItem onClick={exportPdf} className="gap-2 cursor-pointer">
                   <Download className="w-4 h-4" /> Export PDF
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={deleteTrip} className="gap-2 cursor-pointer text-destructive focus:text-destructive">
+                {!isGuest && <DropdownMenuItem onClick={deleteTrip} className="gap-2 cursor-pointer text-destructive focus:text-destructive">
                   <Trash2 className="w-4 h-4" /> Delete trip
-                </DropdownMenuItem>
+                </DropdownMenuItem>}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
@@ -220,10 +229,23 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
                   </p>
                 </div>
               </button>
-
+              {(isGuest || trip.shared_with?.length > 0) && (
+                <button onClick={() => setShowGroup(true)} className="mt-2 flex items-center gap-2 text-left">
+                  <span className="flex">{[...(isGuest ? [trip.shared_from] : []), ...(trip.shared_with || [])].filter(Boolean).slice(0, 4).map((m, i) => <span key={m.id || i} style={{ marginLeft: i ? -8 : 0 }}><Avatar person={m} size={24} ring="ring-2 ring-background" /></span>)}</span>
+                  <span className="text-[12px] text-muted-foreground">{isGuest ? `Shared by ${trip.shared_from.first || trip.shared_from.name}` : `With ${trip.shared_with.map((m) => m.first || m.name).join(", ")}`}</span>
+                </button>
+              )}
             </>
           )}
         </div>
+        {showGroup && (
+          <TripGroupSheet
+            trip={trip}
+            onClose={() => setShowGroup(false)}
+            onChanged={(members, key, msg) => { onUpdate(noteOwnShare(trip, members, key)); if (msg) toast(msg); }}
+            onLeft={async () => { try { await ent.Trip.delete(trip.id); } catch { /* ignore */ } setShowGroup(false); onBack(); }}
+          />
+        )}
 
         {/* Edit modal */}
         {editing && (

@@ -256,6 +256,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
 
           {/* ---------------- ACTIONS ---------------- */}
           <div className={`flex items-center justify-end gap-3 mt-2 pt-1.5 ${showExtra && activity.notes ? "" : "border-t border-border/60"}`}>
+            {activity.added_by && <span className="mr-auto font-body text-[11px] text-muted-foreground">added by {activity.added_by}</span>}
             <button
               onClick={onEdit}
               className="text-muted-foreground/70 hover:text-foreground transition-colors"

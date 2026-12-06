@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { sharedInfo, routeSharedUpdate } from "@/lib/sharedTrips";
 
 // The data service can return a stale list for a moment after a write, so a
 // freshly added item may be missing (or a deleted one still shown) until the
@@ -38,6 +39,8 @@ function wrap(name) {
       return rec;
     },
     update: async (id, data) => {
+      // Trips shared with friends: the group's parts go through the friends' service.
+      if (name === "Trip" && sharedInfo(id)) return routeSharedUpdate(api, id, data);
       const res = await api.update(id, data);
       const s = slot(name);
       s.patched.set(id, { ...(s.patched.get(id) || {}), ...data });
