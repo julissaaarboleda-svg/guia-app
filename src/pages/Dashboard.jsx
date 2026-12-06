@@ -354,7 +354,6 @@ export default function Dashboard() {
       )}
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} />}
       <FriendAlerts social={social} />
-      {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} />}
       {aiPlan?.plan === "trial" && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
         <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-card border border-border/60 text-muted-foreground"}`}>
           {aiPlan.trialDaysLeft <= 3
@@ -374,6 +373,7 @@ export default function Dashboard() {
         rings={progress}
         onCustomizeRings={() => setRingsOpen(true)}
       />
+      {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} />}
 
       {loaded && <WeekFocus prefs={prefs} isDone={isPickDone} onToggle={toggleWeekPick} />}
 
