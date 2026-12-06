@@ -40,6 +40,10 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
           <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
         </button>
       )}
+      <div className="flex items-baseline justify-between px-1.5 pb-1 text-[11px] text-muted-foreground">
+        <span>{days[0].getMonth() === days[6].getMonth() ? days[0].toLocaleDateString("en-US", { month: "long" }) : `${days[0].toLocaleDateString("en-US", { month: "short" })} – ${days[6].toLocaleDateString("en-US", { month: "short" })}`}</span>
+        <span>{days[0].toLocaleDateString("en-US", { month: "short", day: "numeric" })} – {days[6].toLocaleDateString("en-US", days[0].getMonth() === days[6].getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" })}</span>
+      </div>
       <div className="grid grid-cols-7 gap-1">
         {days.map((d) => {
           const ds = iso(d);
