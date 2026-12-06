@@ -83,7 +83,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
     setBusy(true); setErr("");
     if (isBday) {
       const by = Number(f.born_year);
-      const rec = { kind: "birthday", title: birthdayName(f.title.trim()), date: f.date, time: "", end_time: "", repeat: "yearly", every: 1, born_year: by > 1900 && by <= new Date().getFullYear() ? by : null, remind: f.remind || "week", visibility: f.visibility, who: f.who || [], location: "", place_name: "" };
+      const rec = { kind: "birthday", title: birthdayName(f.title.trim()), date: f.date, time: "", end_time: "", repeat: "yearly", every: 1, born_year: by > 1900 && by <= new Date().getFullYear() ? by : null, remind: f.remind || "day", remind_set: !!f.remind_set, visibility: f.visibility, who: f.who || [], location: "", place_name: "" };
       try { if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec); onSaved(); }
       catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
       return;
@@ -111,7 +111,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
         {[["", "Event", "📅"], ["birthday", "Birthday", "🎂"], ...(editing ? [] : [["trip", "Trip", "✈️"], ["dinner", "Dinner", "🍽️"], ["party", "Party", "🎉"]])].map(([k, l, e]) => {
           const on = (f.kind || "") === k;
           return (
-            <button key={l} type="button" onClick={() => (["trip", "dinner", "party"].includes(k) ? onType?.(k, f.date) : setF((x) => ({ ...x, kind: k, ...(k === "birthday" ? { title: birthdayName(x.title), remind: x.remind || "week" } : {}) })))}
+            <button key={l} type="button" onClick={() => (["trip", "dinner", "party"].includes(k) ? onType?.(k, f.date) : setF((x) => ({ ...x, kind: k, ...(k === "birthday" ? { title: birthdayName(x.title), remind: x.remind || "day" } : {}) })))}
               className={`rounded-xl py-2 flex flex-col items-center gap-0.5 text-[11px] border ${on ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card border-border text-muted-foreground"}`}>
               <span className="text-[17px] leading-none" aria-hidden="true">{e}</span>{l}
             </button>
@@ -127,7 +127,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
           </div>
           <p className="text-[11.5px] text-muted-foreground mt-1.5">Add the year to see how old they're turning.</p>
           <Label>Remind me</Label>
-          <Chips options={[["day", "Day of"], ["week", "1 week before"], ["both", "Both"]]} value={f.remind || "week"} onChange={(v) => setF((x) => ({ ...x, remind: v }))} />
+          <Chips options={[["day", "Day of"], ["week", "1 week before"], ["both", "Both"]]} value={f.remind_set ? (f.remind || "day") : "day"} onChange={(v) => setF((x) => ({ ...x, remind: v, remind_set: true }))} />
           <Label>Who can see it</Label>
           <Chips options={visOptions(groupLabel).filter(([v]) => v !== "busy")} value={f.visibility === "busy" ? "family" : f.visibility} onChange={(v) => setF((x) => ({ ...x, visibility: v }))} />
           {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
@@ -211,7 +211,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
     const pick = found.filter((_, i) => !off.has(i));
     setBusy(true);
     try {
-      for (const e of pick) await ent.CalEvent.create({ ...(e.kind === "birthday" ? { kind: "birthday", born_year: e.born_year || null, remind: "week" } : {}), title: e.title, date: e.date, time: e.time || "", end_time: e.end_time || "", location: e.location || "", repeat: e.repeat || "none", every: e.every || 1, until: e.until || "", skip: e.skip || [], who: [], visibility: vis, imported: true });
+      for (const e of pick) await ent.CalEvent.create({ ...(e.kind === "birthday" ? { kind: "birthday", born_year: e.born_year || null, remind: "day" } : {}), title: e.title, date: e.date, time: e.time || "", end_time: e.end_time || "", location: e.location || "", repeat: e.repeat || "none", every: e.every || 1, until: e.until || "", skip: e.skip || [], who: [], visibility: vis, imported: true });
       onDone(pick.length);
     } catch { setErr("Some events couldn't be added. Try again."); setBusy(false); }
   };
@@ -443,7 +443,7 @@ export default function CalendarPage() {
       for (const e of events) {
         if (e.kind || e.time) continue;
         if (looksLikeBirthday(e.title) || (e.imported && e.repeat === "yearly")) {
-          const patch = { kind: "birthday", title: birthdayName(e.title), repeat: "yearly", every: 1, remind: "week" };
+          const patch = { kind: "birthday", title: birthdayName(e.title), repeat: "yearly", every: 1, remind: "day" };
           Object.assign(e, patch);
           ent.CalEvent.update(e.id, patch).catch(() => {});
         }

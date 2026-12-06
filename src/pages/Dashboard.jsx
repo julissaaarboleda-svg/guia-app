@@ -220,7 +220,7 @@ export default function Dashboard() {
   }, []);
   const plansForHome = useMemo(() => (social?.plans || []).map((p) => ({ ...p, myStatus: p.mine ? "in" : p.guests?.find((g) => g.id === social?.me?.id)?.status })), [social]);
   useEffect(() => { ent.CalEvent.list("date").then((e) => setCalEvents(e || [])).catch(() => {}); }, []);
-  const comingUp = useMemo(() => buildComingUp({ plans: plansForHome, events: calEvents }), [plansForHome, calEvents]);
+  const comingUp = useMemo(() => buildComingUp({ plans: plansForHome }), [plansForHome]);
   const progress = useMemo(() => {
     const list = buildProgress({ routines, selection: prefs?.life_rings, trips, projects, goals, finItems: allFin, business: bizProgress, spending: spendingProgress, credit: creditProg });
     // Until everything is in, show quiet empty rings with their labels.

@@ -43,7 +43,7 @@ export default async () => {
     if (!e || e.kind !== "birthday" || !e.date) continue;
     const md = String(e.date).slice(5);
     const uid = b.key.split("/")[0];
-    const remind = e.remind || "week";
+    const remind = e.remind_set ? (e.remind || "day") : "day"; // day of, unless they chose otherwise
     const name = String(e.title || "Someone");
     const pos = /s$/i.test(name) ? `${name}’` : `${name}’s`;
     if (md === today.slice(5) && remind !== "week") {

@@ -94,7 +94,6 @@ export default function SharePlanSheet({ place, mode, onClose, onDone, initialDa
     const extra = outsideDraft.trim() && !outsideNames.some((x) => x.toLowerCase() === outsideDraft.trim().toLowerCase()) ? [outsideDraft.trim().slice(0, 40)] : [];
     const allOutside = [...outsideNames, ...extra];
     if (extra.length) { setOutsideNames(allOutside); setOutsideDraft(""); }
-    if (plan && !picked.length && !invitees.length && !allOutside.length) { setErr("Pick who's going."); return; }
     setSaving(true); setErr("");
     try {
       if (plan) {
@@ -243,7 +242,7 @@ export default function SharePlanSheet({ place, mode, onClose, onDone, initialDa
         {toText ? (
           <button type="button" onClick={() => textOutside(toText)} className="mt-4 w-full h-12 rounded-full bg-[#A7773F] text-white text-[14px]">Text the plan</button>
         ) : <button type="button" disabled={saving} onClick={send} className="mt-4 w-full h-12 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[14px] flex items-center justify-center gap-2">
-          {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (outside && !picked.length && !invitees.length ? "Save plan" : "Send plan") : "Share"}
+          {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (!picked.length && !invitees.length ? "Save plan" : "Send plan") : "Share"}
         </button>}
         <p className="text-[11.5px] text-[#8A8076] mt-2 text-center">
           {toText ? `Saved. Now text it to ${outsideNames.length <= 2 ? outsideNames.join(" and ") : "everyone not on Guía"}.` : plan ? (outside ? `Next you'll text the plan to ${outsideNames.length <= 2 ? outsideNames.join(" and ") : "them"}.` : "Friends see it in Saved places and on Home, and can tap I'm in.") : "They get the place, photo and links. Your notes and stars stay private."}

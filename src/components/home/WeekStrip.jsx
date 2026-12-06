@@ -17,14 +17,15 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
   const today = items.filter((x) => x.date === todayIso);
   const nextToday = today.find((x) => x.time && x.time >= nowHM) || today.find((x) => !x.time && (x.kind === "event" || x.kind === "plan"));
   const tomorrowIso = iso(addDays(now, 1));
-  const nextLater = !nextToday && items.find((x) => x.date === tomorrowIso);
+  // Nothing left today: the next day that has something.
+  const nextLater = !nextToday && items.find((x) => x.date > todayIso);
   const next = nextToday || nextLater;
 
   // Birthdays: today, or coming up within a week (when asked to be reminded early).
   const bdays = (events || []).filter((e) => e.kind === "birthday").map((e) => {
     const d = occurrences(e, todayIso, iso(addDays(now, 7)))[0];
     return d ? { e, d, n: Math.round((new Date(`${d}T12:00:00`) - new Date(`${todayIso}T12:00:00`)) / 864e5) } : null;
-  }).filter(Boolean).filter((b) => b.n === 0 || (b.n === 7 || b.n <= 3) && b.e.remind !== "day").sort((a, b) => a.n - b.n);
+  }).filter(Boolean).filter((b) => b.n === 0 || (b.n === 7 || b.n <= 3) && b.e.remind_set && b.e.remind !== "day").sort((a, b) => a.n - b.n);
   const bday = bdays[0];
   const firstName = (n) => String(n || "").split(" ")[0];
 
@@ -57,7 +58,7 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
       <button type="button" onClick={() => navigate(`/calendar${next ? `?date=${next.date}` : ""}`)} className="w-full flex items-center gap-2 border-t border-border/60 mt-2 pt-2 px-1.5 text-left">
         {next && <span className="w-[3px] h-4 rounded-full flex-shrink-0" style={{ background: KIND_COLOR[next.kind] }} />}
         <span className="flex-1 min-w-0 truncate text-[12.5px] text-foreground">
-          {next ? <>{nextToday ? "Next" : "Tomorrow"}: <span className="font-medium">{next.title}</span>{next.time ? ` · ${clock(next.time)}` : ""}</> : <span className="text-muted-foreground">Nothing planned today</span>}
+          {next ? <>{nextToday ? "Next" : next.date === tomorrowIso ? "Tomorrow" : new Date(`${next.date}T12:00:00`).toLocaleDateString("en-US", next.date <= iso(addDays(now, 6)) ? { weekday: "long" } : { month: "short", day: "numeric" })}: <span className="font-medium">{next.title}</span>{next.time ? ` · ${clock(next.time)}` : ""}</> : <span className="text-muted-foreground">Nothing planned today</span>}
         </span>
         <span className="text-[12px] text-[#A7773F] font-medium inline-flex items-center flex-shrink-0">Calendar <ChevronRight className="w-3.5 h-3.5" /></span>
       </button>
