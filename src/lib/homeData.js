@@ -105,7 +105,7 @@ export function buildFocusItems({ tasks = [], goals = [], projects = [], finItem
   items.length = 0; items.push(...forToday);
 
   items.sort((a, b) => (a.dueIn - b.dueIn) || ((PRIORITY_WEIGHT[b.priority] || 2) - (PRIORITY_WEIGHT[a.priority] || 2)));
-  return { items: items.slice(0, 3), total: items.length };
+  return { items: items.slice(0, 3), all: [...items], total: items.length };
 }
 
 function tripRange(t) {

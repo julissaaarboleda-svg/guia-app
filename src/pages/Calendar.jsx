@@ -432,6 +432,12 @@ export default function CalendarPage() {
   const [s, setS] = useState(socialCache());
   const [contacts, setContacts] = useState([]);
   const wantGroup = useRef(!!(params.get("family") || params.get("group")));
+  // From Home's "Add to this day": open a new event on that date.
+  useEffect(() => {
+    if (!params.get("add")) return;
+    setSheet({ kind: "event", initial: { date: params.get("date") || iso(new Date()), who: [] } });
+    const p = new URLSearchParams(params); p.delete("add"); setParams(p, { replace: true });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = async () => {
     const [events, tasks, goals, fin, trips] = await Promise.all([

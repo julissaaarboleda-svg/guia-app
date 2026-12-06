@@ -234,10 +234,6 @@ export default function Dashboard() {
     const base = buildDailyStatus({ tasks, trips, finItems, goals });
     return routinesLeft ? `${base} · ${routinesLeft} routine${routinesLeft === 1 ? "" : "s"} left` : base;
   }, [tasks, trips, finItems, goals, routinesLeft]);
-  const overdue = useMemo(() => {
-    const t0 = dayKey();
-    return tasks.filter((t) => !t.completed && t.due_date && String(t.due_date).slice(0, 10) < t0).length;
-  }, [tasks]);
   const toggleRoutineStep = async (r, stepId) => {
     const log = toggleStep(r, stepId);
     setRoutines((list) => list.map((x) => (x.id === r.id ? { ...x, log } : x)));
@@ -328,6 +324,7 @@ export default function Dashboard() {
       await ent.Project.update(item.refId, { tasks: tks });
     } else if (item.kind === "bill") {
       setFinItems((prev) => prev.map((f) => (f.id === item.refId ? { ...f, paid: true } : f)));
+      setAllFin((prev) => prev.map((f) => (f.id === item.refId ? { ...f, paid: true } : f)));
       await ent.FinanceItem.update(item.refId, { paid: true });
     } else if (item.kind === "pack") {
       const t = trips.find((x) => x.id === item.refId);
@@ -373,14 +370,14 @@ export default function Dashboard() {
         rings={progress}
         onCustomizeRings={() => setRingsOpen(true)}
       />
-      {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} />}
+      {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} focusAll={focus.all} onComplete={completeFocus} starIds={starIds} />}
 
       {loaded && <WeekFocus prefs={prefs} isDone={isPickDone} onToggle={toggleWeekPick} />}
 
       <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-x-8 lg:gap-y-6 lg:items-start">
       <Reveal delay={0.06} className="lg:col-start-1 lg:row-start-1 min-w-0">
         {loaded ? (
-          <TodaysFocus items={focus.items} total={focus.total} starIds={starIds} onComplete={completeFocus} routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} overdue={overdue} undated={undated} />
+          <TodaysFocus routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} undated={undated} />
         ) : (
           <section>
             <div className="flex items-end justify-between mb-2.5">
