@@ -4,6 +4,7 @@ import { ArrowLeft, Plus, Send, Check, X, Loader2, UserPlus } from "lucide-react
 import Avatar from "@/components/social/Avatar";
 import { loadSocial, socialCache, shareList, unshareList, leaveList, getSharedList, listOps } from "@/lib/social";
 import { isPantry } from "@/lib/pantry";
+import { byAisle, isGroceryTitle } from "@/lib/aisles";
 
 const first = (p) => p?.first || String(p?.name || "").split(" ")[0] || "a friend";
 const names = (list) => {
@@ -113,6 +114,9 @@ export function SharedListView({ list: initial, onBack, onUpdated, toast }) {
   const [text, setText] = useState("");
   const [err, setErr] = useState("");
   const [showDone, setShowDone] = useState(false);
+  const aisleKey = `guia-aisle-${initial.key}`;
+  const [aisle, setAisleState] = useState(() => { try { const v = localStorage.getItem(aisleKey); return v != null ? v === "1" : isGroceryTitle(initial.title); } catch { return isGroceryTitle(initial.title); } });
+  const setAisle = (on) => { setAisleState(on); try { localStorage.setItem(aisleKey, on ? "1" : "0"); } catch { /* ignore */ } };
   const inputRef = useRef(null);
   const meFirst = socialCache()?.me?.first;
 
@@ -181,9 +185,19 @@ export function SharedListView({ list: initial, onBack, onUpdated, toast }) {
           <button onClick={add} aria-label="Add item" className="bg-[#A7773F] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl flex-shrink-0"><Plus className="w-4 h-4" /></button>
         </div>
         {err && <p className="text-[12.5px] text-[#8F5F65]">{err}</p>}
-        {items.length > 0 && <p className="text-xs text-muted-foreground">{open.length} to do · {done.length} done</p>}
+        {items.length > 0 && (
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted-foreground">{open.length} to do · {done.length} done</p>
+            <button type="button" onClick={() => setAisle(!aisle)} className={`text-[11.5px] px-3 py-1 rounded-full border ${aisle ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>By aisle</button>
+          </div>
+        )}
         <ul className="space-y-1.5">
-          {open.filter(({ item }) => !isPantry(item)).map(row)}
+          {aisle ? byAisle(open.filter(({ item }) => !isPantry(item))).map((g) => (
+            <li key={g.id}>
+              <p className="flex justify-between text-[10.5px] tracking-[0.16em] uppercase font-semibold pt-2 pb-1" style={{ color: g.color }}><span>{g.label}</span><span>{g.entries.length}</span></p>
+              <ul className="space-y-1.5">{g.entries.map(row)}</ul>
+            </li>
+          )) : open.filter(({ item }) => !isPantry(item)).map(row)}
           {open.some(({ item }) => isPantry(item)) && <li className="pt-2.5 mt-1 border-t border-border"><p className="text-[10.5px] tracking-[0.16em] uppercase font-semibold text-[#7D8A53]">Pantry · you may have these</p></li>}
           {open.filter(({ item }) => isPantry(item)).map(row)}
           {open.length === 0 && done.length > 0 && <li className="text-sm text-muted-foreground py-1">All done. Nice work.</li>}

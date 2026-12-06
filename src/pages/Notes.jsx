@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { ShareListSheet, SharedListView, itemWho } from "@/components/notes/SharedList";
 import Avatar from "@/components/social/Avatar";
+import GroceryStarterSheet from "@/components/notes/GroceryStarter";
+import { AISLES, byAisle, isGroceryTitle } from "@/lib/aisles";
 import { sharedLists as fetchSharedLists, getSharedList, listOps, socialCache } from "@/lib/social";
 import { cleanNote, BEAUTY_WORDS } from "@/lib/places";
 import { saveFile } from "@/lib/saveFile";
@@ -87,6 +89,8 @@ export default function Notes() {
   const [sharedIn, setSharedIn] = useState([]); // lists friends shared with me
   const [sharedOpen, setSharedOpen] = useState(null);
   const pendingOpen = useRef(null);
+  const [starterOpen, setStarterOpen] = useState(false);
+  const [aisleTick, setAisleTick] = useState(0); // re-render after the By aisle switch
   // ?places=plans (from Home) opens Saved places with plans showing.
   const { search: urlSearch } = useLocation();
   const placesParam = new URLSearchParams(urlSearch).get("places");
@@ -270,6 +274,32 @@ export default function Notes() {
     const n = notes.find((x) => x.id === pendingOpen.current);
     if (n) { pendingOpen.current = null; setSelected(n); }
   }, [notes]);
+
+  // "By aisle": remembered per list on this device; grocery lists start with it on.
+  const aisleOn = (n) => { void aisleTick; if (!n) return false; let v = null; try { v = localStorage.getItem(`guia-aisle-${n.id}`); } catch { /* ignore */ } return v != null ? v === "1" : isGroceryTitle(n.title); };
+  const setAisle = (n, on) => { try { localStorage.setItem(`guia-aisle-${n.id}`, on ? "1" : "0"); } catch { /* ignore */ } setAisleTick((t) => t + 1); };
+
+  // Add several items at once (from the grocery starter).
+  const addMany = async (picked) => {
+    if (!selected || !picked.length) return;
+    const add = picked.map((p) => ({ text: p.text, checked: false, aisle: p.aisle }));
+    const items = [...(selected.list_items || []), ...add];
+    setSelected({ ...selected, list_items: items });
+    setNotes((prev) => prev.map((n) => (n.id === selected.id ? { ...n, list_items: items } : n)));
+    setAisle(selected, true);
+    if (selected.share_key) syncShared(add.map((a) => ({ type: "add", text: a.text, aisle: a.aisle })));
+    else await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
+  };
+
+  // Put an item in another section.
+  const moveItem = async (idx, aisle) => {
+    const it = (selected.list_items || [])[idx];
+    const items = (selected.list_items || []).map((x, i) => (i === idx ? { ...x, aisle } : x));
+    setSelected({ ...selected, list_items: items });
+    setNotes((prev) => prev.map((n) => (n.id === selected.id ? { ...n, list_items: items } : n)));
+    if (selected.share_key) syncShared([{ type: "aisle", idx, text: it.text, aisle }]);
+    else await ent.Note.update(selected.id, { list_items: items, note_type: "list", title: selected.title || "" });
+  };
 
   // Opening one of my shared lists: pick up what friends changed.
   useEffect(() => {
@@ -530,11 +560,21 @@ export default function Notes() {
                   <input ref={newItemRef} value={newItemText} onChange={(e) => setNewItemText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addListItem()} placeholder="Add item…" enterKeyHint="done" className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F] transition-colors" />
                   <button onClick={addListItem} aria-label="Add item" className="bg-[#A7773F] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl hover:opacity-90 transition-colors flex-shrink-0"><Plus className="w-4 h-4" /></button>
                 </div>
+                {(totalCount === 0 || isGroceryTitle(selected.title)) && (
+                  <button type="button" onClick={() => setStarterOpen(true)} className={totalCount === 0 ? "bg-card border border-border rounded-2xl p-3.5 text-left" : "self-start text-[12.5px] text-[#A7773F]"}>
+                    {totalCount === 0
+                      ? <><span className="block text-[14px] text-foreground">Making a grocery list?</span><span className="block text-[12.5px] text-muted-foreground mt-0.5">Pick from common items, sorted by aisle.</span></>
+                      : "+ Add from the grocery starter"}
+                  </button>
+                )}
                 {totalCount > 0 && (
                   <div className="flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">{totalCount - checkedCount} to do · {checkedCount} done</p>
+                    <button type="button" onClick={() => setAisle(selected, !aisleOn(selected))}
+                      className={`text-[11.5px] px-3 py-1 rounded-full border ${aisleOn(selected) ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>By aisle</button>
                   </div>
                 )}
+                {starterOpen && <GroceryStarterSheet existing={(selected.list_items || []).map((i) => i.text)} onClose={() => setStarterOpen(false)} onAdd={addMany} />}
                 {(() => {
                   const open = (selected.list_items || []).map((item, idx) => ({ item, idx })).filter(({ item }) => !item.checked);
                   const pantry = open.filter(({ item }) => isPantry(item));
@@ -548,9 +588,26 @@ export default function Notes() {
                         </li>
                   );
                   const checked = (selected.list_items || []).map((item, idx) => ({ item, idx })).filter(({ item }) => item.checked);
+                  const grouped = aisleOn(selected) ? byAisle(unchecked) : null;
                   return (
                     <ul className="space-y-1.5">
-                      {unchecked.map(row)}
+                      {grouped ? grouped.map((g) => (
+                        <li key={g.id}>
+                          <p className="flex justify-between text-[10.5px] tracking-[0.16em] uppercase font-semibold pt-2 pb-1" style={{ color: g.color }}><span>{g.label}</span><span>{g.entries.length}</span></p>
+                          <ul className="space-y-1.5">
+                            {g.entries.map((e) => g.id !== "other" ? row(e) : (
+                              <div key={e.idx} className="flex items-center gap-2">
+                                <div className="flex-1 min-w-0"><ul>{row(e)}</ul></div>
+                                <select aria-label="Move to section" value="" onChange={(ev) => ev.target.value && moveItem(e.idx, ev.target.value)}
+                                  className="text-[11px] text-[#A7773F] bg-transparent border border-border rounded-full px-2 py-0.5 flex-shrink-0">
+                                  <option value="">Move</option>
+                                  {AISLES.filter((a) => a.id !== "other").map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
+                                </select>
+                              </div>
+                            ))}
+                          </ul>
+                        </li>
+                      )) : unchecked.map(row)}
                       {pantry.length > 0 && (
                         <li className="pt-2.5 mt-1 border-t border-border">
                           <p className="text-[10.5px] tracking-[0.16em] uppercase font-semibold text-[#7D8A53]">Pantry · you may have these</p>

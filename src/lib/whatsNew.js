@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-05.3",
+    date: "Dec 5",
+    items: [
+      { icon: "list", title: "Grocery lists by aisle", body: "Start a grocery list from common items, then see it sorted into produce, dairy, meat, pantry and more. Tap By aisle on any checklist.", link: { label: "Open Checklists", to: "/notes" } },
+    ],
+  },
+  {
     id: "2026-12-05.2",
     date: "Dec 5",
     items: [

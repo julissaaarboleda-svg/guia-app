@@ -300,7 +300,9 @@ exports.handler = async (event, context) => {
           items[i] = { ...items[i], checked, checked_by: checked ? who : undefined, checked_by_id: checked ? me : undefined };
         } else if (op.type === "add") {
           const text = clean(op.text, 300); if (!text) continue;
-          items.push({ text, checked: false, added_by: who, added_by_id: me });
+          items.push({ text, checked: false, added_by: who, added_by_id: me, ...(op.aisle ? { aisle: clean(op.aisle, 20) } : {}) });
+        } else if (op.type === "aisle") {
+          const i = find(op); if (i >= 0) items[i] = { ...items[i], aisle: clean(op.aisle, 20) };
         } else if (op.type === "remove" && a.owner === me) {
           const i = find(op); if (i >= 0) items.splice(i, 1);
         } else if (op.type === "clear" && a.owner === me) {
