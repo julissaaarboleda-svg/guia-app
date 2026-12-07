@@ -67,16 +67,26 @@ function FromPostBox({ onFilled }) {
   const shotRef = useRef(null);
   const fill = async (r, link) => {
     const e = r.event;
-    let address = e.address, placeId = "";
-    // The post usually names the venue but not its address: look it up near home.
-    if (!address && e.place_name) {
-      try {
-        const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: [e.place_name, e.city].filter(Boolean).join(" "), kind: "place" });
-        const hit = (predictions || [])[0];
-        if (hit) { address = hit.secondary || hit.description; placeId = hit.placeId || ""; }
-      } catch { /* the name alone is fine */ }
+    let address = e.address, placeId = "", placeName = e.place_name;
+    const search = async (input) => { try { return (await base44.integrations.Core.SearchPlacesAutocomplete({ input, kind: "place" })).predictions || []; } catch { return []; } };
+    const BIZ = (h) => (h.types || []).some((t) => t === "establishment" || t === "point_of_interest" || t === "store" || t === "restaurant" || t === "cafe" || t === "bar");
+    const num = (s) => (String(s || "").match(/^\s*(\d+)/) || [])[1];
+    if (!address && placeName) {
+      // The post names the venue but not its address: look it up near home.
+      const hit = (await search([placeName, e.city].filter(Boolean).join(" ")))[0];
+      if (hit) { address = hit.secondary || hit.description; placeId = hit.placeId || ""; }
+    } else if (address) {
+      // A street address alone ("3518 White Oak Dr"): find the business there,
+      // and the full address with the city.
+      const hits = await search([placeName, address, e.city].filter(Boolean).join(" "));
+      const biz = hits.find((h) => BIZ(h) && num(h.secondary) && num(h.secondary) === num(address));
+      if (biz) { if (!placeName) placeName = biz.name; address = biz.secondary || address; placeId = biz.placeId || ""; }
+      else {
+        const full = (await search([address, e.city].filter(Boolean).join(" ")))[0];
+        if (full && num(full.name || full.description) === num(address)) { address = full.description; placeId = full.placeId || ""; }
+      }
     }
-    onFilled({ title: e.title, date: e.date, time: e.time, end_time: e.end_time, place_name: e.place_name, location: address || "", place_id: placeId, repeat: e.repeat || "none", link: link || "" }, e.dates || []);
+    onFilled({ title: e.title, date: e.date, time: e.time, end_time: e.end_time, place_name: placeName, location: address || "", place_id: placeId, repeat: e.repeat || "none", link: link || "" }, e.dates || []);
   };
   const go = async (images) => {
     const image = images && images.length ? images : null;
