@@ -32,9 +32,9 @@ export default function UpNext({ items, comingUp = [] }) {
             ) : days === 0 ? (
               <span className="font-heading text-xl text-[#A7773F]">Today</span>
             ) : days === 1 ? (
-              <span className="font-heading text-2xl text-[#A7773F] leading-none">1 <span className="text-[11px] font-body text-muted-foreground">day to go</span></span>
+              <span className="flex flex-col leading-none whitespace-nowrap"><span className="font-heading text-[26px] text-[#A7773F]">1</span><span className="text-[11px] font-body text-muted-foreground mt-1">day to go</span></span>
             ) : (
-              <span className="font-heading text-2xl text-[#A7773F] leading-none">{days} <span className="text-[11px] font-body text-muted-foreground">days to go</span></span>
+              <span className="flex flex-col leading-none whitespace-nowrap"><span className="font-heading text-[26px] text-[#A7773F]">{days}</span><span className="text-[11px] font-body text-muted-foreground mt-1">days to go</span></span>
             );
             return (
               <Link
@@ -62,16 +62,24 @@ export default function UpNext({ items, comingUp = [] }) {
                     )}
                   </div>
                   <p className="font-body text-[11px] text-muted-foreground mt-0.5">{it.dateLabel}</p>
-                  <div className="flex items-end justify-between mt-2">
+                  <div className="flex items-end justify-between gap-3 mt-2">
                     {countdownEl}
                     {it.readiness && (
-                      <span className="flex gap-3 text-[10.5px] text-muted-foreground font-body">
-                        {[["Packing", it.readiness.packed, it.readiness.pack], ["Itinerary", it.readiness.planned, it.readiness.days]].map(([l, a, b]) => (
-                          <span key={l} className="flex flex-col">
-                            <span>{l} {a} of {b}{l === "Itinerary" ? " days" : ""}</span>
-                            <span className="h-1 w-16 rounded-full bg-[#EFE9DF] mt-0.5 overflow-hidden"><span className="block h-full bg-[#7D8A53]" style={{ width: b ? `${Math.round((a / b) * 100)}%` : 0 }} /></span>
-                          </span>
-                        ))}
+                      <span className="flex gap-3 text-[10.5px] text-muted-foreground font-body flex-shrink-0">
+                        {[["Packing", it.readiness.packed, it.readiness.pack, "#A7773F", "packed"], ["Itinerary", it.readiness.planned, it.readiness.days, "#7D8A53", "days planned"]].map(([l, a, b, c, w]) => {
+                          const C = 2 * Math.PI * 15;
+                          const f = b ? Math.min(1, a / b) : 0;
+                          return (
+                            <span key={l} className="flex flex-col items-center" aria-label={`${l}: ${a} of ${b} ${w}`}>
+                              <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+                                <circle cx="19" cy="19" r="15" fill="none" stroke="#EFE9DF" strokeWidth="3.5" />
+                                {f > 0 && <circle cx="19" cy="19" r="15" fill="none" stroke={c} strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${f * C} ${C}`} transform="rotate(-90 19 19)" />}
+                                <text x="19" y="22.5" textAnchor="middle" className="fill-foreground" style={{ fontSize: String(a).length + String(b).length > 3 ? 9.5 : 10.5 }}>{a}/{b}</text>
+                              </svg>
+                              <span className="mt-0.5">{l}</span>
+                            </span>
+                          );
+                        })}
                       </span>
                     )}
                     {it.amount != null && (
