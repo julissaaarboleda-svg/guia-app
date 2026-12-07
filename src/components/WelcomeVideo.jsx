@@ -5,17 +5,18 @@ import { useEffect, useRef, useState } from "react";
 // version on phones. The bottom fades into the welcome's background.
 // To add a clip: put its -wide (and -tall, if filmed upright) files in
 // public/welcome, list it below with its place, and add it to a pool.
+// Captions: name is the spot (if there is one), place is always "City, State, Country".
 const V = 4;
 const CLIPS = {
-  "morning-1": { pos: "45% 50%", place: "Rio de Janeiro" },
-  "morning-2": { pos: "40% 50%", place: "Rio de Janeiro" },
+  "morning-1": { pos: "45% 50%", name: "Sugarloaf Mountain", place: "Rio de Janeiro, RJ, Brazil" },
+  "morning-2": { pos: "40% 50%", name: "Sugarloaf Mountain", place: "Rio de Janeiro, RJ, Brazil" },
   "morning-3": { tall: true, pos: "50% 62%" }, // misty lake (Pexels)
   "afternoon-2": { tall: true, pos: "40% 60%" }, // willow in the park (Pexels)
-  evening: { pos: "55% 50%", place: "Athens" }, // the Acropolis at sunset
-  "evening-2": { tall: true, pos: "50% 50%", place: "Athens" }, // Julissa walking at the Acropolis
-  night: { tall: true, place: "New York City" }, // the skyline at night
+  evening: { pos: "55% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // at sunset
+  "evening-2": { tall: true, pos: "50% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // Julissa walking
+  night: { tall: true, place: "New York City, NY, USA" }, // the skyline at night
   "rain-day": { tall: true }, // rain on leaves (Pexels)
-  "rain-day-2": { tall: true, pos: "50% 58%", place: "Chapultepec, Mexico City" }, // Julissa at the castle
+  "rain-day-2": { tall: true, pos: "50% 58%", name: "Chapultepec Castle", place: "Mexico City, CDMX, Mexico" }, // Julissa at the castle
   "rain-night": { tall: true, pos: "50% 55%" }, // wet street at night (Pexels)
 };
 // Each moment rotates through its pool, a different clip each day.
@@ -69,8 +70,9 @@ export default function WelcomeVideo({ clip, bg }) {
       )}
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}1A 45%, ${bg}D9 78%, ${bg} 100%)` }} />
       {c.place && (
-        <span className="absolute right-4 font-heading italic text-[12.5px] text-white/90 tracking-wide" style={{ top: "calc(env(safe-area-inset-top) + 16px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>
-          {c.place}
+        <span className="absolute right-4 text-right text-white/90 leading-tight" style={{ top: "calc(env(safe-area-inset-top) + 16px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>
+          {c.name && <span className="block font-heading italic text-[13px]">{c.name}</span>}
+          <span className={`block ${c.name ? "text-[10.5px] tracking-wide mt-0.5 text-white/85" : "font-heading italic text-[13px]"}`}>{c.place}</span>
         </span>
       )}
     </div>
