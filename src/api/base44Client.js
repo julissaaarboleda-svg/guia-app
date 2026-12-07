@@ -306,6 +306,13 @@ async function EventsFromImage({ image, today }) {
   return res.json(); // { events: [...] }
 }
 
+// One event from a post someone saw: a link, or a screenshot of it.
+async function EventFromPost({ url, image, today }) {
+  const headers = await authHeaders();
+  const res = await checkOk(await fetch(`${API_BASE}/events-from`, { method: "POST", headers, body: JSON.stringify({ mode: "post", url, image, today }) }));
+  return res.json(); // { event, source, reason }
+}
+
 // One business contact from a card photo, screenshot, website or Instagram link.
 async function ContactFrom({ url, image }) {
   const headers = await authHeaders();
@@ -431,7 +438,7 @@ export const base44 = {
   },
   entities,
   integrations: {
-    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
+    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, EventFromPost, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
   },
   functions: {
     // KNOWN GAP: base44.functions.invoke("exportTripPdf", ...) (used in TripDetail.jsx)

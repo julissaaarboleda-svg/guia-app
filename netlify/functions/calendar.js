@@ -77,6 +77,7 @@ function calEvent(e, tz) {
     ...(end ? [tz ? `DTEND;TZID=${tz}:${t(end)}` : `DTEND:${t(end)}`] : ["DURATION:PT1H"]),
     ...(rr ? [`RRULE:${rr}`] : []),
     `SUMMARY:${esc(e.title || "Event")}`, ...(where ? [`LOCATION:${esc(where)}`] : []),
+    ...(/^https?:\/\//.test(e.link || "") ? [`URL:${String(e.link).replace(/[\r\n]/g, "")}`] : []),
     "END:VEVENT",
   ].map(fold).join("\r\n");
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2 } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import { imagePayload } from "@/components/notes/LinkPlaceImport";
@@ -54,6 +54,66 @@ function Sheet({ title, onClose, children, footer }) {
   );
 }
 const field = "w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]";
+// iPhone gives date and time boxes a fixed minimum width, which pushed the time
+// box off the screen. These let them shrink to fit their column.
+const dt = `${field} min-w-0 max-w-full appearance-none [-webkit-appearance:none] text-left [&::-webkit-date-and-time-value]:text-left`;
+const fmtDay = (d) => fromIso(d).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+// ---- "From a post": paste a link or pick a screenshot, and fill in the event ----
+function FromPostBox({ onFilled }) {
+  const [url, setUrl] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null); // { text, shot }
+  const shotRef = useRef(null);
+  const fill = async (r, link) => {
+    const e = r.event;
+    let address = e.address, placeId = "";
+    // The post usually names the venue but not its address: look it up near home.
+    if (!address && e.place_name) {
+      try {
+        const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: [e.place_name, e.city].filter(Boolean).join(" "), kind: "place" });
+        const hit = (predictions || [])[0];
+        if (hit) { address = hit.secondary || hit.description; placeId = hit.placeId || ""; }
+      } catch { /* the name alone is fine */ }
+    }
+    onFilled({ title: e.title, date: e.date, time: e.time, end_time: e.end_time, place_name: e.place_name, location: address || "", place_id: placeId, repeat: e.repeat || "none", link: link || "" }, e.dates || []);
+  };
+  const go = async (image) => {
+    const link = url.trim();
+    if (!image && !/^https?:\/\/\S+\.\S+/i.test(link)) { setMsg({ text: "Paste the full link to the post, starting with https://" }); return; }
+    setBusy(true); setMsg(null);
+    try {
+      const r = await base44.integrations.Core.EventFromPost(image ? { image, today: iso(new Date()) } : { url: link, today: iso(new Date()) });
+      if (r.event) { await fill(r, image ? "" : (r.source?.url || link)); setUrl(""); }
+      else if (r.reason === "social_blocked") setMsg({ text: "Instagram didn't let Guía read this post. Take a screenshot of it and pick that instead.", shot: true });
+      else if (r.reason === "no_event") setMsg({ text: image ? "Couldn't find an event with a date in that picture." : "Couldn't find an event with a date in that post. A screenshot of it might work better.", shot: !image });
+      else setMsg({ text: "Couldn't read that link. Try a screenshot of the post instead.", shot: true });
+    } catch (e) { setMsg({ text: e?.message || "Something went wrong. Try again." }); }
+    setBusy(false);
+  };
+  const pickShot = async (file) => { if (file) go(await imagePayload(file)); };
+  return (
+    <div className="rounded-2xl border border-dashed border-[#CDBFA8] bg-card/60 p-3 mb-3">
+      <p className="text-[13.5px] text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-[#A7773F]" /> From a post</p>
+      <p className="text-[11.5px] text-muted-foreground mt-0.5 mb-2">Paste a link or pick a screenshot, and Guía fills in the details.</p>
+      <div className="flex gap-1.5">
+        <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} inputMode="url" placeholder="Paste a link" aria-label="Link to the post"
+          className="flex-1 min-w-0 bg-card border border-border rounded-full px-3.5 py-2 text-[13px] outline-none focus:border-[#A7773F]" />
+        <button type="button" onClick={() => go()} disabled={busy || !url.trim()} className="rounded-full bg-[#A7773F] text-white px-3.5 text-[13px] font-medium disabled:opacity-50 inline-flex items-center gap-1">
+          {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}{busy ? "Reading" : "Read"}
+        </button>
+      </div>
+      <button type="button" onClick={() => shotRef.current?.click()} disabled={busy} className="mt-2 text-[12.5px] text-[#A7773F] inline-flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5" /> Use a screenshot instead</button>
+      <input ref={shotRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={(e) => { pickShot(e.target.files?.[0]); e.target.value = ""; }} />
+      {msg && (
+        <div className="mt-2 bg-[#FAF1F1] text-[#8F5F65] rounded-xl px-3 py-2 text-[12.5px] leading-snug">
+          {msg.text}
+          {msg.shot && <button type="button" onClick={() => shotRef.current?.click()} className="block underline mt-1">Choose screenshot</button>}
+        </div>
+      )}
+    </div>
+  );
+}
 const Label = ({ children }) => <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-1.5">{children}</p>;
 function Chips({ options, value, onChange, multi }) {
   return (
@@ -75,8 +135,13 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
   const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", place_name: "", place_id: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [filled, setFilled] = useState(null); // { before, dates } after "From a post"
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const isBday = f.kind === "birthday";
+  const onFilled = (p, dates) => { setFilled({ before: f, dates }); setF((x) => ({ ...x, ...p })); };
+  // A post listing several dates a week apart is probably a weekly thing.
+  const moreDates = (filled?.dates || []).filter((d) => d !== f.date);
+  const weeklyHint = f.repeat === "none" && moreDates.length > 0 && (filled?.dates || []).every((d, i, a) => i === 0 || Math.round((fromIso(d) - fromIso(a[i - 1])) / 864e5) === 7);
   const clashes = isBday ? [] : conflictsFor(f, groupItems, names, initial?.id);
   const save = async () => {
     if (!f.title.trim() || !f.date) return;
@@ -88,7 +153,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
       return;
     }
-    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [] };
+    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], link: f.link || "" };
     try {
       if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec);
       onSaved();
@@ -122,7 +187,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
         <>
           <input value={f.title} onChange={set("title")} placeholder="Whose birthday? Their name" className={field} autoFocus={!editing} />
           <div className="grid grid-cols-2 gap-2 mt-2">
-            <input type="date" value={f.date} onChange={set("date")} className={field} aria-label="Birthday" />
+            <input type="date" value={f.date} onChange={set("date")} className={dt} aria-label="Birthday" />
             <input value={f.born_year || ""} onChange={(e) => setF((x) => ({ ...x, born_year: e.target.value.replace(/\D/g, "").slice(0, 4) }))} inputMode="numeric" placeholder="Year born (optional)" className={field} aria-label="Year born" />
           </div>
           <p className="text-[11.5px] text-muted-foreground mt-1.5">Add the year to see how old they're turning.</p>
@@ -133,18 +198,39 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
           {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
         </>
       ) : (<>
-      <input value={f.title} onChange={set("title")} placeholder="What's happening?" className={field} autoFocus={!editing} />
-      <div className="grid grid-cols-2 gap-2 mt-2">
-        <input type="date" value={f.date} onChange={set("date")} className={field} aria-label="Date" />
-        <input type="time" value={f.time} onChange={set("time")} className={field} aria-label="Start time" />
+      {!editing && !filled && <FromPostBox onFilled={onFilled} />}
+      {filled && (
+        <div className="flex items-center gap-2 bg-[#EEF0E4] text-[#566033] rounded-xl px-3 py-2 mb-3 text-[12.5px]">
+          <Check className="w-3.5 h-3.5 flex-shrink-0" /><span className="flex-1">Filled from the post. Check it over.</span>
+          <button type="button" onClick={() => { setF(filled.before); setFilled(null); }} className="underline">Undo</button>
+        </div>
+      )}
+      <input value={f.title} onChange={set("title")} placeholder="What's happening?" className={field} autoFocus={!editing && !!filled} />
+      <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2 mt-2">
+        <input type="date" value={f.date} onChange={set("date")} className={dt} aria-label="Date" />
+        <input type="time" value={f.time} onChange={set("time")} className={dt} aria-label="Start time" />
       </div>
+      {moreDates.length > 0 && (
+        <p className="text-[11.5px] text-muted-foreground mt-1.5">
+          The post also lists {moreDates.slice(0, 3).map(fmtDay).join(", ")}{moreDates.length > 3 ? " and more" : ""}.
+          {weeklyHint && <> <button type="button" onClick={() => setF((x) => ({ ...x, repeat: "weekly" }))} className="text-[#A7773F] font-medium">Repeat weekly</button></>}
+        </p>
+      )}
       {clashes.length > 0 && (
         <div className="flex gap-2 bg-[#F8EDE9] text-[#8F4F45] rounded-xl px-3 py-2.5 mt-2 text-[12.5px] leading-snug">
           <AlertCircle className="w-4 h-4 flex-shrink-0 mt-px" /><span><b className="font-medium">Heads up:</b> {joinList(clashes)}.</span>
         </div>
       )}
-      {f.time && <div className="grid grid-cols-2 gap-2 mt-2"><span className="text-[12px] text-muted-foreground self-center pl-1">Ends (optional)</span><input type="time" value={f.end_time} onChange={set("end_time")} className={field} aria-label="End time" /></div>}
+      {f.time && <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2 mt-2"><span className="text-[12px] text-muted-foreground self-center pl-1">Ends (optional)</span><input type="time" value={f.end_time} onChange={set("end_time")} className={dt} aria-label="End time" /></div>}
       <PlaceFields placeName={f.place_name || ""} address={f.location || ""} onChange={(p) => setF((x) => ({ ...x, ...p }))} />
+      {f.link && (
+        <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-2 mt-2 text-[12.5px]">
+          <Link2 className="w-3.5 h-3.5 text-[#A77C81] flex-shrink-0" />
+          <a href={f.link} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate text-muted-foreground">{/instagram\.com/i.test(f.link) ? "Saved Instagram post" : /tiktok\.com/i.test(f.link) ? "Saved TikTok" : "Saved link"}</a>
+          <ExternalLink className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+          <button type="button" onClick={() => setF((x) => ({ ...x, link: "" }))} aria-label="Remove link" className="text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
+        </div>
+      )}
       <Label>Repeats</Label>
       <Chips options={[["none", "Never"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]]} value={f.repeat} onChange={(v) => setF((x) => ({ ...x, repeat: v }))} />
       {people.length > 1 && (
