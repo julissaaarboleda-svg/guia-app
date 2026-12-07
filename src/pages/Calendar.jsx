@@ -95,7 +95,8 @@ function FromPostBox({ onFilled }) {
     setBusy(true); setMsg(null);
     try {
       const r = await base44.integrations.Core.EventFromPost(image ? { images: image, today: iso(new Date()) } : { url: link, today: iso(new Date()) });
-      if (r.event) { await fill(r, image ? "" : (r.source?.url || link)); setUrl(""); }
+      // A link that couldn't be read is still kept, so you can go back to the post.
+      if (r.event) { await fill(r, image ? (/^https?:\/\/\S+\.\S+/i.test(link) ? link : "") : (r.source?.url || link)); setUrl(""); }
       else if (r.reason === "social_blocked") setMsg({ text: "Instagram didn't let Guía read this post. Take screenshots of the video and the caption, and pick those instead.", shot: true });
       else if (r.reason === "no_event") setMsg({ text: image ? `Couldn't find an event with a date in ${image.length > 1 ? "those screenshots" : "that picture"}. Try adding one of the caption.` : "Couldn't find an event with a date in that post. A screenshot of it might work better.", shot: !image });
       else setMsg({ text: "Couldn't read that link. Try a screenshot of the post instead.", shot: true });
@@ -153,6 +154,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [filled, setFilled] = useState(null); // { before, dates } after "From a post"
+  const [linkOpen, setLinkOpen] = useState(false);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const isBday = f.kind === "birthday";
   const onFilled = (p, dates) => { setFilled({ before: f, dates }); setF((x) => ({ ...x, ...p })); };
@@ -170,7 +172,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
       return;
     }
-    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], link: f.link || "" };
+    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : "") };
     try {
       if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec);
       onSaved();
@@ -240,6 +242,17 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       )}
       {f.time && <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2 mt-2"><span className="text-[12px] text-muted-foreground self-center pl-1">Ends (optional)</span><input type="time" value={f.end_time} onChange={set("end_time")} className={dt} aria-label="End time" /></div>}
       <PlaceFields placeName={f.place_name || ""} address={f.location || ""} onChange={(p) => setF((x) => ({ ...x, ...p }))} />
+      {!f.link && (linkOpen ? (
+        <div className="flex items-center gap-2 mt-2">
+          <input value={f.linkDraft || ""} onChange={(e) => setF((x) => ({ ...x, linkDraft: e.target.value }))} inputMode="url" autoFocus placeholder="Paste a link to the post or page" aria-label="Link"
+            onKeyDown={(e) => { if (e.key === "Enter") { const v = (f.linkDraft || "").trim(); if (/^https?:\/\/\S+\.\S+/i.test(v)) { setF((x) => ({ ...x, link: v, linkDraft: "" })); setLinkOpen(false); } } }}
+            className={`${field} flex-1`} />
+          <button type="button" onClick={() => { const v = (f.linkDraft || "").trim(); if (/^https?:\/\/\S+\.\S+/i.test(v)) { setF((x) => ({ ...x, link: v, linkDraft: "" })); setLinkOpen(false); } else setLinkOpen(false); }}
+            className="px-3.5 py-2.5 rounded-xl bg-[#A7773F] text-white text-[13px] font-medium">Add</button>
+        </div>
+      ) : (
+        <button type="button" onClick={() => setLinkOpen(true)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[#A7773F]"><Link2 className="w-3.5 h-3.5" /> Add a link to the post</button>
+      ))}
       {f.link && (
         <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-2 mt-2 text-[12.5px]">
           <Link2 className="w-3.5 h-3.5 text-[#A77C81] flex-shrink-0" />
