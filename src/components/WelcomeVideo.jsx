@@ -3,29 +3,42 @@ import { useEffect, useRef, useState } from "react";
 // Julissa's own videos behind the top of the daily welcome. Wide clips show as
 // a photo across the top (centered on the best part); tall clips use their tall
 // version on phones. The bottom fades into the welcome's background.
-// To swap a clip: replace the file in public/welcome and bump V.
-const V = 3;
+// To add a clip: put its -wide (and -tall, if filmed upright) files in
+// public/welcome, list it below with its place, and add it to a pool.
+const V = 4;
 const CLIPS = {
-  "morning-1": { pos: "45% 50%" },
-  "morning-2": { pos: "40% 50%" },
-  "morning-3": { tall: true, pos: "50% 62%" }, // misty lake (Pexels, free to use)
+  "morning-1": { pos: "45% 50%", place: "Rio de Janeiro" },
+  "morning-2": { pos: "40% 50%", place: "Rio de Janeiro" },
+  "morning-3": { tall: true, pos: "50% 62%" }, // misty lake (Pexels)
   "afternoon-2": { tall: true, pos: "40% 60%" }, // willow in the park (Pexels)
-  "evening-2": { tall: true, pos: "50% 50%" }, // Julissa walking at the Acropolis at sunset
-  night: { tall: true },
+  evening: { pos: "55% 50%", place: "Athens" }, // the Acropolis at sunset
+  "evening-2": { tall: true, pos: "50% 50%", place: "Athens" }, // Julissa walking at the Acropolis
+  night: { tall: true }, // city skyline
   "rain-day": { tall: true }, // rain on leaves (Pexels)
-  "rain-day-2": { tall: true, pos: "50% 58%" }, // Julissa at the castle on a gray day
+  "rain-day-2": { tall: true, pos: "50% 58%", place: "Chapultepec, Mexico City" }, // Julissa at the castle
   "rain-night": { tall: true, pos: "50% 55%" }, // wet street at night (Pexels)
 };
+// Each moment rotates through its pool, a different clip each day.
+const POOLS = {
+  morning: ["morning-1", "morning-3", "morning-2"],
+  afternoon: ["afternoon-2"],
+  evening: ["evening-2", "evening"],
+  night: ["night"],
+  rainDay: ["rain-day-2", "rain-day"],
+  rainNight: ["rain-night"],
+};
+const dayNum = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5); };
+const pick = (pool) => POOLS[pool][dayNum() % POOLS[pool].length];
 
 export function pickClip({ night, part, mood, birthday, nowH, sunset }) {
   if (birthday || mood === "snow") return null;
-  // The sunset clip until about 45 minutes after sunset (7 PM if unknown), then the city at night.
+  // The sunset pool until about 45 minutes after sunset (7 PM if unknown), then night.
   const dusk = night && nowH >= 12 && nowH < (sunset != null ? sunset + 0.75 : 19);
-  if (mood === "rain" || mood === "storm") return night && !dusk ? "rain-night" : new Date().getDate() % 2 ? "rain-day" : "rain-day-2";
-  if (night) return dusk ? "evening-2" : "night";
-  if (part === "morning") return ["morning-1", "morning-2", "morning-3"][new Date().getDate() % 3];
-  if (part === "afternoon") return "afternoon-2";
-  return "evening-2";
+  if (mood === "rain" || mood === "storm") return pick(night && !dusk ? "rainNight" : "rainDay");
+  if (night) return pick(dusk ? "evening" : "night");
+  if (part === "morning") return pick("morning");
+  if (part === "afternoon") return pick("afternoon");
+  return pick("evening");
 }
 
 export default function WelcomeVideo({ clip, bg }) {
@@ -55,6 +68,11 @@ export default function WelcomeVideo({ clip, bg }) {
           onError={() => setStill(true)} className="absolute inset-0 w-full h-full object-cover" style={style} />
       )}
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}1A 45%, ${bg}D9 78%, ${bg} 100%)` }} />
+      {c.place && (
+        <span className="absolute right-4 font-heading italic text-[12.5px] text-white/90 tracking-wide" style={{ top: "calc(env(safe-area-inset-top) + 16px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>
+          {c.place}
+        </span>
+      )}
     </div>
   );
 }
