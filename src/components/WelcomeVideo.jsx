@@ -1,0 +1,55 @@
+import { useEffect, useRef, useState } from "react";
+
+// Julissa's own videos behind the top of the daily welcome. Wide clips show as
+// a photo across the top (centered on the best part); tall clips use their tall
+// version on phones. The bottom fades into the welcome's background.
+// To swap a clip: replace the file in public/welcome and bump V.
+const V = 1;
+const CLIPS = {
+  "morning-1": { pos: "45% 50%" },
+  "morning-2": { pos: "40% 50%" },
+  afternoon: { pos: "62% 50%" },
+  evening: { pos: "55% 50%" },
+  night: { tall: true },
+  rain: { tall: true },
+};
+
+export function pickClip({ night, part, mood, birthday, nowH, sunset }) {
+  if (birthday || mood === "snow") return null;
+  if (mood === "rain" || mood === "storm") return "rain";
+  // The sunset clip until about 45 minutes after sunset (7 PM if unknown), then the city at night.
+  if (night) return nowH >= 12 && nowH < (sunset != null ? sunset + 0.75 : 19) ? "evening" : "night";
+  if (part === "morning") return new Date().getDate() % 2 ? "morning-1" : "morning-2";
+  if (part === "afternoon") return "afternoon";
+  return "evening";
+}
+
+export default function WelcomeVideo({ clip, bg }) {
+  const ref = useRef(null);
+  const [still, setStill] = useState(() => {
+    try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
+  });
+  const c = CLIPS[clip];
+  const narrow = typeof window !== "undefined" && window.innerWidth < 700;
+  const file = `/welcome/${clip}-${c?.tall && narrow ? "tall" : "wide"}`;
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || still) return;
+    const p = v.play();
+    // Low Power Mode and some browsers won't autoplay: keep the still frame.
+    if (p && p.catch) p.catch(() => setStill(true));
+  }, [clip, still]);
+  if (!c) return null;
+  const style = { objectPosition: c.pos || "50% 50%" };
+  return (
+    <div className="absolute inset-x-0 top-0 h-[56vh] min-h-[300px] max-h-[560px] overflow-hidden pointer-events-none" aria-hidden="true">
+      {still ? (
+        <img src={`${file}.jpg?v=${V}`} alt="" className="absolute inset-0 w-full h-full object-cover" style={style} />
+      ) : (
+        <video ref={ref} src={`${file}.mp4?v=${V}`} poster={`${file}.jpg?v=${V}`} autoPlay muted loop playsInline preload="auto"
+          onError={() => setStill(true)} className="absolute inset-0 w-full h-full object-cover" style={style} />
+      )}
+      <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}1A 45%, ${bg}D9 78%, ${bg} 100%)` }} />
+    </div>
+  );
+}

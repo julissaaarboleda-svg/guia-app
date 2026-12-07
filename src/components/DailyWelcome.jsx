@@ -8,6 +8,7 @@ import NightSky, { NIGHT, moonPhase } from "@/components/NightSky";
 import SunArc from "@/components/SunArc";
 import WeatherFX from "@/components/WeatherFX";
 import AfternoonSky, { CHAMPAGNE } from "@/components/AfternoonSky";
+import WelcomeVideo, { pickClip } from "@/components/WelcomeVideo";
 import { useNavigate } from "react-router-dom";
 import { dayKey } from "@/lib/routines";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
@@ -216,7 +217,7 @@ export default function DailyWelcome({ user, prefs }) {
   // too, so iPhone doesn't blend the ivory page into the top of the screen.
   useEffect(() => {
     const isNight = partOfDay() === "evening" || new Date().getHours() < 5;
-    const champ = !isNight && partOfDay() === "afternoon";
+    const champ = false; // afternoons now open on a video over ivory
     if (!(show || deciding) || !(isNight || champ)) return;
     const tone = isNight ? NIGHT.sky : CHAMPAGNE.top;
     const html = document.documentElement, body = document.body;
@@ -286,7 +287,7 @@ export default function DailyWelcome({ user, prefs }) {
     timerRef.current = setTimeout(step, 1200);
   };
 
-  if (!show) return deciding ? <div data-guia-overlay className="fixed inset-0 z-[79]" style={{ background: night ? NIGHT.sky : partOfDay() === "afternoon" ? CHAMPAGNE.top : "#F7F3EC" }} aria-hidden="true" /> : null;
+  if (!show) return deciding ? <div data-guia-overlay className="fixed inset-0 z-[79]" style={{ background: night ? NIGHT.sky : "#F7F3EC" }} aria-hidden="true" /> : null;
   const T = night
     ? { root: "text-[#F7F3EC]", muted: "text-[#A9A2B8]", faint: "text-[#8F89A3]", body: "text-[#E9E2D6]", accent: "text-[#E6C79A]", card: "bg-[#F7F3EC]/[0.07] border border-[#F7F3EC]/[0.12]", rule: "border-[#F7F3EC]/[0.08]", chip: "bg-[#E6C79A]/[0.12]" }
     : { root: "text-[#2E2A27]", muted: "text-[#7A716A]", faint: "text-[#9A9088]", body: "text-[#2E2A27]", accent: "text-[#A7773F]", card: "bg-white border border-[#E8E0D2]", rule: "border-[#EFE8DC]", chip: "bg-[#EFE8DC]" };
@@ -304,13 +305,15 @@ export default function DailyWelcome({ user, prefs }) {
   const afternoon = !night && part === "afternoon";
   const daylight = afternoon && wx?.sunset != null && wx.sunset > nowH ? (() => { const left = wx.sunset - nowH, hh = Math.floor(left), mm = Math.round((left - hh) * 60); return `Sunset at ${clockLabel(wx.sunset)} · ${hh ? `${hh} h ` : ""}${mm} min of daylight left`; })() : null;
   const clearSky = w && (w.icon === "sun" || w.icon === "sunCloud");
-  const champagne = afternoon && !birthday && !["storm", "rain", "snow"].includes(mood);
+  // Julissa's own videos across the top; birthdays and snow keep their drawn scenes.
+  const clip = pickClip({ night, part, mood, birthday, nowH, sunset: wx?.sunset });
+  const champagne = !clip && afternoon && !birthday && !["storm", "rain", "snow"].includes(mood);
   if (champagne) { T.card = "bg-[#FFFCF8]/[0.85] border border-[#E8DCCD]"; T.rule = "border-[#EDE3D6]"; T.chip = "bg-[#F3E7D8]"; }
   const goBtn = tripToday ? "Open my trip" : birthday ? "Start my birthday" : night ? "Settle in" : afternoon ? "Back to my day" : "Start my day";
   const onGo = () => { if (tripToday) { close(); setTimeout(() => nav(`/travel?openTrip=${tripToday.id}`), 450); } else close(); };
 
   return (
-    <div data-guia-overlay style={{ background: night ? NIGHT.sky : champagne ? CHAMPAGNE.bg : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
+    <div data-guia-overlay style={{ background: night ? NIGHT.sky : clip ? "#F7F3EC" : champagne ? CHAMPAGNE.bg : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
       role="dialog" aria-label="Daily welcome">
       <style>{`
         @keyframes dwRise{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
@@ -323,12 +326,13 @@ export default function DailyWelcome({ user, prefs }) {
         @media (prefers-reduced-motion: reduce){.dw-rise,.dw-a1,.dw-a2,.dw-a3,.dw-a4,.dw-a5,.dw-a6,.dw-late{animation:none}}
       `}</style>
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} onLeave={close} />}
+      {mode === "welcome" && ready && clip && <WelcomeVideo clip={clip} bg={night ? NIGHT.sky : "#F7F3EC"} />}
       {mode === "welcome" && ready && champagne && <AfternoonSky />}
-      {mode === "welcome" && ready && <WeatherFX mood={birthday ? "confetti" : mood} night={night} plane={!!tripToday} />}
+      {mode === "welcome" && ready && !clip && <WeatherFX mood={birthday ? "confetti" : mood} night={night} plane={!!tripToday} />}
       <div className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
           <>
-            {night ? <div className="-mx-5"><NightSky kind={w?.icon || "sun"} /></div> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
+            {clip ? <div aria-hidden="true" style={{ height: "calc(min(max(56vh, 300px), 560px) - 120px)" }} /> : night ? <div className="-mx-5"><NightSky kind={w?.icon || "sun"} /></div> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
             {(birthday || tripToday) && (
               <div className="dw-a1 flex justify-center mt-1">
                 <span className={`inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1 ${night ? "bg-[#E6C79A]/[0.14] text-[#E6C79A]" : "bg-[#EFE8DC] text-[#8A5F2F]"}`}>

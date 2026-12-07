@@ -80,3 +80,7 @@
 # Friends, shared places and plans.
 [functions."social"]
   timeout = 20
+[[headers]]
+  for = "/welcome/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
