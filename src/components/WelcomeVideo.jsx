@@ -4,24 +4,26 @@ import { useEffect, useRef, useState } from "react";
 // a photo across the top (centered on the best part); tall clips use their tall
 // version on phones. The bottom fades into the welcome's background.
 // To swap a clip: replace the file in public/welcome and bump V.
-const V = 1;
+const V = 2;
 const CLIPS = {
   "morning-1": { pos: "45% 50%" },
   "morning-2": { pos: "40% 50%" },
   "morning-3": { tall: true, pos: "50% 62%" }, // misty lake (Pexels, free to use)
-  afternoon: { pos: "62% 50%" },
+  "afternoon-2": { tall: true, pos: "40% 60%" }, // willow in the park (Pexels)
   evening: { pos: "55% 50%" },
   night: { tall: true },
-  rain: { tall: true },
+  "rain-day": { tall: true }, // rain on leaves (Pexels)
+  "rain-night": { tall: true, pos: "50% 55%" }, // wet street at night (Pexels)
 };
 
 export function pickClip({ night, part, mood, birthday, nowH, sunset }) {
   if (birthday || mood === "snow") return null;
-  if (mood === "rain" || mood === "storm") return "rain";
   // The sunset clip until about 45 minutes after sunset (7 PM if unknown), then the city at night.
-  if (night) return nowH >= 12 && nowH < (sunset != null ? sunset + 0.75 : 19) ? "evening" : "night";
+  const dusk = night && nowH >= 12 && nowH < (sunset != null ? sunset + 0.75 : 19);
+  if (mood === "rain" || mood === "storm") return night && !dusk ? "rain-night" : "rain-day";
+  if (night) return dusk ? "evening" : "night";
   if (part === "morning") return ["morning-1", "morning-2", "morning-3"][new Date().getDate() % 3];
-  if (part === "afternoon") return "afternoon";
+  if (part === "afternoon") return "afternoon-2";
   return "evening";
 }
 
