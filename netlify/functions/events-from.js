@@ -25,7 +25,7 @@ const ask = (today) => `This is a screenshot or photo of someone's calendar. Tod
 List every event you can see. Return only JSON: {"events":[{"title":"","date":"YYYY-MM-DD","time":"HH:MM","end_time":"HH:MM","location":""}]}
 Rules: copy titles as written. Use 24-hour times; "" for all-day events or when no time shows. Work out each date from the calendar's month and day headers; if the year isn't shown, use the next date on or after today. Skip holidays and birthdays that look auto-added. At most 60 events. If there are none, return {"events":[]}.`;
 
-const askPost = (today, text) => `${text ? `Here is what a social media post or web page says:\n"""${text}"""\n\n` : "This is a screenshot of a social media post or flyer about an event. "}Today is ${today}.
+const askPost = (today, text, n = 1) => `${text ? `Here is what a social media post or web page says:\n"""${text}"""\n\n` : n > 1 ? `These ${n} screenshots are all from the same social media post about an event (for example frames of the video and its caption). Use them together. ` : "This is a screenshot of a social media post or flyer about an event. "}Today is ${today}.
 Pull out the one event it's promoting. Return only JSON:
 {"found":true,"title":"","date":"YYYY-MM-DD","time":"HH:MM","end_time":"HH:MM","place_name":"","address":"","city":"","repeat":"none","dates":["YYYY-MM-DD"]}
 Rules: title is the event's name, short (not the account name, no hashtags or emoji). Use 24-hour times; "" if not given. If the year isn't shown, use the next date on or after today. place_name is the venue (like "Discovery Green"); address only if written out. repeat is "weekly" or "monthly" only if the post says it recurs. dates lists every date mentioned for it (at most 8). If there's no event with a date, return {"found":false}.`;
@@ -73,8 +73,10 @@ const handler = async (event, context) => {
 const D = /^\d{4}-\d{2}-\d{2}$/, T = /^\d{2}:\d{2}$/;
 async function fromPost(body) {
   const today = D.test(body.today || "") ? body.today : new Date().toISOString().slice(0, 10);
-  const img = body.image && body.image.data ? body.image : null;
-  if (img && String(img.data).length > 8_000_000) return reply(413, { error: "That picture is too large." });
+  // Several screenshots of one post (the video frames and the caption) are read together.
+  const imgs = (Array.isArray(body.images) ? body.images : body.image ? [body.image] : []).filter((x) => x && x.data).slice(0, 4);
+  const img = imgs[0] || null;
+  if (imgs.reduce((t, x) => t + String(x.data).length, 0) > 5_500_000) return reply(413, { error: "Those pictures are too large together. Try fewer screenshots." });
   let text = "", source = null;
   if (!img) {
     const u = safeUrl(body.url);
@@ -88,15 +90,15 @@ async function fromPost(body) {
     if (text.replace(/\s/g, "").length < 30) return reply(200, { event: null, source, reason: "unreadable" });
   }
   try {
-    const prompt = askPost(today, img ? "" : text);
+    const prompt = askPost(today, img ? "" : text, imgs.length);
     let found = null;
     if (claudeEnabled()) {
-      try { found = parseJson(await claudeText({ content: [...(img ? [fileBlock(img.mimeType || "image/jpeg", img.data)] : []), { type: "text", text: prompt }], model: CLAUDE_FAST_MODEL, maxTokens: 800, timeoutMs: 20000 })); }
+      try { found = parseJson(await claudeText({ content: [...imgs.map((x) => fileBlock(x.mimeType || "image/jpeg", x.data)), { type: "text", text: prompt }], model: CLAUDE_FAST_MODEL, maxTokens: 800, timeoutMs: 20000 })); }
       catch (e) { console.error("Claude post event failed:", e.message); }
     }
     if (!found) {
       const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-      const parts = [...(img ? [{ inlineData: { mimeType: img.mimeType || "image/jpeg", data: img.data } }] : []), { text: prompt }];
+      const parts = [...imgs.map((x) => ({ inlineData: { mimeType: x.mimeType || "image/jpeg", data: x.data } })), { text: prompt }];
       const r = await ai.models.generateContent({ model: "gemini-3.6-flash", contents: [{ role: "user", parts }] });
       found = parseJson(r.text);
     }

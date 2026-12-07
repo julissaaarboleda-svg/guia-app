@@ -307,9 +307,9 @@ async function EventsFromImage({ image, today }) {
 }
 
 // One event from a post someone saw: a link, or a screenshot of it.
-async function EventFromPost({ url, image, today }) {
+async function EventFromPost({ url, image, images, today }) {
   const headers = await authHeaders();
-  const res = await checkOk(await fetch(`${API_BASE}/events-from`, { method: "POST", headers, body: JSON.stringify({ mode: "post", url, image, today }) }));
+  const res = await checkOk(await fetch(`${API_BASE}/events-from`, { method: "POST", headers, body: JSON.stringify({ mode: "post", url, image, images, today }) }));
   return res.json(); // { event, source, reason }
 }
 

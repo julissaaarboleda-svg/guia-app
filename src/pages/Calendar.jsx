@@ -78,20 +78,26 @@ function FromPostBox({ onFilled }) {
     }
     onFilled({ title: e.title, date: e.date, time: e.time, end_time: e.end_time, place_name: e.place_name, location: address || "", place_id: placeId, repeat: e.repeat || "none", link: link || "" }, e.dates || []);
   };
-  const go = async (image) => {
+  const go = async (images) => {
+    const image = images && images.length ? images : null;
     const link = url.trim();
     if (!image && !/^https?:\/\/\S+\.\S+/i.test(link)) { setMsg({ text: "Paste the full link to the post, starting with https://" }); return; }
     setBusy(true); setMsg(null);
     try {
-      const r = await base44.integrations.Core.EventFromPost(image ? { image, today: iso(new Date()) } : { url: link, today: iso(new Date()) });
+      const r = await base44.integrations.Core.EventFromPost(image ? { images: image, today: iso(new Date()) } : { url: link, today: iso(new Date()) });
       if (r.event) { await fill(r, image ? "" : (r.source?.url || link)); setUrl(""); }
-      else if (r.reason === "social_blocked") setMsg({ text: "Instagram didn't let Guía read this post. Take a screenshot of it and pick that instead.", shot: true });
-      else if (r.reason === "no_event") setMsg({ text: image ? "Couldn't find an event with a date in that picture." : "Couldn't find an event with a date in that post. A screenshot of it might work better.", shot: !image });
+      else if (r.reason === "social_blocked") setMsg({ text: "Instagram didn't let Guía read this post. Take screenshots of the video and the caption, and pick those instead.", shot: true });
+      else if (r.reason === "no_event") setMsg({ text: image ? `Couldn't find an event with a date in ${image.length > 1 ? "those screenshots" : "that picture"}. Try adding one of the caption.` : "Couldn't find an event with a date in that post. A screenshot of it might work better.", shot: !image });
       else setMsg({ text: "Couldn't read that link. Try a screenshot of the post instead.", shot: true });
     } catch (e) { setMsg({ text: e?.message || "Something went wrong. Try again." }); }
     setBusy(false);
   };
-  const pickShot = async (file) => { if (file) go(await imagePayload(file)); };
+  const pickShots = async (files) => {
+    const list = [...(files || [])].slice(0, 4);
+    if (!list.length) return;
+    setBusy(true);
+    try { go(await Promise.all(list.map((x) => imagePayload(x)))); } catch { setBusy(false); setMsg({ text: "Couldn't open those pictures. Try again." }); }
+  };
   return (
     <div className="rounded-2xl border border-dashed border-[#CDBFA8] bg-card/60 p-3 mb-3">
       <p className="text-[13.5px] text-foreground flex items-center gap-1.5"><Sparkles className="w-3.5 h-3.5 text-[#A7773F]" /> From a post</p>
@@ -103,8 +109,9 @@ function FromPostBox({ onFilled }) {
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}{busy ? "Reading" : "Read"}
         </button>
       </div>
-      <button type="button" onClick={() => shotRef.current?.click()} disabled={busy} className="mt-2 text-[12.5px] text-[#A7773F] inline-flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5" /> Use a screenshot instead</button>
-      <input ref={shotRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={(e) => { pickShot(e.target.files?.[0]); e.target.value = ""; }} />
+      <button type="button" onClick={() => shotRef.current?.click()} disabled={busy} className="mt-2 text-[12.5px] text-[#A7773F] inline-flex items-center gap-1"><ImageIcon className="w-3.5 h-3.5" /> Use screenshots instead</button>
+      <p className="text-[11px] text-muted-foreground mt-0.5">Pick up to 4, like the video and the caption.</p>
+      <input ref={shotRef} type="file" multiple accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={(e) => { pickShots(e.target.files); e.target.value = ""; }} />
       {msg && (
         <div className="mt-2 bg-[#FAF1F1] text-[#8F5F65] rounded-xl px-3 py-2 text-[12.5px] leading-snug">
           {msg.text}
