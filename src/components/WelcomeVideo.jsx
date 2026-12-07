@@ -70,7 +70,7 @@ export default function WelcomeVideo({ clip, bg }) {
       )}
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}1A 45%, ${bg}D9 78%, ${bg} 100%)` }} />
       {c.place && (
-        <span className="absolute right-4 text-right text-white/90 leading-tight" style={{ top: "calc(env(safe-area-inset-top) + 16px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>
+        <span className="absolute right-4 text-right text-white/90 leading-tight" style={{ top: "calc(env(safe-area-inset-top) + 64px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>
           {c.name && <span className="block font-heading italic text-[13px]">{c.name}</span>}
           <span className={`block ${c.name ? "text-[10.5px] tracking-wide mt-0.5 text-white/85" : "font-heading italic text-[13px]"}`}>{c.place}</span>
         </span>
