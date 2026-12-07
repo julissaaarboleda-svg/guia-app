@@ -13,7 +13,7 @@ const CLIPS = {
   "afternoon-2": { tall: true, pos: "40% 60%" }, // willow in the park (Pexels)
   evening: { pos: "55% 50%", place: "Athens" }, // the Acropolis at sunset
   "evening-2": { tall: true, pos: "50% 50%", place: "Athens" }, // Julissa walking at the Acropolis
-  night: { tall: true }, // city skyline
+  night: { tall: true, place: "New York City" }, // the skyline at night
   "rain-day": { tall: true }, // rain on leaves (Pexels)
   "rain-day-2": { tall: true, pos: "50% 58%", place: "Chapultepec, Mexico City" }, // Julissa at the castle
   "rain-night": { tall: true, pos: "50% 55%" }, // wet street at night (Pexels)
