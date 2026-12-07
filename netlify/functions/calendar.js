@@ -78,6 +78,7 @@ function calEvent(e, tz) {
     ...(rr ? [`RRULE:${rr}`] : []),
     `SUMMARY:${esc(e.title || "Event")}`, ...(where ? [`LOCATION:${esc(where)}`] : []),
     ...(/^https?:\/\//.test(e.link || "") ? [`URL:${String(e.link).replace(/[\r\n]/g, "")}`] : []),
+    ...(e.notes ? [`DESCRIPTION:${esc(String(e.notes).slice(0, 1000))}`] : []),
     "END:VEVENT",
   ].map(fold).join("\r\n");
 }

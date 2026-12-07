@@ -180,7 +180,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
       return;
     }
-    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : "") };
+    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : "") };
     try {
       if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec);
       onSaved();
@@ -269,6 +269,8 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
           <button type="button" onClick={() => setF((x) => ({ ...x, link: "" }))} aria-label="Remove link" className="text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
         </div>
       )}
+      <textarea value={f.notes || ""} onChange={set("notes")} rows={2} placeholder="Notes (optional), like what to bring or who's going"
+        className={`${field} mt-2 resize-none leading-snug`} aria-label="Notes" />
       <Label>Repeats</Label>
       <Chips options={[["none", "Never"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]]} value={f.repeat} onChange={(v) => setF((x) => ({ ...x, repeat: v }))} />
       {people.length > 1 && (
@@ -714,6 +716,7 @@ export default function CalendarPage() {
             <span className="min-w-0">{e.place_name && <span className="block">{e.place_name}</span>}{e.location && <span className="block text-muted-foreground">{e.location}</span>}<span className="block text-[#A7773F] text-[11.5px] mt-0.5">Directions</span></span>
           </a>
         )}
+        {e.notes && <p className="text-foreground whitespace-pre-wrap bg-secondary/60 rounded-lg px-2.5 py-2 leading-snug">{e.notes}</p>}
         <div className="flex flex-wrap gap-1.5 pt-1">
           {/^https?:\/\//.test(e.link || "") && (
             <a href={e.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] text-foreground">
