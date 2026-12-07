@@ -8,6 +8,7 @@ const V = 1;
 const CLIPS = {
   "morning-1": { pos: "45% 50%" },
   "morning-2": { pos: "40% 50%" },
+  "morning-3": { tall: true, pos: "50% 62%" }, // misty lake (Pexels, free to use)
   afternoon: { pos: "62% 50%" },
   evening: { pos: "55% 50%" },
   night: { tall: true },
@@ -19,7 +20,7 @@ export function pickClip({ night, part, mood, birthday, nowH, sunset }) {
   if (mood === "rain" || mood === "storm") return "rain";
   // The sunset clip until about 45 minutes after sunset (7 PM if unknown), then the city at night.
   if (night) return nowH >= 12 && nowH < (sunset != null ? sunset + 0.75 : 19) ? "evening" : "night";
-  if (part === "morning") return new Date().getDate() % 2 ? "morning-1" : "morning-2";
+  if (part === "morning") return ["morning-1", "morning-2", "morning-3"][new Date().getDate() % 3];
   if (part === "afternoon") return "afternoon";
   return "evening";
 }
@@ -40,7 +41,8 @@ export default function WelcomeVideo({ clip, bg }) {
     if (p && p.catch) p.catch(() => setStill(true));
   }, [clip, still]);
   if (!c) return null;
-  const style = { objectPosition: c.pos || "50% 50%" };
+  // A tall clip shown wide was already cropped when it was made, so it stays centered.
+  const style = { objectPosition: c.tall && !narrow ? "50% 50%" : c.pos || "50% 50%" };
   return (
     <div className="absolute inset-x-0 top-0 h-[56vh] min-h-[300px] max-h-[560px] overflow-hidden pointer-events-none" aria-hidden="true">
       {still ? (
