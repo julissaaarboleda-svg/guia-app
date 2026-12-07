@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2, MapPin, Pencil, Repeat } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import { imagePayload } from "@/components/notes/LinkPlaceImport";
@@ -666,7 +666,13 @@ export default function CalendarPage() {
   const title = mode === "week"
     ? `${days[0].toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString("en-US", days[0].getMonth() === days[6].getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" })}`
     : day.toLocaleDateString("en-US", { month: "long", ...(day.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
-  const tap = (it) => { if (it.ev) setSheet({ kind: "event", initial: it.ev }); else if (it.to) navigate(it.to); };
+  // Your own events open in place to show everything; Edit is one more tap.
+  const [openKey, setOpenKey] = useState(null);
+  const own = (it) => it.ev && !it.busy;
+  const tap = (it) => {
+    if (own(it)) { if (mode === "week") { setDay(fromIso(it.date)); setMode("month"); setOpenKey(it.key); } else setOpenKey((k) => (k === it.key ? null : it.key)); return; }
+    if (it.ev) setSheet({ kind: "event", initial: it.ev }); else if (it.to) navigate(it.to);
+  };
   const refresh = () => { load(); setTimeout(loadGroups, 400); };
 
   const smsTo = (name) => {
@@ -693,16 +699,44 @@ export default function CalendarPage() {
       </div>
     </li>
   );
+  const REPEAT = { weekly: "Every week", monthly: "Every month", yearly: "Every year" };
+  const details = (it) => {
+    const e = it.ev;
+    const when = e.time ? `${clock(e.time)}${e.end_time ? ` – ${clock(e.end_time)}` : ""}` : "All day";
+    const where = [e.place_name, e.location].filter(Boolean);
+    const maps = where.length ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where.join(", "))}` : "";
+    return (
+      <div className="pl-[15px] pb-3 -mt-1 space-y-1.5 text-[12.5px]">
+        <p className="text-foreground">{when}{e.repeat && REPEAT[e.repeat] ? <span className="text-muted-foreground"> · <Repeat className="inline w-3 h-3 -mt-px" /> {REPEAT[e.repeat]}</span> : null}</p>
+        {where.length > 0 && (
+          <a href={maps} target="_blank" rel="noopener noreferrer" className="flex items-start gap-1.5 text-foreground">
+            <MapPin className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0 mt-px" />
+            <span className="min-w-0">{e.place_name && <span className="block">{e.place_name}</span>}{e.location && <span className="block text-muted-foreground">{e.location}</span>}<span className="block text-[#A7773F] text-[11.5px] mt-0.5">Directions</span></span>
+          </a>
+        )}
+        <div className="flex flex-wrap gap-1.5 pt-1">
+          {/^https?:\/\//.test(e.link || "") && (
+            <a href={e.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] text-foreground">
+              <Link2 className="w-3.5 h-3.5 text-[#A77C81]" />{/instagram\.com/i.test(e.link) ? "Open Instagram post" : /tiktok\.com/i.test(e.link) ? "Open TikTok" : "Open link"}<ExternalLink className="w-3 h-3 text-muted-foreground" />
+            </a>
+          )}
+          <button type="button" onClick={() => setSheet({ kind: "event", initial: e })} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground"><Pencil className="w-3 h-3" /> Edit</button>
+        </div>
+      </div>
+    );
+  };
   const itemRow = (it) => it.kind === "birthday" ? bdayCard(it) : (
-    <li key={it.key}>
-      <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to} className="w-full flex items-stretch gap-3 py-2.5 border-t border-border/60 text-left">
+    <li key={it.key} className="border-t border-border/60">
+      <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to} aria-expanded={own(it) ? openKey === it.key : undefined} className="w-full flex items-stretch gap-3 py-2.5 text-left">
         <span className="w-[3px] rounded-full flex-shrink-0" style={{ background: colorOf(it) }} />
         <span className="flex-1 min-w-0">
           <span className="block text-[14px] text-foreground truncate">{it.title}</span>
           <span className="block text-[12px] text-muted-foreground truncate">{it.sub}</span>
         </span>
         {it.busy && <Lock className="w-3.5 h-3.5 text-muted-foreground self-center" aria-label="Details are private" />}
+        {own(it) && <span className="self-center flex items-center gap-1.5 text-muted-foreground">{/^https?:\/\//.test(it.ev.link || "") && <Link2 className="w-3.5 h-3.5" aria-label="Has a link" />}<ChevronRight className={`w-4 h-4 transition-transform ${openKey === it.key ? "rotate-90" : ""}`} /></span>}
       </button>
+      {own(it) && openKey === it.key && details(it)}
     </li>
   );
   const tint = (c) => `${c}22`;
@@ -813,9 +847,9 @@ export default function CalendarPage() {
 
       {view !== "mine" && !fam && !loading && <p className="text-[13px] text-muted-foreground mt-4">This group isn't available anymore.</p>}
 
-      <div className="flex gap-2 mt-5">
-        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] py-2.5 rounded-full text-[13.5px] font-medium"><Plus className="w-4 h-4" /> Add event</button>
-        <button onClick={() => setSheet({ kind: "import" })} className="flex-1 inline-flex items-center justify-center gap-1.5 border border-border text-[#A7773F] py-2.5 rounded-full text-[13.5px]"><Download className="w-4 h-4" /> Import</button>
+      <div className="flex gap-2 mt-4">
+        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add event</button>
+        <button onClick={() => setSheet({ kind: "import" })} className="inline-flex items-center gap-1 border border-border text-[#A7773F] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px]"><Download className="w-3.5 h-3.5" /> Import</button>
       </div>
 
       {sheet?.kind === "dinner" && <DinnerPickSheet onClose={() => setSheet(null)} onPick={(place) => setSheet({ kind: "plan", place, date: sheet.date })} />}
