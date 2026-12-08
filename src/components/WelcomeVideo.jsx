@@ -15,6 +15,7 @@ const CLIPS = {
   evening: { pos: "55% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // at sunset
   "evening-2": { tall: true, pos: "50% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // Julissa walking
   night: { tall: true, place: "New York City, NY, USA" }, // the skyline at night
+  "night-2": { tall: true, pos: "50% 45%", place: "Houston, TX, USA" }, // driving toward downtown
   "rain-day": { tall: true }, // rain on leaves (Pexels)
   "rain-day-2": { tall: true, pos: "50% 58%", name: "Chapultepec Castle", place: "Mexico City, CDMX, Mexico" }, // Julissa at the castle
   "rain-night": { tall: true, pos: "50% 55%" }, // wet street at night (Pexels)
@@ -24,7 +25,7 @@ const POOLS = {
   morning: ["morning-1", "morning-3", "morning-2"],
   afternoon: ["afternoon-2"],
   evening: ["evening-2", "evening"],
-  night: ["night"],
+  night: ["night-2", "night"],
   rainDay: ["rain-day-2", "rain-day"],
   rainNight: ["rain-night"],
 };
