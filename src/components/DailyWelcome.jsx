@@ -332,7 +332,7 @@ export default function DailyWelcome({ user, prefs }) {
       <div className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
           <>
-            {clip ? <div aria-hidden="true" style={{ height: "calc(min(max(min(56vh, 62vw), 300px), 620px) - 120px)" }} /> : night ? <div className="-mx-5"><NightSky kind={w?.icon || "sun"} /></div> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
+            {clip ? <div aria-hidden="true" style={{ height: "calc(min(max(56vh, 300px), 620px) - 120px)" }} /> : night ? <div className="-mx-5"><NightSky kind={w?.icon || "sun"} /></div> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
             {(birthday || tripToday) && (
               <div className="dw-a1 flex justify-center mt-1">
                 <span className={`inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1 ${night ? "bg-[#E6C79A]/[0.14] text-[#E6C79A]" : "bg-[#EFE8DC] text-[#8A5F2F]"}`}>

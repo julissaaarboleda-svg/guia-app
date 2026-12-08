@@ -65,7 +65,7 @@ export default function WelcomeVideo({ clip, bg }) {
   const x = (c.pos || "50% 50%").split(" ")[0];
   const style = { objectPosition: narrow ? c.pos || "50% 50%" : `${c.tall ? "50%" : x} 30%` };
   return (
-    <div className="absolute inset-x-0 top-0 h-[min(56vh,62vw)] min-h-[300px] max-h-[620px] overflow-hidden pointer-events-none" aria-hidden="true">
+    <div className="absolute inset-x-0 top-0 h-[56vh] min-h-[300px] max-h-[620px] overflow-hidden pointer-events-none" aria-hidden="true">
       {still ? (
         <img src={`${file}.jpg?v=${V}`} alt="" className="absolute inset-0 w-full h-full object-cover" style={style} />
       ) : (
