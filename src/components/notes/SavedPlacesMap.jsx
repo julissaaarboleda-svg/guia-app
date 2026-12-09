@@ -31,8 +31,8 @@ export default function SavedPlacesMap({ places, onOpen, onCoords }) {
       if (!alive || !box.current) return;
       if (!mapRef.current) {
         mapRef.current = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-          maxZoom: 19, attribution: "© OpenStreetMap © CARTO",
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19, attribution: "© OpenStreetMap",
         }).addTo(mapRef.current);
         layerRef.current = L.layerGroup().addTo(mapRef.current);
       }
@@ -60,7 +60,9 @@ export default function SavedPlacesMap({ places, onOpen, onCoords }) {
 
   if (failed || places.length === 0) return null;
   return (
-    <div className="relative isolate rounded-2xl overflow-hidden border border-border/60 bg-[#EFE9DF]" style={{ height: 170 }}>
+    <div className="guia-places-map relative isolate rounded-2xl overflow-hidden border border-border/60 bg-[#EFE9DF]" style={{ height: 170 }}>
+      {/* Softer map colors, closer to Guía's ivory. */}
+      <style>{`.guia-places-map .leaflet-tile-pane{filter:saturate(.55) sepia(.18) brightness(1.03)}.guia-places-map .leaflet-control-attribution{font-size:9px;background:rgba(247,243,236,.8)}`}</style>
       <div ref={box} className="absolute inset-0 z-0" aria-label={`Map of ${pinned.length} saved ${pinned.length === 1 ? "place" : "places"}`} role="img" />
       {pinned.length === 0 && (
         <p className="absolute inset-0 flex items-center justify-center text-[12px] text-muted-foreground z-[1] pointer-events-none">Finding your places on the map…</p>
