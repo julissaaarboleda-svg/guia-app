@@ -165,7 +165,7 @@ export default function NotesLanding({
     const ids = new Set(checklistNotes.map((n) => n.folder_id).filter(Boolean));
     return folders.filter((f) => ids.has(f.id) && !f.archived);
   }, [checklistNotes, folders]);
-  useEffect(() => { if (listGroup !== "all" && !listGroups.some((f) => f.id === listGroup)) setListGroup("all"); }, [listGroups, listGroup]);
+  useEffect(() => { if (!loading && listGroup !== "all" && !listGroups.some((f) => f.id === listGroup)) setListGroup("all"); }, [listGroups, listGroup, loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const recentChecklists = useMemo(() => {
     let list = [...checklistNotes];
     if (listGroup !== "all") list = list.filter((n) => n.folder_id === listGroup);
