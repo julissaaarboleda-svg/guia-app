@@ -74,7 +74,7 @@ export default function Business({ switcher = null }) {
     <div className="flex items-center justify-between mb-2">
       <button type="button" onClick={() => toggleShut(k)} className="flex items-center gap-1.5" aria-expanded={!shut[k]}>
         {shut[k] ? <ChevronRight className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} /> : <ChevronDown className="w-4 h-4 text-muted-foreground" strokeWidth={1.5} />}
-        <h2 className="font-heading text-[18px] text-foreground">{title}</h2>
+        <h2 className="font-heading text-[17px] text-foreground">{title}</h2>
       </button>
       <button onClick={onAction} className="text-[13px] font-medium text-[#A7773F]">{action}</button>
     </div>
@@ -496,7 +496,7 @@ export default function Business({ switcher = null }) {
       {adding && (
         <div className="bg-card border border-border rounded-2xl p-4 md:p-5 mb-5 lg:max-w-2xl space-y-0">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading text-[18px] text-foreground">{addTab === "entry" ? "New entry" : "New goal"}</h2>
+            <h2 className="font-heading text-[17px] text-foreground">{addTab === "entry" ? "New entry" : "New goal"}</h2>
             <div className="flex gap-4">
               {[["entry", "Entry"], ["goal", "Goal"]].map(([id, label]) => (
                 <button key={id} onClick={() => setAddTab(id)} className={`relative pb-1 text-[13px] ${addTab === id ? "text-foreground font-semibold" : "text-muted-foreground"}`}>
@@ -571,7 +571,7 @@ export default function Business({ switcher = null }) {
       {tab === "overview" && (
         <>
           <div className="bg-card border border-border rounded-2xl p-4 mb-5">
-            <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">{period === "month" ? "This month" : period === "year" ? "This year" : "All time"}</p>
+            <p className="text-[12px] text-muted-foreground">{period === "month" ? "This month" : period === "year" ? "This year" : "All time"}</p>
             <p className="font-heading text-[32px] leading-tight mt-1" style={{ color: periodProfit < 0 ? "#8F6368" : undefined }}>
               {periodProfit < 0 ? "−" : ""}{money(Math.abs(periodProfit))} <span className="font-body text-[13px] text-muted-foreground">profit</span>
             </p>

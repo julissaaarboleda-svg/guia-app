@@ -31,7 +31,7 @@ function SpendingBreakdown({ expenses, totalSpent }) {
   if (rows.length === 0) return null;
   return (
     <div className="bg-card border border-border rounded-2xl p-4">
-      <h3 className="font-heading text-[18px] text-foreground mb-3">Where it's going</h3>
+      <h3 className="font-heading text-[17px] text-foreground mb-3">Where it's going</h3>
       <div className="flex h-2 rounded-full overflow-hidden gap-px bg-[#E7D9C6]">
         {rows.map(([label, amt]) => (
           <div key={label} style={{ width: `${(amt / totalSpent) * 100}%`, background: CATEGORY_COLORS[label] || CATEGORY_COLORS.Other }} />
@@ -186,7 +186,7 @@ export default function BudgetTab({ trip, onUpdate }) {
       ) : budgetTarget > 0 ? (
         <div className="bg-card border border-border rounded-2xl p-5">
           <div className="flex items-center justify-between mb-1">
-            <span className="font-heading text-[18px] text-foreground">Budget target</span>
+            <span className="font-heading text-[17px] text-foreground">Budget target</span>
             <div className="flex items-center gap-2">
               <span className="font-heading text-[18px] text-foreground">${budgetTarget.toLocaleString()}</span>
               <button onClick={() => setEditingBudget(true)} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -228,7 +228,7 @@ export default function BudgetTab({ trip, onUpdate }) {
         </button>
       ) : (
         <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
-          <h3 className="font-heading text-[18px] text-foreground">New expense</h3>
+          <h3 className="font-heading text-[17px] text-foreground">New expense</h3>
           <input
             placeholder="What was it?"
             value={form.name}
@@ -277,7 +277,7 @@ export default function BudgetTab({ trip, onUpdate }) {
       {expenses.length > 0 ? (
         <div className="bg-card border border-border rounded-2xl overflow-hidden">
           <div className="px-4 py-3 border-b border-border flex items-center justify-between">
-            <h3 className="font-heading text-[18px] text-foreground">Expenses</h3>
+            <h3 className="font-heading text-[17px] text-foreground">Expenses</h3>
             <span className="text-xs text-muted-foreground">{expenses.length} items</span>
           </div>
           <div className="divide-y divide-border">

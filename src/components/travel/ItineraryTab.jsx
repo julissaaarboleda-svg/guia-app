@@ -427,7 +427,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
   if (!itinerary || itinerary.length === 0) {
     return (
       <div className="space-y-4">
-        <h3 className="font-heading text-lg text-foreground">Itinerary</h3>
+        <h3 className="font-heading text-[17px] text-foreground">Itinerary</h3>
         <div className="bg-card border border-border rounded-2xl p-10 text-center">
           <Calendar className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
           <p className="font-body text-sm text-foreground">No itinerary yet</p>
@@ -446,7 +446,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between p-5 pb-3">
-                <h2 className="font-heading text-lg text-foreground">{dayEdit.index === null ? "Add day" : "Edit day"}</h2>
+                <h2 className="font-heading text-[17px] text-foreground">{dayEdit.index === null ? "Add day" : "Edit day"}</h2>
                 <button onClick={() => setDayEdit({ open: false, index: null, title: "", description: "", date: "", city: "" })} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="w-5 h-5" />
                 </button>
@@ -516,7 +516,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
       <div className="pt-1">
         <div className="flex items-center justify-between">
           <div className="min-w-0">
-            <h4 className="font-heading text-[22px] text-foreground font-semibold leading-tight">
+            <h4 className="font-heading text-[17px] text-foreground leading-tight">
               {day?.date ? format(parseISO(day.date), "EEEE, MMMM d") : `Day ${day?.day}`}
             </h4>
             {city && (
@@ -630,7 +630,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
       {confirmCities && (
         <div className="fixed inset-0 z-[80] flex items-end md:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setConfirmCities(null)}>
           <div className="bg-card border border-border rounded-t-3xl md:rounded-2xl w-full max-w-sm p-5" onClick={(e) => e.stopPropagation()}>
-            <h2 className="font-heading text-base text-foreground mb-1">Add to your trip?</h2>
+            <h2 className="font-heading text-[17px] text-foreground mb-1">Add to your trip?</h2>
             <p className="font-body text-[13px] text-muted-foreground mb-4">
               The import found {confirmCities.cities.length === 1 ? "a new city" : "new cities"} not yet on your trip. Uncheck any that were just a layover, not a real stop.
             </p>
@@ -698,7 +698,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-5 pb-3">
-              <h2 className="font-heading text-lg text-foreground">{dayEdit.index === null ? "Add day" : "Edit day"}</h2>
+              <h2 className="font-heading text-[17px] text-foreground">{dayEdit.index === null ? "Add day" : "Edit day"}</h2>
               <button onClick={() => setDayEdit({ open: false, index: null, title: "", description: "", date: "", city: "" })} className="text-muted-foreground hover:text-foreground transition-colors">
                 <X className="w-5 h-5" />
               </button>

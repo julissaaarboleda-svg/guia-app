@@ -20,7 +20,7 @@ export default function JourneyProgress({ trip, onNavigate }) {
   return (
     <section className="bg-card border border-border rounded-2xl p-4">
       <div className="flex items-baseline justify-between mb-2">
-        <h2 className="font-heading text-lg text-foreground font-semibold leading-tight">Planning progress</h2>
+        <h2 className="font-heading text-[17px] text-foreground leading-tight">Planning progress</h2>
         <span className="font-body text-[12px] text-muted-foreground">{pct}% ready</span>
       </div>
       <div className="h-1.5 rounded-full bg-[#F0E6D6] overflow-hidden mb-3">

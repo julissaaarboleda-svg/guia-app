@@ -30,7 +30,7 @@ export default function BudgetChart({ buckets, income = 0 }) {
   return (
     <div className="bg-card border border-border rounded-2xl p-4">
       <div className="mb-3">
-        <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-0.5">Where your money goes</p>
+        <p className="text-[12px] text-muted-foreground mb-0.5">Where your money goes</p>
         <p className="font-heading text-base text-foreground">
           {fmt(totalAllocated)}
           {income > 0 && <span className="text-muted-foreground text-sm font-body"> of {fmt(income)}</span>}

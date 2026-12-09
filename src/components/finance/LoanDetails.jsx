@@ -58,7 +58,7 @@ export function UpcomingLoans({ items }) {
       {list.length > 0 && (
         <div className="bg-card border border-border rounded-2xl p-4">
           <div className="flex items-center justify-between mb-1">
-            <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Coming up</p>
+            <p className="text-[12px] text-muted-foreground">Coming up</p>
             {overdueTotal > 0 && <span className="text-[10.5px] px-2 py-0.5 rounded-full bg-[#F4E6E7] text-[#8F5F65]">{money(overdueTotal)} overdue</span>}
           </div>
           <div className="divide-y divide-border/50">
@@ -156,12 +156,12 @@ export default function LoanDetails({ item, onChange }) {
     <div className="mt-2" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">{next ? "Next payment" : "Monthly"}</p>
+          <p className="text-[12px] text-muted-foreground">{next ? "Next payment" : "Monthly"}</p>
           <p className="font-heading text-xl leading-tight text-foreground">{money(next ? next.amount : item.monthly_payment)}</p>
           {(next || item.due_date) && (() => { const nd = next ? next.date : item.due_date; const od = parseDay(nd) < parseDay(todayIso()); return <p className={`text-xs ${od ? "text-[#8F5F65]" : "text-muted-foreground"}`}>{od ? `Overdue · ${dayLabel(nd)}` : dayLong(nd)}</p>; })()}
         </div>
         <div className="text-right">
-          <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Payoff today</p>
+          <p className="text-[12px] text-muted-foreground">Payoff today</p>
           {editPayoff ? (
             <div className="flex items-center gap-1.5 justify-end mt-0.5">
               <input type="number" inputMode="decimal" autoFocus value={payoffInput} onChange={(e) => setPayoffInput(e.target.value)} placeholder="0"
@@ -226,7 +226,7 @@ export default function LoanDetails({ item, onChange }) {
 
       {sorted.length > 0 && (
         <div className="mt-4">
-          <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-1">Payment schedule</p>
+          <p className="text-[12px] text-muted-foreground mb-1">Payment schedule</p>
           {shown.map((p) => (
             <div key={p.id} className="flex items-center gap-3 py-2 border-t border-border">
               <button onClick={() => togglePaid(p.id)} aria-label="Mark paid"

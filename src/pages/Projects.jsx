@@ -146,7 +146,7 @@ export default function Projects() {
 
       {!loading && (active.length > 0 || onHold.length > 0) && (
         <div className="mb-8">
-          <h2 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-3">Active</h2>
+          <h2 className="text-[12px] text-muted-foreground mb-3">Active</h2>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-3">
             {[...active, ...onHold].map(project => {
               const progress = calculateProgress(project.tasks);
@@ -183,7 +183,7 @@ export default function Projects() {
                     </div>
                     <div className="flex-1 min-w-0 flex flex-col gap-0.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-heading text-base text-foreground truncate">{project.title}</h3>
+                        <h3 className="font-heading text-[17px] text-foreground truncate">{project.title}</h3>
                         <span className={`text-[10px] px-2 py-0.5 rounded-full border flex-shrink-0 ${statusColors[project.status]}`}>{project.status.replace("_", " ")}</span>
                         {currentId && project.created_by_id && project.created_by_id !== currentId && (
                           <span className="text-[10px] px-2 py-0.5 rounded-full border border-[#A7773F]/40 text-[#A7773F] flex-shrink-0">Shared with you</span>
@@ -292,7 +292,7 @@ export default function Projects() {
       {showAdd && (
         <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center bg-black/30 backdrop-blur-sm" onClick={() => setShowAdd(false)}>
           <div className="bg-card border border-border rounded-t-3xl md:rounded-2xl p-6 w-full max-w-md shadow-lg max-h-[92dvh] overflow-y-auto overscroll-contain" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }} onClick={e => e.stopPropagation()}>
-            <h2 className="font-heading text-xl text-foreground mb-4 flex items-center gap-2">
+            <h2 className="font-heading text-[17px] text-foreground mb-4 flex items-center gap-2">
               Add New Project
             </h2>
             <div className="space-y-3">

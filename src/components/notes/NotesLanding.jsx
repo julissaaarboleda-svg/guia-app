@@ -227,7 +227,7 @@ export default function NotesLanding({
             key={t.id}
             onClick={() => setView(t.id)}
             className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
-              view === t.id ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              view === t.id ? "border border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"
             }`}
           >
             {t.label}

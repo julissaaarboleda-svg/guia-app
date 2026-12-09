@@ -122,7 +122,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
       />
 
       <div className="flex items-center justify-between">
-        <h3 className="font-heading text-[22px] text-foreground leading-tight">Memories</h3>
+        <h3 className="font-heading text-[17px] text-foreground leading-tight">Memories</h3>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button disabled={uploading} className="inline-flex items-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] px-4 py-2 rounded-full text-[13px] font-medium hover:opacity-90 transition-opacity disabled:opacity-60">
@@ -144,7 +144,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
 
       {days.length > 0 && (
         <div>
-          <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-2">Your days</p>
+          <p className="font-body text-[12px] text-muted-foreground mb-2">Your days</p>
           <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
             {days.map((d) => {
               const cover = photos.find((p) => p.date === d.date);
@@ -171,7 +171,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
           <button
             key={f.id}
             onClick={() => setFilter(f.id)}
-            className={`flex-shrink-0 text-[12px] px-3.5 py-1.5 rounded-full border transition-colors ${filter === f.id ? "bg-foreground text-background border-foreground" : "bg-card text-muted-foreground border-border"}`}
+            className={`flex-shrink-0 text-[12px] px-3.5 py-1.5 rounded-full border transition-colors ${filter === f.id ? "border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "bg-card text-muted-foreground border-border"}`}
           >
             {f.label}
           </button>
@@ -197,7 +197,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
 
           {undatedPhotos.length > 0 && (
             <section>
-              <h4 className="font-heading text-[16px] text-foreground font-semibold mb-0.5">Trip photos</h4>
+              <h4 className="font-heading text-[17px] text-foreground mb-0.5">Trip photos</h4>
               <p className="font-body text-[11px] text-muted-foreground mb-2">Not on a day yet. Open a photo in Photos to choose its day.</p>
               <PhotoGrid items={undatedPhotos} onOpen={() => setFilter("photos")} />
             </section>
@@ -205,7 +205,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
 
           {groups.map((g) => (
             <section key={g.date} id={`mem-day-${g.date}`} className="scroll-mt-16">
-              <h4 className="font-heading text-[16px] text-foreground font-semibold leading-tight">
+              <h4 className="font-heading text-[17px] text-foreground leading-tight">
                 {g.num ? `Day ${g.num} · ` : ""}{dayLabel(g.date)}
               </h4>
               {g.city && <p className="font-body text-[11px] text-muted-foreground mb-2 flex items-center gap-1"><MapPin className="w-3 h-3" strokeWidth={1.8} /> {g.city}</p>}
@@ -225,7 +225,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
           {places.length > 0 && (
             <section>
               <div className="flex items-baseline justify-between mb-2">
-                <h4 className="font-heading text-[16px] text-foreground font-semibold">Saved places</h4>
+                <h4 className="font-heading text-[17px] text-foreground">Saved places</h4>
                 <button onClick={() => setFilter("places")} className="font-body text-[11px] text-muted-foreground">See all →</button>
               </div>
               <div className="space-y-2">

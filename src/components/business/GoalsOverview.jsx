@@ -106,7 +106,7 @@ export default function GoalsOverview({
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-heading text-[18px] text-foreground">Business goals</h2>
+        <h2 className="font-heading text-[17px] text-foreground">Business goals</h2>
         {!readOnly && (
           <button onClick={onNew} className="inline-flex items-center gap-1 text-[13px] font-medium text-[#A7773F]">
             <Plus className="w-4 h-4" strokeWidth={1.5} /> New goal

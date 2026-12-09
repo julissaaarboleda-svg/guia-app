@@ -17,7 +17,7 @@ export default function PackingCategories({ items, onOpenCategory, onAddCustom }
 
   return (
     <div>
-      <h3 className="font-heading text-[18px] text-foreground mb-1">Packing categories</h3>
+      <h3 className="font-heading text-[17px] text-foreground mb-1">Packing categories</h3>
       <p className="font-body text-[11px] text-muted-foreground mb-3">Tap a category to view and manage your items.</p>
       <div className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden">
         {PACKING_CATEGORIES.map((c) => {

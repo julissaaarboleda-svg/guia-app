@@ -113,7 +113,7 @@ Return JSON: {"review": "..."}`,
   return (
     <div>
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-heading text-xl text-foreground">Spending</h2>
+        <h2 className="font-heading text-[17px] text-foreground">Spending</h2>
         <button onClick={onImport} className="bg-[#A7773F] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5 hover:opacity-90">+ Add statement</button>
       </div>
 
@@ -136,7 +136,7 @@ Return JSON: {"review": "..."}`,
           </div>
 
           <div className={card}>
-            <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Spent in {monthLabel(key).split(" ")[0]}</p>
+            <p className="text-[12px] text-muted-foreground">Spent in {monthLabel(key).split(" ")[0]}</p>
             <p className="font-heading text-xl text-foreground mt-0.5">{money(cur.total)}</p>
             <p className="text-[12.5px] text-muted-foreground mt-1">
               {delta != null && <span className={`text-[11px] px-2 py-0.5 rounded-full mr-1.5 ${delta > 0 ? "bg-[#F4E6E7] text-[#8F5F65]" : "bg-[#E4E9D5] text-[#566033]"}`}>{delta > 0 ? "▲" : "▼"} {Math.abs(delta)}%</span>}
@@ -146,7 +146,7 @@ Return JSON: {"review": "..."}`,
 
           <div className="bg-secondary/60 border border-border rounded-2xl p-4 mb-3">
             <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#A7773F]" strokeWidth={1.5} /><h3 className="font-heading text-base font-bold text-foreground">Habits review</h3></div>
+              <div className="flex items-center gap-2"><Sparkles className="w-4 h-4 text-[#A7773F]" strokeWidth={1.5} /><h3 className="font-heading text-[17px] text-foreground">Habits review</h3></div>
               {review && <button onClick={writeReview} disabled={reviewBusy} className="text-xs text-[#A7773F]">{reviewBusy ? "Writing…" : "Refresh"}</button>}
             </div>
             {review ? <p className="text-[15px] text-foreground leading-snug">{review}</p> : (
@@ -155,7 +155,7 @@ Return JSON: {"review": "..."}`,
           </div>
 
           <div className={card}>
-            <h3 className="font-heading text-base text-foreground mb-2">Where it went</h3>
+            <h3 className="font-heading text-[17px] text-foreground mb-2">Where it went</h3>
             {(allCats ? cur.categories : cur.categories.slice(0, 5)).map((c) => {
               const b = budgetFor(c.name);
               const over = b != null && c.total > b;
@@ -172,7 +172,7 @@ Return JSON: {"review": "..."}`,
           {cur.categories.length > 5 && <button onClick={() => setAllCats((v) => !v)} className="text-xs text-[#A7773F] -mt-1 mb-3 ml-1">{allCats ? "Show fewer categories" : `Show all ${cur.categories.length} categories ›`}</button>}
 
           <div className={card}>
-            <h3 className="font-heading text-base text-foreground mb-1">Top places</h3>
+            <h3 className="font-heading text-[17px] text-foreground mb-1">Top places</h3>
             {(allPlaces ? cur.merchants.slice(0, 20) : cur.merchants.slice(0, 4)).map((m) => (
               <button key={m.name} onClick={() => setPurchases({ merchant: m.name })} className="w-full text-left flex justify-between items-center py-2 border-b border-border last:border-0">
                 <div><p className="text-[13.5px] text-foreground">{m.name}</p><p className="text-[11.5px] text-muted-foreground">{m.count} {m.count === 1 ? "purchase" : "purchases"} · tap to edit</p></div>
@@ -187,7 +187,7 @@ Return JSON: {"review": "..."}`,
 
           {notes.length > 0 && (
             <div className={card}>
-              <h3 className="font-heading text-base text-foreground mb-1">Worth noticing</h3>
+              <h3 className="font-heading text-[17px] text-foreground mb-1">Worth noticing</h3>
               {notes.map((n) => (
                 <div key={n.text} className="flex gap-2.5 py-2.5 border-b border-border last:border-0 text-[13px] leading-snug">
                   <span className="w-[7px] h-[7px] rounded-full mt-1.5 flex-shrink-0" style={{ background: TONE_DOT[n.tone] }} />
@@ -203,7 +203,7 @@ Return JSON: {"review": "..."}`,
       {statements.length > 0 && (
         <div className={card}>
           <button onClick={() => setShowStatements((v) => !v)} className="w-full flex items-center justify-between">
-            <h3 className="font-heading text-base text-foreground">Statements added <span className="text-muted-foreground text-sm">· {statements.length}</span></h3>
+            <h3 className="font-heading text-[17px] text-foreground">Statements added <span className="text-muted-foreground text-sm">· {statements.length}</span></h3>
             <span className="text-xs text-[#A7773F]">{showStatements ? "Hide" : "Show"}</span>
           </button>
           {showStatements && (

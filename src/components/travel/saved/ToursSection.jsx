@@ -37,7 +37,7 @@ export default function ToursSection({ trip, city, isSaved, onWishlist, onAddToI
   return (
     <section>
       <div className="flex items-end justify-between mb-2">
-        <h2 className="font-heading text-[18px] text-foreground font-semibold">Tours &amp; experiences</h2>
+        <h2 className="font-heading text-[17px] text-foreground">Tours &amp; experiences</h2>
         <span className="font-body text-[11px] text-muted-foreground">Group tours</span>
       </div>
 

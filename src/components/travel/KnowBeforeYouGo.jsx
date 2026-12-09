@@ -45,7 +45,7 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
         onClick={() => setExpanded((v) => !v)}
         className="w-full flex items-center justify-between bg-card border border-border rounded-2xl px-4 py-3"
       >
-        <span className="font-heading text-base text-foreground font-semibold">Know before you go</span>
+        <span className="font-heading text-[17px] text-foreground">Know before you go</span>
         <span className="flex items-center gap-2 font-body text-[12px] text-muted-foreground">
           {expanded ? "Hide" : "Weather · Currency · Visa"}
           <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? "rotate-180" : ""}`} />
@@ -90,7 +90,7 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
                 <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center">
                   <item.Icon className="w-4 h-4 text-accent" strokeWidth={1.8} />
                 </div>
-                <h3 className="font-heading text-base text-foreground font-semibold">{item.title === "Transport" ? "Transportation" : item.title === "Visa" ? "Visa & Entry" : item.title}</h3>
+                <h3 className="font-heading text-[17px] text-foreground">{item.title === "Transport" ? "Transportation" : item.title === "Visa" ? "Visa & Entry" : item.title}</h3>
               </div>
               <button onClick={() => setOpen(null)} className="text-muted-foreground hover:text-foreground transition-colors">
                 <X className="w-5 h-5" />

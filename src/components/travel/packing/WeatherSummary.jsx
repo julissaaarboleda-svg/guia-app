@@ -17,7 +17,7 @@ export default function WeatherSummary({ cities, loading, forecastUrl }) {
   return (
     <div className="bg-card border border-border rounded-2xl p-3.5">
       <div className="flex items-center justify-between mb-2.5">
-        <h3 className="font-heading text-[18px] text-foreground">Weather by city</h3>
+        <h3 className="font-heading text-[17px] text-foreground">Weather by city</h3>
         {forecastUrl && (
           <a
             href={forecastUrl}

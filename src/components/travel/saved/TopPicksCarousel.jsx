@@ -56,7 +56,7 @@ export default function TopPicksCarousel({ trip, city, picks, loading, refreshin
       <div className="flex items-baseline justify-between mb-2.5">
         <div className="flex items-center gap-1.5">
           <Sparkles className="w-4 h-4 text-accent" />
-          <h2 className="font-heading text-[18px] text-foreground font-semibold">Top Picks</h2>
+          <h2 className="font-heading text-[17px] text-foreground">Top Picks</h2>
         </div>
         <button
           onClick={onRefresh}

@@ -205,23 +205,23 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
   return (
     <div>
       {/* Stat tiles */}
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-2.5 mb-5">
+      <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mb-4">
         {stats.map(({ tab, label, value, Icon }) => (
           <button
             key={tab}
             onClick={() => onNavigate(tab)}
-            className="flex flex-col items-center gap-1 bg-card border border-border rounded-2xl py-3 px-1 hover:border-[#A7773F]/40 transition-colors"
+            className="flex flex-col items-center gap-1 bg-card border border-border/70 rounded-2xl py-2.5 px-1 hover:border-[#A7773F]/40 transition-colors"
           >
             <Icon className="w-4 h-4 text-[#A7773F]" strokeWidth={1.5} />
-            <span className="font-heading text-xs text-muted-foreground leading-none mt-0.5">{label}</span>
-            <span className="font-heading text-sm text-foreground leading-none">{value}</span>
+            <span className="font-body text-[11.5px] text-muted-foreground leading-none mt-0.5">{label}</span>
+            <span className="font-body text-[14px] font-medium text-foreground leading-none">{value}</span>
           </button>
         ))}
       </div>
 
       {money && (
         <div className="bg-card border border-border rounded-2xl p-4 mb-3">
-          <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Money in {money.label}</p>
+          <p className="text-[12px] text-muted-foreground">Money in {money.label}</p>
           <p className="font-heading text-xl text-foreground mt-0.5">{fmt(money.inc)}</p>
           <div className="flex h-2.5 rounded-full overflow-hidden bg-muted mt-2.5 mb-2">
             {[["#A7773F", money.fixed], ["#D8C3A0", money.loansM], ["#CFC8B8", money.everyday]].map(([c, v], i) => (
@@ -263,7 +263,7 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-[#A7773F]" strokeWidth={1.5} />
-            <h3 className="font-heading text-base font-bold text-foreground">AI Insights</h3>
+            <h3 className="font-heading text-[17px] text-foreground">AI Insights</h3>
             {loading && <span className="w-3 h-3 border-2 border-muted border-t-foreground rounded-full animate-spin ml-1" />}
           </div>
           {!loading && insights && <button onClick={() => setRetry(r => r + 1)} className="text-xs text-[#A7773F]">Update</button>}
@@ -280,7 +280,7 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
           </div>
         ) : insights ? (
           <>
-            <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-1">Focus this month</p>
+            <p className="text-[12px] text-muted-foreground mb-1">Focus this month</p>
             <p className="text-[15px] text-foreground leading-snug mb-3">{insights.focus}</p>
             {insights.actions?.length > 0 && (
               <div className="border-t border-border">
@@ -340,7 +340,7 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
         return (
         <div className="bg-card border border-border rounded-2xl p-4 mb-3">
           <div className="flex items-center justify-between mb-2.5">
-            <h3 className="font-heading text-base font-bold text-foreground">Due next</h3>
+            <h3 className="font-heading text-[17px] text-foreground">Due next</h3>
             <button onClick={() => onNavigate("bill")} className="text-xs text-[#A7773F]">View all</button>
           </div>
           <div className="divide-y divide-border/50">
@@ -435,7 +435,7 @@ function PayoffBlock({ opp, urgent, open, setOpen, leftOver, missing, cardsOver,
   }
   return (
     <div className="mt-3 border-t border-border pt-3">
-      <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-1">Opportunity</p>
+      <p className="text-[12px] text-muted-foreground mb-1">Opportunity</p>
       <div className="flex items-end gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-[14px] text-foreground leading-snug">Pay off {n === 1 ? "your loan" : `your ${n} loans`} early and skip the interest</p>

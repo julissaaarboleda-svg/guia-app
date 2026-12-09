@@ -93,7 +93,7 @@ export default function UpcomingEvent({ trip, onNavigate }) {
     const { Icon, title, sub, cta, tab, add } = step;
     return (
       <section>
-        <h2 className="font-heading text-lg text-foreground font-semibold leading-tight mb-3">Next up</h2>
+        <h2 className="font-heading text-[17px] text-foreground leading-tight mb-3">Next up</h2>
         <div className="bg-card border border-border/50 rounded-[18px] p-4 flex items-center gap-3">
           <span className="w-10 h-10 rounded-full bg-[#F0E6D6] flex items-center justify-center flex-shrink-0">
             <Icon className="w-4 h-4 text-[#8B6B3E]" strokeWidth={1.6} />
@@ -114,7 +114,7 @@ export default function UpcomingEvent({ trip, onNavigate }) {
   return (
     <section>
       <div className="flex items-end justify-between mb-3">
-        <h2 className="font-heading text-lg text-foreground font-semibold leading-tight">Next up</h2>
+        <h2 className="font-heading text-[17px] text-foreground leading-tight">Next up</h2>
         {events.length > 1 && (
           <button
             onClick={() => setExpanded((e) => !e)}
@@ -137,7 +137,7 @@ export default function UpcomingEvent({ trip, onNavigate }) {
             >
               <div className="flex flex-col items-center flex-shrink-0 self-stretch">
                 <div className="flex flex-col items-center justify-center w-14 h-14 rounded-[12px] bg-[#F4EFE7] flex-shrink-0">
-                  <span className="font-body text-[9px] uppercase tracking-wider text-muted-foreground leading-none">{format(ev.date, "MMM")}</span>
+                  <span className="font-body text-[12px] text-muted-foreground leading-none">{format(ev.date, "MMM")}</span>
                   <span className="font-heading text-[20px] text-foreground font-semibold leading-none mt-1">{format(ev.date, "d")}</span>
                 </div>
                 {!isLast && <div className="w-px flex-1 mt-1.5 border-l border-dotted border-accent/50" />}

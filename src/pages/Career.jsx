@@ -291,8 +291,8 @@ export default function Career({ switcher = null }) {
         <div className="bg-card border border-border rounded-2xl p-4 md:p-5 mb-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 min-w-0">
-              <span className="text-[9px] font-bold uppercase tracking-[0.14em]" style={{ color: TAGS.current.fg }}>Current role</span>
-              <h2 className="font-heading text-xl text-foreground truncate mt-0.5">{currentJob.title}</h2>
+              <span className="text-[12px]" style={{ color: TAGS.current.fg }}>Current role</span>
+              <h2 className="font-heading text-[17px] text-foreground truncate mt-0.5">{currentJob.title}</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
                 {currentJob.company}{currentJob.company && currentJob.start_date ? " · " : ""}
                 {currentJob.start_date && `since ${fmtMonth(currentJob.start_date)}`}
@@ -350,7 +350,7 @@ export default function Career({ switcher = null }) {
       {/* Open tab list */}
       {activeTab && !adding && !editing && (
         <div className="mb-6">
-          <h2 className="font-heading text-lg text-foreground mb-2">{TABS.find(t => t.id === activeTab).label}</h2>
+          <h2 className="font-heading text-[17px] text-foreground mb-2">{TABS.find(t => t.id === activeTab).label}</h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
             {tabEntries(activeTab).map(e => renderCard(e))}
           </div>
@@ -362,7 +362,7 @@ export default function Career({ switcher = null }) {
         <div className="bg-card border border-border rounded-2xl p-5 mb-6 space-y-4">
           <div className="flex items-center gap-2 mb-3">
             <SelectedIcon className="w-5 h-5 text-foreground" />
-            <h2 className="font-heading font-semibold text-foreground">{editing ? "Edit" : "Add"} {ENTRY_TYPES.find(t => t.id === entryType)?.label}</h2>
+            <h2 className="font-heading text-foreground">{editing ? "Edit" : "Add"} {ENTRY_TYPES.find(t => t.id === entryType)?.label}</h2>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -548,7 +548,7 @@ export default function Career({ switcher = null }) {
       {jobs.length > 0 && !adding && !editing && (
         <div className="mb-6">
           <div className="flex items-baseline justify-between mb-2">
-            <h2 className="font-heading text-lg text-foreground">Roles</h2>
+            <h2 className="font-heading text-[17px] text-foreground">Roles</h2>
             {jobs.some(e => e.salary) && !currentJob && (
               <button onClick={() => setShowPay(v => !v)} className="text-[11px] text-[#A7773F] border border-[#A7773F] rounded-full px-2.5 py-0.5">{showPay ? "Hide pay" : "Show pay"}</button>
             )}

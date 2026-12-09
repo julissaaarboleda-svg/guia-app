@@ -233,7 +233,7 @@ export default function Travel() {
     <div className="max-w-[1200px] 2xl:max-w-[1400px] mx-auto w-full">
       {/* Page header — sticky, sized to match every other page's header */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur-sm" style={{ paddingTop: "1rem" }}>
-       <div className="px-6 md:px-10 lg:px-14 pb-3">
+       <div className="px-4 md:px-8 pb-3">
         <div className="flex items-center justify-between">
           <div className="min-w-0">
             <h1 className="font-heading text-[1.5rem] sm:text-[1.75rem] leading-tight text-foreground font-semibold truncate">Journeys</h1>
@@ -266,16 +266,16 @@ export default function Travel() {
           </div>
         )}
        </div>
-       <div className="px-6 md:px-10 lg:px-14"><div className="h-px bg-border" /></div>
+       <div className="px-4 md:px-8"><div className="h-px bg-border" /></div>
       </div>
 
-      <div className="px-6 md:px-10 lg:px-14 pt-4 pb-10 space-y-4">
+      <div className="px-4 md:px-8 pt-4 pb-10 space-y-4">
         {trips.length === 0 ? (
           <div className="text-center py-20">
             <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4">
               <Plane className="w-7 h-7 text-muted-foreground" strokeWidth={1.4} />
             </div>
-            <h3 className="font-heading text-xl text-foreground mb-1">Your next adventure awaits</h3>
+            <h3 className="font-heading text-[17px] text-foreground mb-1">Your next adventure awaits</h3>
             <p className="font-body text-[14px] text-muted-foreground max-w-xs mx-auto">
               Create your first journey and we'll compose a cover worthy of it.
             </p>
@@ -302,7 +302,7 @@ export default function Travel() {
                 <button
                   key={t}
                   onClick={() => setViewTab(t)}
-                  className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${viewTab === t ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border text-muted-foreground hover:text-foreground"}`}
+                  className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${viewTab === t ? "border border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
                 >
                   {label}
                 </button>
@@ -364,7 +364,7 @@ export default function Travel() {
             {viewTab !== "past" && past.length > 0 && (
               <section>
                 <div className="flex items-end justify-between mb-3">
-                  <h2 className="font-heading text-[20px] text-foreground leading-tight">Past journeys</h2>
+                  <h2 className="font-heading text-[17px] text-foreground leading-tight">Past journeys</h2>
                   {pastAll.length > 4 && (
                     <button onClick={() => setViewTab("past")} className="font-body text-[12px] font-medium text-[#A7773F] inline-flex items-center gap-0.5 transition-colors">
                       View all →

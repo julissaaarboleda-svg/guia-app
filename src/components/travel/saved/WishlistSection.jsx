@@ -14,7 +14,7 @@ export default function WishlistSection({ items, city, empty, onRemove, onAddToI
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-1.5">
           <Heart className="w-4 h-4 text-accent" />
-          <h2 className="font-heading text-[18px] text-foreground font-semibold">Wishlist{items.length > 0 ? ` · ${items.length}` : ""}</h2>
+          <h2 className="font-heading text-[17px] text-foreground">Wishlist{items.length > 0 ? ` · ${items.length}` : ""}</h2>
         </div>
         <PillDropdown label="Filter " value={filter} onChange={setFilter} options={WISHLIST_FILTERS} />
       </div>

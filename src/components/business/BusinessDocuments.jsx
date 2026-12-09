@@ -85,7 +85,7 @@ export default function BusinessDocuments({ docs, onChange, businessId, addSigna
   return (
     <div className="mb-6">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="font-heading text-[18px] text-foreground">Documents</h2>
+        <h2 className="font-heading text-[17px] text-foreground">Documents</h2>
         {!readOnly && (
           <button onClick={() => { setCategory(filter !== "All" ? filter : DOC_CATEGORIES[0]); setSheet(true); }}
             className="inline-flex items-center gap-1 text-[13px] font-medium text-[#A7773F]">
@@ -136,7 +136,7 @@ export default function BusinessDocuments({ docs, onChange, businessId, addSigna
           <div className="relative w-full sm:max-w-md bg-background rounded-t-3xl sm:rounded-3xl border border-border p-5">
             <div className="flex items-start justify-between mb-4">
               <div>
-                <h2 className="font-heading text-[20px] text-foreground leading-tight">Add a document</h2>
+                <h2 className="font-heading text-[17px] text-foreground leading-tight">Add a document</h2>
                 <p className="font-heading italic text-[13px] text-muted-foreground">Stored privately. Only you can open it.</p>
               </div>
               {!busy && <button onClick={closeSheet} className="text-muted-foreground hover:text-foreground" aria-label="Close"><X className="w-5 h-5" strokeWidth={1.5} /></button>}

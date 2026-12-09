@@ -237,13 +237,13 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
     <section className="mb-5 space-y-2.5">
       <div className="flex items-center gap-2 px-0.5">
         <ReceiptText className="w-4 h-4 text-[#A7773F]" />
-        <h2 className="font-heading text-[18px] text-foreground">Sales tax</h2>
+        <h2 className="font-heading text-[17px] text-foreground">Sales tax</h2>
         <span className="ml-auto text-[12px] text-muted-foreground">Texas · quarterly</span>
       </div>
 
       {catchUp.length > 0 && (
         <div className="bg-card border border-[#A77C81]/50 rounded-2xl p-4">
-          <p className="text-[10.5px] font-semibold tracking-[0.12em] uppercase text-[#8F5F65]">Catch up · {catchUp.length} past quarter{catchUp.length === 1 ? "" : "s"}</p>
+          <p className="text-[12px] text-[#8F5F65]">Catch up · {catchUp.length} past quarter{catchUp.length === 1 ? "" : "s"}</p>
           {owedTotal > 0 && <p className="text-[13px] text-foreground mt-1">{money(owedTotal)} owed right now. It's in your Finance bills.</p>}
           {catchUp.filter((q) => byId[q.id]?.penalty > 0 && byId[q.id]?.penalty_status === "due").length > 2 && (
             <p className="text-[12px] text-muted-foreground mt-1">One waiver request can cover up to 2 quarters, so you may need two requests.</p>
@@ -344,7 +344,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
       )}
 
       <div className="bg-card border border-border rounded-2xl p-4">
-        <p className="text-[10.5px] font-semibold tracking-[0.12em] uppercase text-[#A7773F]">Next return</p>
+        <p className="text-[12px] text-[#A7773F]">Next return</p>
         <div className="flex items-baseline gap-2 mt-1">
           <p className="font-heading text-[24px] text-foreground leading-none">{niceDate(next.due)}</p>
           <span className="text-[12.5px] text-muted-foreground">{next.label} · {dl === 0 ? "due today" : dl > 0 ? `in ${dl} day${dl === 1 ? "" : "s"}` : `${-dl} days late`}</span>

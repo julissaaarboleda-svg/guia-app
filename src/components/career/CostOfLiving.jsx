@@ -4,7 +4,7 @@ import { ChevronLeft, Plus, X } from "lucide-react";
 import { fetchCityCosts, financeBaseline, scaleBudget, money, moneyK } from "@/lib/costOfLiving";
 
 const inputCls = "w-full bg-secondary border border-input rounded-lg px-3 py-2 text-sm outline-none focus:border-ring";
-const Label = ({ children }) => <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground mb-1.5">{children}</p>;
+const Label = ({ children }) => <p className="text-[12px] text-muted-foreground mb-1.5">{children}</p>;
 const norm = (c) => String(c || "").trim().toLowerCase();
 
 // Shared data: the saved profile + Finance baseline.
@@ -151,7 +151,7 @@ export default function CostOfLivingView({ currentJob, onBack }) {
   return (
     <div className="mb-4">
       <button onClick={onBack} className="text-xs text-muted-foreground flex items-center gap-1 mb-2"><ChevronLeft className="w-3.5 h-3.5" /> Back</button>
-      <h2 className="font-heading text-xl text-foreground">Cost of living</h2>
+      <h2 className="font-heading text-[17px] text-foreground">Cost of living</h2>
       <p className="font-heading italic text-sm text-muted-foreground mb-3">What “comfortable” looks like for you.</p>
       <Baseline profile={profile} fin={fin} save={save} />
       {configured(profile) && (

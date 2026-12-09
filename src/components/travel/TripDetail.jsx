@@ -252,7 +252,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
           <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setEditing(false)}>
             <div className="bg-card border border-border rounded-t-3xl md:rounded-2xl w-full max-w-lg max-h-[85vh] flex flex-col shadow-editorial" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-5 p-6 pb-0">
-                <h2 className="font-heading text-lg text-foreground">Edit Trip</h2>
+                <h2 className="font-heading text-[17px] text-foreground">Edit Trip</h2>
                 <button onClick={() => setEditing(false)} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="w-5 h-5" />
                 </button>
@@ -426,7 +426,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowPhotoModal(false)}>
             <div className="bg-card border border-border rounded-2xl p-6 w-full max-w-sm shadow-editorial" onClick={e => e.stopPropagation()}>
               <div className="flex items-center justify-between mb-5">
-                <h2 className="font-heading text-lg text-foreground">Cover Photo</h2>
+                <h2 className="font-heading text-[17px] text-foreground">Cover Photo</h2>
                 <button onClick={() => setShowPhotoModal(false)} className="text-muted-foreground hover:text-foreground transition-colors">
                   <X className="w-5 h-5" />
                 </button>

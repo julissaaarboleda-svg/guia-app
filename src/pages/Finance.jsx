@@ -347,10 +347,8 @@ export default function Finance() {
       <div className="sticky top-[84px] z-20 bg-background -mx-6 md:-mx-8 px-6 md:px-8 py-2 flex gap-1.5 overflow-x-auto no-scrollbar mb-5">
         {TABS.map(t => (
           <button key={t} onClick={() => { setActiveTab(t); if (t === "budget") setBudgetView("budget"); setAdding(false); setEditingItemId(null); }}
-            className={`px-3.5 py-1.5 rounded-full font-heading text-[13px] whitespace-nowrap flex-shrink-0 transition-colors ${
-              activeTab === t
-                ? "bg-[#A7773F] text-[#F7F3EC]"
-                : "border border-border text-muted-foreground hover:text-foreground"
+            className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
+              activeTab === t ? "border border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"
             }`}
           >
             {TAB_LABELS[t]}
@@ -379,7 +377,7 @@ export default function Finance() {
       {/* Add button */}
       {activeTab !== "budget" && activeTab !== "spending" && activeTab !== "summary" && (
       <div className="flex items-center justify-between mb-4">
-        <h2 className="font-heading text-xl text-foreground">{TAB_LABELS[activeTab]}</h2>
+        <h2 className="font-heading text-[17px] text-foreground">{TAB_LABELS[activeTab]}</h2>
         {!adding && activeTab !== "credit_score" && (
           <button onClick={() => openAdd()} className="font-body text-[13px] font-medium text-[#A7773F] px-1 py-1.5 hover:opacity-80 transition-opacity">
             + New {String(ADD_LABELS[activeTab] || "").toLowerCase()}
@@ -710,7 +708,7 @@ export default function Finance() {
               <div className="col-span-full">
                 <button type="button" onClick={() => setCollapsed(c => ({ ...c, fixed: !c.fixed }))} className="flex items-center gap-1.5 w-full py-1">
                   {collapsed.fixed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-                  <h3 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Fixed expenses</h3>
+                  <h3 className="text-[12px] text-muted-foreground">Fixed expenses</h3>
                   <span className="text-xs text-muted-foreground ml-auto">{tabItems.filter(i => i.type === "bill" && i.is_fixed).length} {tabItems.filter(i => i.type === "bill" && i.is_fixed).length === 1 ? "item" : "items"}</span>
                 </button>
               </div>
@@ -719,7 +717,7 @@ export default function Finance() {
               <div className="col-span-full">
                 <button type="button" onClick={() => setCollapsed(c => ({ ...c, variable: !c.variable }))} className="flex items-center gap-1.5 w-full py-1">
                   {collapsed.variable ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-                  <h3 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Variable expenses</h3>
+                  <h3 className="text-[12px] text-muted-foreground">Variable expenses</h3>
                   <span className="text-xs text-muted-foreground ml-auto">{tabItems.filter(i => i.type === "bill" && !i.is_fixed).length} {tabItems.filter(i => i.type === "bill" && !i.is_fixed).length === 1 ? "item" : "items"}</span>
                 </button>
               </div>
@@ -728,7 +726,7 @@ export default function Finance() {
               <div className="col-span-full">
                 <button type="button" onClick={() => setCollapsed(c => ({ ...c, subs: !c.subs }))} className="flex items-center gap-1.5 w-full py-1">
                   {collapsed.subs ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-                  <h3 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Subscriptions</h3>
+                  <h3 className="text-[12px] text-muted-foreground">Subscriptions</h3>
                   <span className="text-xs text-muted-foreground ml-auto">${subMonthlyEquivalent.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/mo · ${Math.round(subMonthlyEquivalent * 12).toLocaleString()}/yr</span>
                 </button>
               </div>
@@ -744,7 +742,7 @@ export default function Finance() {
 
                 {item.type !== "credit_score" && (
                   <div>
-                    <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-1.5">Move to</p>
+                    <p className="text-[12px] text-muted-foreground mb-1.5">Move to</p>
                     <div className="flex flex-wrap gap-1.5">
                       {MOVE_KINDS.map(([k, label]) => (
                         <button key={k} onClick={() => currentKind(item) !== k && moveItem(item, k)}
@@ -1009,7 +1007,7 @@ export default function Finance() {
                   <div className="flex-1 min-w-0">
                     {activeTab === "savings_goal" && (() => {
                       const k = item.type === "credit_score" ? ["Credit score", "#A7773F"] : item.goal_kind === "payoff" ? ["Pay off", "#A77C81"] : ["Save", "#7D8A53"];
-                      return <p className="text-[10px] tracking-[0.14em] uppercase font-medium mb-0.5" style={{ color: k[1] }}>{k[0]}</p>;
+                      return <p className="text-[12px] font-medium mb-0.5" style={{ color: k[1] }}>{k[0]}</p>;
                     })()}
                     <div className="flex items-center gap-2">
                       <p className="font-heading text-base text-foreground">{item.name}</p>
@@ -1193,7 +1191,7 @@ export default function Finance() {
           <div className="mt-3">
             <button type="button" onClick={() => setCollapsed(c => ({ ...c, canceled: !c.canceled }))} className="flex items-center gap-1.5 w-full py-1">
               {collapsed.canceled === false ? <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />}
-              <h3 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Canceled</h3>
+              <h3 className="text-[12px] text-muted-foreground">Canceled</h3>
               <span className="text-xs text-muted-foreground ml-auto">Saving ${saved.toLocaleString(undefined, { maximumFractionDigits: 2 })}/mo · ${Math.round(saved * 12).toLocaleString()}/yr</span>
             </button>
             {collapsed.canceled === false && (

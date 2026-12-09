@@ -296,7 +296,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
             <>
               <div className="fixed inset-0 z-[9]" onClick={() => setShowFilter(false)} />
               <div className="absolute right-0 top-full mt-1 bg-card border border-border rounded-xl shadow-lg z-10 py-2 w-56">
-                <p className="px-3 pb-1 text-[10px] uppercase tracking-wider text-muted-foreground">Show</p>
+                <p className="px-3 pb-1 text-[12px] text-muted-foreground">Show</p>
                 {[["all", `All tasks (${tasks.length})`], ...(currentEmail ? [[currentEmail, `My tasks (${countFor(currentEmail)})`]] : []),
                   ...collaborators.filter((c) => c !== currentEmail).map((c) => [c, `${firstNameFor(c, names)}'s (${countFor(c)})`])].map(([val, label]) => (
                   <button
@@ -348,7 +348,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
         <div className="fixed inset-0 z-[60] flex items-end md:items-center justify-center bg-black/40 backdrop-blur-sm" onClick={() => setShowForm(false)}>
           <div className="bg-card border border-border rounded-t-3xl md:rounded-2xl w-full max-w-md p-5 max-h-[85vh] overflow-y-auto"
             style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 20px)" }} onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-heading text-lg mb-3">New task</h3>
+            <h3 className="font-heading text-[17px] mb-3">New task</h3>
         <div>
           <input
             value={name}

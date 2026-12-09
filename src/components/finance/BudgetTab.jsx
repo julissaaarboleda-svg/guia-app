@@ -278,7 +278,7 @@ export default function BudgetTab() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-heading text-xl text-foreground">Budget</h2>
+        <h2 className="font-heading text-[17px] text-foreground">Budget</h2>
         <button onClick={openAdd} className="bg-[#A7773F] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5 hover:opacity-90 transition-opacity">+ Add bucket</button>
       </div>
 
@@ -298,7 +298,7 @@ export default function BudgetTab() {
       {/* Income + allocation */}
       <div className="bg-card border border-border rounded-2xl p-4">
         <div className="flex items-center justify-between">
-          <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Monthly income</p>
+          <p className="text-[12px] text-muted-foreground">Monthly income</p>
           {!editingIncome && (
             <button onClick={() => setEditingIncome(true)} className="text-xs text-[#A7773F]">Edit</button>
           )}
@@ -331,7 +331,7 @@ export default function BudgetTab() {
         <div>
           <button type="button" onClick={() => setFixedCollapsed(c => !c)} className="flex items-center gap-1.5 w-full mb-2">
             {fixedCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-            <h3 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Fixed expenses</h3>
+            <h3 className="text-[12px] text-muted-foreground">Fixed expenses</h3>
             <span className="text-xs text-muted-foreground ml-auto">{fmt(fixedAllocated)}</span>
           </button>
           {!fixedCollapsed && (
@@ -347,7 +347,7 @@ export default function BudgetTab() {
         <div>
           <button type="button" onClick={() => setSpendCollapsed(c => !c)} className="flex items-center gap-1.5 w-full mb-2">
             {spendCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-            <h3 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Everyday spending</h3>
+            <h3 className="text-[12px] text-muted-foreground">Everyday spending</h3>
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#E4E9D5] text-[#566033] font-body">from statements{throughLabel(spendTo) ? ` · ${throughLabel(spendTo)}` : ""}</span>
             <span className="text-xs text-muted-foreground ml-auto">{fmt(stmtBuckets.reduce((t, b) => t + (b.allocated_amount || 0), 0))}</span>
           </button>
@@ -370,7 +370,7 @@ export default function BudgetTab() {
       {/* Variable expenses */}
       {variableBuckets.length > 0 && (
         <div>
-          <h3 className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground mb-3">Variable expenses</h3>
+          <h3 className="text-[12px] text-muted-foreground mb-3">Variable expenses</h3>
           <div className="space-y-3">
             {variableBuckets.map(b => <BucketCard key={b.id} b={b} />)}
           </div>
