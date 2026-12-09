@@ -43,7 +43,7 @@ export function pickClip({ night, part, mood, birthday, nowH, sunset }) {
   return pick("evening");
 }
 
-export default function WelcomeVideo({ clip, bg }) {
+export default function WelcomeVideo({ clip, bg, height }) {
   const ref = useRef(null);
   const [still, setStill] = useState(() => {
     try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; }
@@ -77,7 +77,7 @@ export default function WelcomeVideo({ clip, bg }) {
   const x = (c.pos || "50% 50%").split(" ")[0];
   const style = { objectPosition: narrow ? c.pos || "50% 50%" : `${c.tall ? "50%" : x} 30%`, ...(c.tone ? { filter: c.tone } : {}) };
   return (
-    <div className="absolute inset-x-0 top-0 h-[56vh] min-h-[300px] max-h-[620px] overflow-hidden pointer-events-none" aria-hidden="true">
+    <div className={`absolute inset-x-0 top-0 overflow-hidden pointer-events-none ${height ? "" : "h-[56vh] min-h-[300px] max-h-[620px]"}`} style={height ? { height } : undefined} aria-hidden="true">
       {still ? (
         <img src={`${file}.jpg?v=${V}`} alt="" className="absolute inset-0 w-full h-full object-cover" style={style} />
       ) : (

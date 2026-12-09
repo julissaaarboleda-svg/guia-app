@@ -228,6 +228,32 @@ export default function DailyWelcome({ user, prefs }) {
   }, [show, deciding]);
 
 
+  // Fit the whole welcome on one screen: the video shrinks (never the content)
+  // until everything from the date to "Start my day" shows without scrolling.
+  const colRef = useRef(null);
+  const spacerRef = useRef(null);
+  const [heroH, setHeroH] = useState(null);
+  useEffect(() => {
+    if (!(show && mode === "welcome")) return;
+    const fit = () => {
+      const col = colRef.current, sp = spacerRef.current;
+      if (!col || !sp) return;
+      const last = col.lastElementChild, prev = last?.previousElementSibling;
+      // offsetTop ignores the rise-in animation, so this is right even mid-animation.
+      const gap = last && prev ? Math.max(0, last.offsetTop - (prev.offsetTop + prev.offsetHeight)) : 0;
+      const rest = col.scrollHeight - sp.offsetHeight - gap; // everything but the video space
+      const vh = window.innerHeight;
+      const max = Math.min(Math.max(vh * 0.56, 300), 620);
+      const want = Math.max(150, Math.min(max, vh - rest + 120 - 8));
+      setHeroH((h) => (h && Math.abs(h - want) < 2 ? h : Math.round(want)));
+    };
+    const ro = new ResizeObserver(() => requestAnimationFrame(fit));
+    if (colRef.current) ro.observe(colRef.current);
+    window.addEventListener("resize", fit);
+    const t = setTimeout(fit, 50);
+    return () => { ro.disconnect(); window.removeEventListener("resize", fit); clearTimeout(t); };
+  }, [show, mode, ready]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const chime = (f) => {
     const ctx = ctxRef.current;
     if (!chimesRef.current || !ctx || !f) return;
@@ -326,13 +352,13 @@ export default function DailyWelcome({ user, prefs }) {
         @media (prefers-reduced-motion: reduce){.dw-rise,.dw-a1,.dw-a2,.dw-a3,.dw-a4,.dw-a5,.dw-a6,.dw-late{animation:none}}
       `}</style>
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} onLeave={close} />}
-      {mode === "welcome" && ready && clip && <WelcomeVideo clip={clip} bg={night ? NIGHT.sky : "#F7F3EC"} />}
+      {mode === "welcome" && ready && clip && <WelcomeVideo clip={clip} bg={night ? NIGHT.sky : "#F7F3EC"} height={heroH} />}
       {mode === "welcome" && ready && champagne && <AfternoonSky />}
       {mode === "welcome" && ready && !clip && <WeatherFX mood={birthday ? "confetti" : mood} night={night} plane={!!tripToday} />}
-      <div className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
+      <div ref={colRef} className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         {mode === "welcome" && !ready ? null : mode === "welcome" ? (
           <>
-            {clip ? <div aria-hidden="true" style={{ height: "calc(min(max(56vh, 300px), 620px) - 120px)" }} /> : night ? <div className="-mx-5"><NightSky kind={w?.icon || "sun"} /></div> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
+            {clip ? <div ref={spacerRef} aria-hidden="true" style={{ height: heroH ? heroH - 120 : "calc(min(max(56vh, 300px), 620px) - 120px)" }} /> : night ? <div className="-mx-5"><NightSky kind={w?.icon || "sun"} /></div> : afternoon && clearSky && mood !== "wind" && wx?.sunrise != null && wx?.sunset != null && nowH < wx.sunset ? <SunArc rise={wx.sunrise} set={wx.sunset} /> : wx && w ? <WeatherSky kind={w.icon} night={!wx.isDay} part={part} /> : <Sky part={part} />}
             {(birthday || tripToday) && (
               <div className="dw-a1 flex justify-center mt-1">
                 <span className={`inline-flex items-center gap-1.5 text-[12px] rounded-full px-3 py-1 ${night ? "bg-[#E6C79A]/[0.14] text-[#E6C79A]" : "bg-[#EFE8DC] text-[#8A5F2F]"}`}>
@@ -341,7 +367,7 @@ export default function DailyWelcome({ user, prefs }) {
               </div>
             )}
             <p className={`dw-a1 text-center text-[11px] tracking-[0.2em] ${T.muted} mt-2`}>{dateStr}</p>
-            <h1 className="dw-a1 font-heading text-center text-[30px] leading-[1.15] mt-1">{birthday ? "Happy birthday" : greet}{first ? "," : ""}<br /><span className={night ? "text-[#E6C79A]" : ""}>{first}</span></h1>
+            <h1 className="dw-a1 font-heading text-center text-[28px] leading-[1.12] mt-1">{birthday ? "Happy birthday" : greet}{first ? "," : ""}<br /><span className={night ? "text-[#E6C79A]" : ""}>{first}</span></h1>
             {wx && w ? (
               <div className="dw-a2 text-center mt-1.5 mb-4">
                 <p className={`text-[14px] ${T.body} flex items-center justify-center gap-1.5`}>
@@ -406,7 +432,7 @@ export default function DailyWelcome({ user, prefs }) {
               </div>
             </div>
 
-            <div className="dw-a5 text-center px-2 pt-2 pb-4">
+            <div className="dw-a5 text-center px-2 pt-1.5 pb-3">
               <p className={`text-[10.5px] tracking-[0.14em] ${T.muted} mb-1`}>{night ? "A THOUGHT FOR TONIGHT" : "A THOUGHT FOR TODAY"}</p>
               <p className="font-heading italic text-[15px] leading-relaxed">{night ? nightThoughtFor() : thoughtFor()}</p>
             </div>
