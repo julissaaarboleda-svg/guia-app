@@ -84,7 +84,7 @@ export default function WelcomeVideo({ clip, bg }) {
         <video ref={ref} src={`${file}.mp4?v=${V}`} poster={`${file}.jpg?v=${V}`} autoPlay muted loop playsInline preload="auto"
           onError={() => setStill(true)} className="absolute inset-0 w-full h-full object-cover" style={style} />
       )}
-      <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}1A 45%, ${bg}D9 78%, ${bg} 100%)` }} />
+      <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}00 58%, ${bg}59 76%, ${bg}D9 90%, ${bg} 100%)` }} />
       {c.place && (
         <span className="absolute right-4 text-right text-white/90 leading-tight" style={{ top: "calc(env(safe-area-inset-top) + 64px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>
           {c.name && <span className="block font-heading italic text-[13px]">{c.name}</span>}
