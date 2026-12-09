@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ent } from "@/lib/freshEntities";
 import { parseISO, differenceInCalendarDays, format, addDays } from "date-fns";
-import { Plus, Trash2, Check, Calendar, Search, X, ArrowLeft, ChevronDown, ChevronUp, Star, MoreHorizontal, StickyNote } from "lucide-react";
+import { Plus, Trash2, Check, Calendar, Search, X, ArrowLeft, ChevronDown, ChevronUp, ChevronRight, Pencil, Star, MoreHorizontal, StickyNote } from "lucide-react";
 import { quarterId, shiftQ, qLabel, qShort, qDaysLeft, MAX_FOCUS } from "@/lib/quarters";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ReactQuill from "react-quill";
@@ -18,8 +18,6 @@ const STATUS_STYLES = {
 };
 const STATUS_LABELS = { not_started: "Not started", in_progress: "In progress", done: "Done" };
 const CATEGORIES = ["personal", "finance", "career", "business", "health", "travel"];
-const PRIORITY_CHIP = { urgent: "bg-[#F4E6E7] text-[#8F5F65]", high: "bg-[#F3E8D6] text-[#8A5F27]" };
-const SECTION_ORDER = ["Overdue", "Today", "This week", "Later", "No date"];
 // On pace? Compares progress with how much of the time (from creation to the target date) has passed.
 function paceOf(g, pct, left) {
   if (!g.target_date || !(g.sub_tasks || []).length) return null;
@@ -50,6 +48,7 @@ export default function Goals() {
     try { const v = new URLSearchParams(window.location.search).get("view"); return v === "routines" || v === "goals" ? v : "tasks"; } catch { return "tasks"; }
   });
   const [routineAdd, setRoutineAdd] = useState(0);
+  const [taskMenu, setTaskMenu] = useState(null); // press and hold on a task
   const [query, setQuery] = useState("");
   const [goals, setGoals] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -256,36 +255,39 @@ export default function Goals() {
     const d = daysFrom(t.due_date);
     return d < 0 ? "Overdue" : d === 0 ? "Today" : d <= 7 ? "This week" : "Later";
   };
-  const taskSections = SECTION_ORDER.map((name) => ({
-    name,
-    items: openTasks.filter((t) => sectionOf(t) === name).sort((a, b) => (a.due_date || "9999").localeCompare(b.due_date || "9999")),
-  })).filter((x) => x.items.length > 0);
   const overdueCount = openTasks.filter((t) => sectionOf(t) === "Overdue").length;
   const weekCount = openTasks.filter((t) => ["Today", "This week"].includes(sectionOf(t))).length;
 
-  const renderTaskRow = (t) => {
-    const d = t.due_date ? daysFrom(t.due_date) : null;
-    const overdue = !t.completed && d != null && d < 0;
+  // One list, soonest due first; the due date sits small on the right.
+  const sortedOpen = [...openTasks].sort((a, b) => (a.due_date || "9999").localeCompare(b.due_date || "9999"));
+  const dueLabel = (t) => {
+    if (!t.due_date) return t.completed ? "" : "No date";
+    const d = daysFrom(t.due_date);
+    if (t.completed) return shortDate(t.due_date);
+    return d === 0 ? "Today" : d === 1 ? "Tomorrow" : shortDate(t.due_date);
+  };
+  const dueColor = (t) => {
+    if (t.completed || !t.due_date) return t.due_date ? "text-muted-foreground" : "text-muted-foreground/60";
+    const d = daysFrom(t.due_date);
+    return d < 0 ? "text-[#8F5F65]" : d === 0 ? "text-[#A7773F] font-medium" : "text-muted-foreground";
+  };
+  const holdTimer = useRef(null);
+  const held = useRef(false);
+  const renderTaskRow = (t, i) => {
+    const open = () => { if (held.current) { held.current = false; return; } setSelected({ type: "task", id: t.id }); setEditTaskData({ ...t }); setAdding(false); };
     return (
       <div key={t.id}
-        className={`w-full text-left p-3 rounded-2xl bg-card border transition-colors flex items-start gap-2 group ${selected?.id === t.id ? "border-[#A7773F]/60 shadow-sm" : "border-border/70"} ${t.completed ? "opacity-70" : ""}`}>
+        onTouchStart={() => { held.current = false; holdTimer.current = setTimeout(() => { held.current = true; if (navigator.vibrate) navigator.vibrate(10); setTaskMenu(t); }, 450); }}
+        onTouchEnd={() => clearTimeout(holdTimer.current)} onTouchMove={() => clearTimeout(holdTimer.current)}
+        onContextMenu={(e) => { e.preventDefault(); setTaskMenu(t); }}
+        className={`flex items-center gap-2 pl-2 pr-4 py-1.5 select-none [-webkit-touch-callout:none] ${i ? "border-t border-border/50" : ""} ${selected?.id === t.id ? "bg-[#A7773F]/[0.06]" : ""}`}>
         <button onClick={async (e) => { e.stopPropagation(); await toggleTask(t); }} aria-label={t.completed ? "Mark not done" : "Mark done"}
-          className="flex-shrink-0 w-8 h-8 -ml-1 flex items-center justify-center rounded-full hover:bg-secondary transition-colors">
+          className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors">
           <Tick done={t.completed} />
         </button>
-        <button className="flex-1 text-left min-w-0" onClick={() => { setSelected({ type: "task", id: t.id }); setEditTaskData({ ...t }); setAdding(false); }}>
-          <p className={`text-[14.5px] font-medium ${t.completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{t.title}</p>
-          <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
-            {!t.completed && PRIORITY_CHIP[t.priority] && <span className={`text-[10.5px] font-medium px-2 py-0.5 rounded-full capitalize ${PRIORITY_CHIP[t.priority]}`}>{t.priority}</span>}
-            {overdue && <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F4E6E7] text-[#8F5F65]">{-d} {-d === 1 ? "day" : "days"} overdue</span>}
-            {!t.completed && d === 0 && <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#F3E8D6] text-[#8A5F27]">Due today</span>}
-            {t.due_date && <span className="text-[11px] text-muted-foreground">{t.completed ? "Was due " : ""}{shortDate(t.due_date)}</span>}
-            {!t.due_date && !PRIORITY_CHIP[t.priority] && <span className="text-[11px] text-muted-foreground">No date</span>}
-          </div>
-        </button>
-        <button onClick={e => { e.stopPropagation(); removeTask(t.id); }} aria-label="Delete task"
-          className="flex-shrink-0 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 text-muted-foreground/40 hover:text-rose-400 transition-all p-1">
-          <Trash2 className="w-3.5 h-3.5" />
+        <button className="flex-1 min-w-0 flex items-center gap-3 text-left py-1.5" onClick={open}>
+          <span className={`flex-1 min-w-0 truncate text-[14.5px] ${t.completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{t.title}</span>
+          <span className={`flex-shrink-0 text-[11.5px] whitespace-nowrap ${dueColor(t)}`}>{dueLabel(t)}</span>
         </button>
       </div>
     );
@@ -397,8 +399,8 @@ export default function Goals() {
           {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="text-muted-foreground"><X className="w-4 h-4" /></button>}
         </div>
       ) : <div className="flex-1" />}
-      <button type="button" onClick={activeTab === "routines" ? () => setRoutineAdd((n) => n + 1) : openAdd}
-        className="text-[14px] font-medium text-[#A7773F] whitespace-nowrap flex-shrink-0">+ {addLabel}</button>
+      <button type="button" onClick={activeTab === "routines" ? () => setRoutineAdd((n) => n + 1) : openAdd} aria-label={addLabel}
+        className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
     </div>
   );
 
@@ -501,37 +503,28 @@ export default function Goals() {
           {activeTab === "tasks" && (
             <>
               {tasks.length > 0 && (
-                <div className="grid grid-cols-3 gap-2">
-                  {[[overdueCount, "Overdue", overdueCount > 0], [weekCount, "Due this week", false], [completedTasks.length, "Done", false]].map(([n, label, warn]) => (
-                    <div key={label} className="rounded-2xl bg-card border border-border/70 px-3 py-2.5">
-                      <p className={`font-heading text-[22px] leading-none ${warn ? "text-[#8F5F65]" : "text-foreground"}`}>{n}</p>
-                      <p className="text-[10.5px] text-muted-foreground mt-1">{label}</p>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-[12.5px] text-muted-foreground px-1">
+                  {overdueCount > 0 && <><span className="text-[#8F5F65]">{overdueCount} overdue</span> · </>}{weekCount} this week · {completedTasks.length} done
+                </p>
               )}
-              {taskSections.map(sec => (
-                <div key={sec.name}>
-                  <p className="text-[10.5px] tracking-[0.16em] uppercase font-semibold text-muted-foreground px-1 mt-3 mb-2">{sec.name}</p>
-                  <div className="space-y-2">{sec.items.map(renderTaskRow)}</div>
-                </div>
-              ))}
+              {sortedOpen.length > 0 && <div className="rounded-2xl bg-card border border-border/70 overflow-hidden">{sortedOpen.map(renderTaskRow)}</div>}
               {openTasks.length === 0 && tasks.length > 0 && <p className="text-muted-foreground text-sm p-3 text-center">All caught up. Nothing open.</p>}
               {completedTasks.length > 0 && (
                 <div>
                   <div className="flex items-center justify-between px-1 mt-3 mb-2">
-                    <button onClick={() => setShowDoneTasks(v => !v)} className="flex items-center gap-1.5 text-[10.5px] tracking-[0.16em] uppercase font-semibold text-muted-foreground">
-                      Done · {completedTasks.length}
-                      {showDoneTasks ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} /> : <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                    <button onClick={() => setShowDoneTasks(v => !v)} className="flex items-center gap-1 text-[12.5px] text-muted-foreground">
+                      {showDoneTasks ? <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} /> : <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />}
+                      {completedTasks.length} done
                     </button>
                     <button
                       onClick={async () => { if (!confirm(`Clear ${completedTasks.length} completed ${completedTasks.length === 1 ? "task" : "tasks"}?`)) return; const ids = completedTasks.map(t => t.id); setTasks(t => t.filter(x => !ids.includes(x.id))); await Promise.all(ids.map(id => ent.Task.delete(id))); }}
                       className="text-xs font-medium text-[#A7773F]"
                     >
-                      Clear {completedTasks.length}
+                      Clear done
                     </button>
                   </div>
-                  {showDoneTasks && <div className="space-y-2">{completedTasks.map(renderTaskRow)}</div>}
+                  {showDoneTasks && <div className="rounded-2xl bg-card border border-border/70 overflow-hidden opacity-80">{completedTasks.map(renderTaskRow)}</div>}
+                  {sortedOpen.length > 0 && <p className="text-center text-[11px] text-muted-foreground/80 pt-3">Press and hold a task to edit or delete it</p>}
                 </div>
               )}
               {tasks.length === 0 && !adding && <p className="text-muted-foreground text-sm p-3 text-center">No tasks yet. Tap + to add one.</p>}
@@ -923,6 +916,20 @@ export default function Goals() {
         })()}
       </div>
     </div>
+    {taskMenu && (
+      <div className="fixed inset-0 z-[70] bg-black/30 flex items-end md:items-center justify-center" onClick={() => setTaskMenu(null)}>
+        <div onClick={(e) => e.stopPropagation()} className="w-full md:max-w-sm bg-background rounded-t-3xl md:rounded-3xl px-5 pt-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 18px)" }}>
+          <p className="font-heading text-[18px] text-foreground truncate">{taskMenu.title}</p>
+          <div className="mt-3 rounded-2xl bg-card border border-border/70 overflow-hidden">
+            <button onClick={() => { const t = taskMenu; setTaskMenu(null); setSelected({ type: "task", id: t.id }); setEditTaskData({ ...t }); setAdding(false); }}
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14.5px] text-foreground"><Pencil className="w-4 h-4 text-muted-foreground" />Edit</button>
+            <button onClick={() => { const t = taskMenu; setTaskMenu(null); if (confirm(`Delete "${t.title}"?`)) removeTask(t.id); }}
+              className="w-full flex items-center gap-3 px-4 py-3.5 text-left text-[14.5px] text-[#8F5F65] border-t border-border/60"><Trash2 className="w-4 h-4" />Delete</button>
+          </div>
+          <button onClick={() => setTaskMenu(null)} className="w-full mt-2 py-3 text-[14px] text-muted-foreground">Cancel</button>
+        </div>
+      </div>
+    )}
     </>
   );
 }
