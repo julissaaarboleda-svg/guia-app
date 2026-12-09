@@ -58,6 +58,18 @@ export default function WelcomeVideo({ clip, bg }) {
     // Low Power Mode and some browsers won't autoplay: keep the still frame.
     if (p && p.catch) p.catch(() => setStill(true));
   }, [clip, still]);
+  // iPhone blends the page color into the top of the screen (a soft fog over
+  // the video). While a video shows, the page behind it and the status bar are
+  // painted dark so nothing pale sits on top of the clip.
+  useEffect(() => {
+    if (!c) return;
+    const tone = bg === "#F7F3EC" ? "#2E2A27" : bg;
+    const html = document.documentElement, body = document.body;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const prev = { h: html.style.backgroundColor, b: body.style.backgroundColor, m: meta?.getAttribute("content") };
+    html.style.backgroundColor = tone; body.style.backgroundColor = tone; meta?.setAttribute("content", tone);
+    return () => { html.style.backgroundColor = prev.h; body.style.backgroundColor = prev.b; if (meta && prev.m) meta.setAttribute("content", prev.m); };
+  }, [c, bg]);
   if (!c) return null;
   // A tall clip shown wide was already cropped when it was made, so it stays centered.
   // On a wide screen the video is cropped top and bottom, and the bottom is under
@@ -72,8 +84,6 @@ export default function WelcomeVideo({ clip, bg }) {
         <video ref={ref} src={`${file}.mp4?v=${V}`} poster={`${file}.jpg?v=${V}`} autoPlay muted loop playsInline preload="auto"
           onError={() => setStill(true)} className="absolute inset-0 w-full h-full object-cover" style={style} />
       )}
-      {/* A soft shade at the top, so bright sky or haze never reads as white behind the status bar. */}
-      <div className="absolute inset-x-0 top-0 h-[30%]" style={{ background: "linear-gradient(180deg, rgba(46,42,39,.42) 0%, rgba(46,42,39,.16) 45%, rgba(46,42,39,0) 100%)" }} />
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}1A 45%, ${bg}D9 78%, ${bg} 100%)` }} />
       {c.place && (
         <span className="absolute right-4 text-right text-white/90 leading-tight" style={{ top: "calc(env(safe-area-inset-top) + 64px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>

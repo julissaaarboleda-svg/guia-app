@@ -313,7 +313,7 @@ export default function DailyWelcome({ user, prefs }) {
   const onGo = () => { if (tripToday) { close(); setTimeout(() => nav(`/travel?openTrip=${tripToday.id}`), 450); } else close(); };
 
   return (
-    <div data-guia-overlay style={{ background: night ? NIGHT.sky : clip ? "#F7F3EC" : champagne ? CHAMPAGNE.bg : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
+    <div data-guia-overlay style={clip && !night ? { backgroundColor: "#2E2A27", backgroundImage: "linear-gradient(#F7F3EC, #F7F3EC)" } : { background: night ? NIGHT.sky : champagne ? CHAMPAGNE.bg : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
       role="dialog" aria-label="Daily welcome">
       <style>{`
         @keyframes dwRise{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
