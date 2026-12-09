@@ -33,7 +33,7 @@ export default function PostsView({ days, day, dayIso, todayIso, posts, onPickDa
   return (
     <div className="mt-3">
       <div className="grid grid-cols-7 text-center text-[10.5px] text-muted-foreground mb-1">{["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}</div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-1" data-tour="cal-posts-month">
         {days.map((d) => {
           const ds = iso(d); const other = d.getMonth() !== month; const list = onDay(ds);
           const top = list.find((p) => p.photo_url) || list[0];

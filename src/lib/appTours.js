@@ -51,6 +51,7 @@ export async function resetTours() {
 export const TOURS = {
   notes: [
     { target: "notes-toggle", title: "Two kinds of things", body: "Notes for writing and Checklists for lists. Saved places now live in Plan.", view: "notes" },
+    { target: "notes-post-ideas", title: "Post ideas", body: "Save ideas for social posts with a photo, caption and sound. Give one a date and it shows in Calendar → Posts.", view: "notes" },
     { target: "notes-recent", title: "Notes", body: "Free writing with photos, files and links. You can turn any note into a list.", view: "notes" },
     { target: "notes-checklists", title: "Checklists", body: "Shopping and to-do lists. Import one from a link or photo, and keep the steps on the paper icon.", view: "checklists" },
     { target: "notes-new", title: "Add something new", body: "This adds to whichever one you're looking at.", view: "notes", round: true },
@@ -60,6 +61,11 @@ export const TOURS = {
     { target: "plan-tabs", title: "Everything in one place", body: "Tasks for to-dos, Goals for bigger things, Routines for daily habits, and Saved Places for spots you want to try." },
     { target: "plan-new", title: "Add something", body: "Adds a task, goal or routine, depending on the tab you're on.", round: true },
     { target: "plan-tasks", title: "Your tasks", body: "Soonest due at the top, overdue dates in mauve. Tap the circle to check one off, or press and hold to edit or delete." },
+  ],
+  posts: [
+    { target: "cal-posts-chip", title: "Your posts", body: "Posts turns the calendar into your content plan. Tap Mine to go back to your regular calendar." },
+    { target: "cal-posts-month", title: "Tap a day", body: "Days with a post show its photo. Tap one to see the caption, sound and shoot spot, copy it for posting, or mark it posted. A small camera marks shoot days." },
+    { target: "cal-posts-add", title: "Plan the next one", body: "Add post puts it on a day. New idea saves it without a date, in Notes, until you're ready." },
   ],
   places: [
     { target: "places-map", title: "Your map", body: "Every saved place gets a pin. Olive pins are places you've been. Tap a pin to open the place." },

@@ -23,7 +23,7 @@ export default function PostIdeasRow() {
 
   const tile = "flex-shrink-0 w-[calc((100%-16px)/3)] min-w-[104px] max-w-[150px]";
   return (
-    <section className="space-y-2.5 pt-2">
+    <section className="space-y-2.5 pt-2" data-tour="notes-post-ideas">
       <div className="flex items-end justify-between">
         <h2 className="font-heading text-[17px] text-foreground leading-tight">Post ideas</h2>
         <Link to="/calendar?posts=1" className="text-[12.5px] text-[#A7773F] inline-flex items-center">Posts calendar<ChevronRight className="w-3.5 h-3.5" /></Link>

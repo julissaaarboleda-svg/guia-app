@@ -13,6 +13,7 @@ import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 import PostSheet from "@/components/posts/PostSheet";
 import PostDaySheet from "@/components/posts/PostDaySheet";
 import PostsView, { IdeasSheet } from "@/components/posts/PostsView";
+import SpotlightTour from "@/components/tour/SpotlightTour";
 
 const visOptions = (groupLabel) => [["family", groupLabel || "My groups"], ["busy", "They see “Busy”"], ["private", "Just me"]];
 const toMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
@@ -773,7 +774,7 @@ export default function CalendarPage() {
 
       <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar">
         {[{ id: "mine", name: "Mine" }, { id: "posts", name: "Posts" }, ...joined].map((g) => (
-          <button key={g.id} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border inline-flex items-center gap-1 ${view === g.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>{g.id === "posts" && <Camera className="w-3 h-3" />}{g.name}</button>
+          <button key={g.id} data-tour={g.id === "posts" ? "cal-posts-chip" : undefined} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border inline-flex items-center gap-1 ${view === g.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>{g.id === "posts" && <Camera className="w-3 h-3" />}{g.name}</button>
         ))}
         <button onClick={() => setSheet({ kind: "family", fam: null })} className="px-3 py-1 rounded-full text-[12px] whitespace-nowrap border border-dashed border-[#C9BBA8] text-[#A7773F]">{joined.length ? "+ Group" : "+ Start a group"}</button>
         {fam && <button onClick={() => setSheet({ kind: "family", fam })} className="ml-auto px-2 text-[12px] whitespace-nowrap text-[#A7773F]">{fam.isOwner ? "Manage" : "Group"}</button>}
@@ -863,7 +864,7 @@ export default function CalendarPage() {
       {view !== "mine" && !postsMode && !fam && !loading && <p className="text-[13px] text-muted-foreground mt-4">This group isn't available anymore.</p>}
 
       {postsMode ? (
-      <div className="flex gap-2 mt-4">
+      <div className="flex gap-2 mt-4" data-tour="cal-posts-add">
         <button onClick={() => setSheet({ kind: "post", initial: { date: dayIso >= todayIso ? dayIso : "" } })} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add post</button>
         <button onClick={() => setSheet({ kind: "post", initial: {} })} className="inline-flex items-center gap-1 border border-border text-[#A7773F] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px]"><Sparkles className="w-3.5 h-3.5" /> New idea</button>
       </div>
@@ -874,6 +875,7 @@ export default function CalendarPage() {
       </div>
       )}
 
+      {postsMode && <SpotlightTour id="posts" ready={!loading && !sheet} />}
       {sheet?.kind === "postday" && (
         <PostDaySheet date={sheet.date} posts={data.posts} onClose={() => setSheet(null)}
           onEdit={(p) => setSheet({ kind: "post", initial: p, back: sheet.date })}
