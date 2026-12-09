@@ -8,6 +8,7 @@ import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 import DateInput from "@/components/DateInput";
 import PageHeader from "@/components/PageHeader";
+import PlanTabs from "@/components/PlanTabs";
 import RoutinesView from "@/components/routines/RoutinesView";
 
 const STATUS_STYLES = {
@@ -45,7 +46,8 @@ const isoDay = (d) => format(d, "yyyy-MM-dd");
 
 export default function Goals() {
   const [activeTab, setActiveTab] = useState(() => {
-    try { return new URLSearchParams(window.location.search).get("view") === "routines" ? "routines" : new URLSearchParams(window.location.search).get("view") === "tasks" ? "tasks" : "goals"; } catch { return "goals"; }
+    // Plan opens on Tasks unless a link asks for Goals or Routines.
+    try { const v = new URLSearchParams(window.location.search).get("view"); return v === "routines" || v === "goals" ? v : "tasks"; } catch { return "tasks"; }
   });
   const [routineAdd, setRoutineAdd] = useState(0);
   const [query, setQuery] = useState("");
@@ -378,12 +380,9 @@ export default function Goals() {
 
   const showingDetail = selected || adding;
 
-  const pill = (on) => `px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${on ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border text-muted-foreground hover:text-foreground"}`;
   const tabBar = (
-    <div className="flex gap-1.5 px-4 pt-3 pb-1">
-      {[["goals", "Goals"], ["tasks", "Tasks"], ["routines", "Routines"]].map(([k, l]) => (
-        <button key={k} onClick={() => { setActiveTab(k); setSelected(null); setAdding(false); }} className={pill(activeTab === k)}>{l}</button>
-      ))}
+    <div className="px-4 pt-3 pb-1">
+      <PlanTabs active={activeTab} onSelect={(k) => { setActiveTab(k); setSelected(null); setAdding(false); }} />
     </div>
   );
 
@@ -406,7 +405,7 @@ export default function Goals() {
   if (activeTab === "routines") {
     return (
       <div className="max-w-[1200px] mx-auto w-full">
-        <PageHeader title="Goals & Tasks" subtitle="Small steps, every day." />
+        <PageHeader title="Plan" subtitle="Everything you're working toward." />
         <div className="md:px-4">{tabBar}{addRow}<RoutinesView addSignal={routineAdd} /></div>
       </div>
     );
@@ -417,7 +416,7 @@ export default function Goals() {
       <div className="flex flex-1 min-h-0 h-full">
       {/* Sidebar */}
       <div className={`w-full md:w-64 lg:w-[380px] flex-shrink-0 bg-background border-r border-border flex-col ${showingDetail ? "hidden" : "flex"}`}>
-        <PageHeader title="Goals & Tasks" subtitle="Where you're headed." />
+        <PageHeader title="Plan" subtitle="Everything you're working toward." />
 
         {tabBar}
         {addRow}

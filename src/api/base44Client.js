@@ -273,6 +273,13 @@ async function GetPlacePhoto({ name, city, photoName, photoAuthor }) {
   return res.json(); // { url, attribution }
 }
 
+// Map pins for saved places: { [id]: { lat, lng } }.
+async function PlacesGeo({ places }) {
+  const headers = await authHeaders();
+  const res = await checkOk(await fetch(`${API_BASE}/places-geo`, { method: "POST", headers, body: JSON.stringify({ places }) }));
+  return res.json();
+}
+
 async function GetPlaceDetails({ place_id }) {
   const headers = await authHeaders();
   const res = await checkOk(
@@ -438,7 +445,7 @@ export const base44 = {
   },
   entities,
   integrations: {
-    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, EventFromPost, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
+    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, PlacesGeo, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, EventFromPost, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
   },
   functions: {
     // KNOWN GAP: base44.functions.invoke("exportTripPdf", ...) (used in TripDetail.jsx)

@@ -25,9 +25,9 @@ const SECTIONS = [
   { 
     id: "goals",
     Icon: Target, 
-    label: "Goals & Tasks", 
+    label: "Plan", 
     path: "/goals",
-    desc: "Track your goals and daily tasks",
+    desc: "Tasks, goals, routines and saved places",
     color: "from-[#5B7A5B] to-[#4A6B4A]",
     actions: [
       { icon: Plus, text: "Create goals with target dates" },

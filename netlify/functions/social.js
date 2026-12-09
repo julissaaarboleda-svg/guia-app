@@ -200,7 +200,7 @@ exports.handler = async (event, context) => {
         if (!(await isFriend(fid))) continue;
         const id = randomUUID();
         await put(`inbox/${fid}/${id}`, { id, from: card(mine), place, note: clean(body.note, 240), created: new Date().toISOString() });
-        await notify(fid, "shares", { title: `${mine.first} shared a place`, body: `${place.name}${body.note ? ` · “${clean(body.note, 80)}”` : ""}`, url: "/notes?places=shared", tag: `share-${id}` });
+        await notify(fid, "shares", { title: `${mine.first} shared a place`, body: `${place.name}${body.note ? ` · “${clean(body.note, 80)}”` : ""}`, url: "/places?places=shared", tag: `share-${id}` });
         sent++;
       }
       return json(200, { sent });
@@ -608,7 +608,7 @@ exports.handler = async (event, context) => {
           await put(`sentidx/${me}/${g.id}`, { id: g.id });
         }
       }
-      for (const g of guests) await notify(g.id, "plans", { title: plan.kind === "party" ? `🎉 ${mine.first} invited you to a party` : `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/notes?places=plans", tag: `plan-${id}` });
+      for (const g of guests) await notify(g.id, "plans", { title: plan.kind === "party" ? `🎉 ${mine.first} invited you to a party` : `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${id}` });
       return json(200, { plan: { ...plan, mine: true, closed: false } });
     }
 
@@ -648,7 +648,7 @@ exports.handler = async (event, context) => {
           }
           g.newFriend = false;
         }
-        if (was !== g.status) await notify(plan.owner.id, "plans", { title: g.status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/notes?places=plans", tag: `plan-${pid}` });
+        if (was !== g.status) await notify(plan.owner.id, "plans", { title: g.status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${pid}` });
       } else if (!owner) return json(403, { error: "Only the person who made the plan can change it" });
       if (action === "planCancel") {
         await Promise.all([store.delete(`plans/${pid}`), ...[plan.owner.id, ...plan.guests.map((g) => g.id)].map((u) => store.delete(`planidx/${u}/${pid}`))]);

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { ShareListSheet, SharedListView, itemWho } from "@/components/notes/SharedList";
 import Avatar from "@/components/social/Avatar";
 import GroceryStarterSheet from "@/components/notes/GroceryStarter";
@@ -27,7 +27,7 @@ import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import SocialPlaces from "@/components/social/SocialPlaces";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { stepsToHtml, firstLine, hasText } from "@/lib/listInstructions";
 import { linkAttachment } from "@/lib/linkPreview";
 import NoteAttachments from "@/components/notes/NoteAttachments";
@@ -44,7 +44,8 @@ function mapsUrl(address) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
 
-export default function Notes() {
+// /notes is Notes and Checklists; /places (inside Plan) is Saved Places, same page.
+export default function Notes({ placesOnly = false }) {
   const [notes, setNotes] = useState([]);
   const [folders, setFolders] = useState([]);
   const [savedPlaces, setSavedPlaces] = useState([]);
@@ -98,6 +99,9 @@ export default function Notes() {
   const { search: urlSearch } = useLocation();
   const placesParam = new URLSearchParams(urlSearch).get("places");
   const [socialOpen] = useState(placesParam === "plans" ? "plans" : placesParam === "shared" ? "shared" : null);
+  // Older links and notifications still say /notes?places=…: send them to Plan.
+  const navTo = useNavigate();
+  useEffect(() => { if (!placesOnly && placesParam) navTo(`/places${urlSearch}`, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const newItemRef = useRef(null);
   const autoSaveTimer = useRef(null);
   // Always the note as it is right now, for saves that finish later (autosave,
@@ -488,6 +492,16 @@ export default function Notes() {
   };
 
   // ---- Saved Places ----
+  // Map pins found for places saved before the map: keep them on each place.
+  const savePlaceCoords = useCallback((coords) => {
+    setSavedPlaces((list) => list.map((p) => (coords[p.id] ? { ...p, lat: coords[p.id].lat, lng: coords[p.id].lng } : p)));
+    savedPlaces.forEach((p) => {
+      const c = coords[p.id];
+      if (!c) return;
+      const { id, created_date, updated_date, created_by, created_by_id, ...rest } = p; void created_date; void updated_date; void created_by; void created_by_id;
+      ent.SavedPlace.update(id, { ...rest, lat: c.lat, lng: c.lng }).catch(() => {});
+    });
+  }, [savedPlaces]);
   const openAddPlace = () => setPlaceForm({ name: "", type: "", address: "", place_id: "", maps_url: "", photo_url: "", photo_credit: "", notes: "", visited: false, rating: 0, visited_on: "", source_url: "", source_kind: "", website_url: "", instagram_url: "", tiktok_url: "" });
   const openEditPlace = (p) => { setPlaceMenu(null); setPlaceForm({ id: p.id, name: p.name || "", type: p.type || "", address: p.address || "", place_id: p.place_id || "", maps_url: p.maps_url || "", photo_url: p.photo_url || "", photo_credit: p.photo_credit || "", notes: p.notes || "", visited: !!p.visited, rating: Number(p.rating) || 0, visited_on: p.visited_on || "", source_url: p.source_url || "", source_kind: p.source_kind || "", website_url: p.website_url || "", instagram_url: p.instagram_url || "", tiktok_url: p.tiktok_url || "" }); };
 
@@ -511,6 +525,11 @@ export default function Notes() {
   const savePlace = async () => {
     if (!placeForm?.name?.trim()) return;
     const patch = { name: placeForm.name.trim(), type: placeForm.type.trim(), address: placeForm.address.trim(), place_id: placeForm.place_id || null, maps_url: placeForm.maps_url || null, photo_url: placeForm.photo_url || null, photo_credit: placeForm.photo_credit || null, notes: (placeForm.notes || "").trim(), visited: !!placeForm.visited, rating: placeForm.visited ? Number(placeForm.rating) || 0 : 0, visited_on: placeForm.visited ? placeForm.visited_on || null : null, source_url: placeForm.source_url || null, source_kind: placeForm.source_kind || null, website_url: normUrl(placeForm.website_url), instagram_url: normSocial(placeForm.instagram_url, "instagram"), tiktok_url: normSocial(placeForm.tiktok_url, "tiktok"), links_checked: true };
+    // Keep its map pin unless the place itself changed; a new pin is found next time.
+    const prev = placeForm.id ? savedPlaces.find((x) => x.id === placeForm.id) : null;
+    const same = prev && (prev.address || "") === patch.address && (prev.place_id || null) === patch.place_id;
+    patch.lat = same ? prev.lat ?? null : null;
+    patch.lng = same ? prev.lng ?? null : null;
     if (placeForm.id) {
       await ent.SavedPlace.update(placeForm.id, patch);
       setSavedPlaces(prev => prev.map(p => p.id === placeForm.id ? { ...p, ...patch } : p));
@@ -967,11 +986,13 @@ export default function Notes() {
         onAddPlace={openAddPlace}
         onPlaceMenu={(p) => setPlaceMenu(p)}
         onPlaceOpen={(p) => setPlaceView(p)}
+        onPlaceCoords={savePlaceCoords}
         touring={touring}
-        tourView={tourView || (socialOpen && !touring ? "places" : null)}
+        tourView={placesOnly ? null : tourView}
+        placesOnly={placesOnly}
         socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} startOpen={socialOpen} toast={toast} />}
       />
-      <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />
+      {!placesOnly && <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />}
       <NewCollectionSheet
         open={showNewCollection}
         onClose={() => setShowNewCollection(false)}

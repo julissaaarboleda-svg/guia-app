@@ -72,11 +72,11 @@ export function friendAlerts(s) {
   if (!s) return [];
   const meId = s.me?.id;
   const out = [];
-  (s.inbox || []).forEach((it) => out.push({ id: `share-${it.id}`, person: it.from, text: "shared a place with you", place: it.place?.name, to: "/notes?places=shared", at: it.created }));
+  (s.inbox || []).forEach((it) => out.push({ id: `share-${it.id}`, person: it.from, text: "shared a place with you", place: it.place?.name, to: "/places?places=shared", at: it.created }));
   openPlans(s).forEach((p) => {
     const mine = p.guests.find((g) => g.id === meId)?.status;
-    if (planPast(p)) out.push({ id: `went-${p.id}`, person: p.mine ? null : p.owner, text: "Did you go?", place: p.place?.name, to: "/notes?places=plans", at: p.date });
-    else if (!p.mine && mine === "invited") out.push({ id: `inv-${p.id}`, person: p.owner, text: "invited you to", place: p.place?.name, when: p.date, to: "/notes?places=plans", at: p.created });
+    if (planPast(p)) out.push({ id: `went-${p.id}`, person: p.mine ? null : p.owner, text: "Did you go?", place: p.place?.name, to: "/places?places=plans", at: p.date });
+    else if (!p.mine && mine === "invited") out.push({ id: `inv-${p.id}`, person: p.owner, text: "invited you to", place: p.place?.name, when: p.date, to: "/places?places=plans", at: p.created });
   });
   return out.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
 }

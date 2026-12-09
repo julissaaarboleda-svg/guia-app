@@ -26,7 +26,7 @@ export default async () => {
       sent += await push.sendPush(store, p.id, "reminders", {
         title: "Tomorrow",
         body: `${plan.place.name}${plan.time ? ` at ${plan.time}` : ""}${p.others.length ? ` with ${names(p.others)}` : ""}.`,
-        url: "/notes?places=plans", tag: `plan-${plan.id}`,
+        url: "/places?places=plans", tag: `plan-${plan.id}`,
       });
     }
     await store.setJSON(b.key, { ...plan, reminded: tomorrow });

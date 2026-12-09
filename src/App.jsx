@@ -118,6 +118,7 @@ const AuthenticatedApp = () => {
         <Route path="/" element={<Dashboard />} />
         <Route path="/goals" element={<Goals />} />
         <Route path="/notes" element={<Notes />} />
+        <Route path="/places" element={<Notes placesOnly />} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/work" element={<Work />} />
         <Route path="/career" element={<Work />} />

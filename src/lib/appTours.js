@@ -50,12 +50,11 @@ export async function resetTours() {
 // ---- The stops, per tab ----------------------------------------------------
 export const TOURS = {
   notes: [
-    { target: "notes-toggle", title: "Three kinds of things", body: "Notes for writing, Checklists for lists, and Saved places for spots you want to try.", view: "notes" },
+    { target: "notes-toggle", title: "Two kinds of things", body: "Notes for writing and Checklists for lists. Saved places now live in Plan.", view: "notes" },
     { target: "notes-recent", title: "Notes", body: "Free writing with photos, files and links. You can turn any note into a list.", view: "notes" },
     { target: "notes-checklists", title: "Checklists", body: "Shopping and to-do lists. Import one from a link or photo, and keep the steps on the paper icon.", view: "checklists" },
-    { target: "notes-places", title: "Saved places", body: "Spots you want to try. Paste a TikTok, Instagram or Maps link and Guía finds the place.", view: "places" },
     { target: "notes-new", title: "Add something new", body: "This adds to whichever one you're looking at.", view: "notes", round: true },
-    { target: "notes-search", title: "Find it later", body: "Search looks through what's on screen: notes, checklists or places.", view: "notes", round: true },
+    { target: "notes-search", title: "Find it later", body: "Search looks through what's on screen: notes or checklists.", view: "notes", round: true },
   ],
   "notes-checklist": [
     { target: "list-add", title: "Add items", body: "Type an item and tap +. Tap an item to check it off." },

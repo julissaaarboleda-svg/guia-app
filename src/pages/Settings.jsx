@@ -27,7 +27,7 @@ import { DEFAULT_SECTION_ORDER, normalizeSections, normalizeOrder } from "@/lib/
 
 const ALL_SECTIONS = [
   { id: "tasks",    label: "Tasks",    icon: CheckCircle, description: "Daily to-dos and reminders" },
-  { id: "goals",    label: "Goals",    icon: Target, description: "Long-term goals and milestones" },
+  { id: "goals",    label: "Plan",     icon: Target, description: "Tasks, goals, routines and saved places" },
   { id: "work",     label: "Work",     icon: Briefcase, description: "Career and business, together" },
   { id: "finance",  label: "Finance",  icon: CreditCard, description: "Bills, budget, loans, money goals" },
   { id: "travel",   label: "Journeys", icon: Plane, description: "Trips and itineraries" },

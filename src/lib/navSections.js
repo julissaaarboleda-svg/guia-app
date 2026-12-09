@@ -2,7 +2,7 @@ import { Target, FileText, Briefcase, CreditCard, Plane, FolderOpen, CalendarDay
 
 // Menu sections. Career and Business now live together under "Work".
 export const SECTION_META = {
-  goals:    { label: "Goals",    Icon: Target,     path: "/goals" },
+  goals:    { label: "Plan",     Icon: Target,     path: "/goals", also: ["/places"] },
   notes:    { label: "Notes",    Icon: FileText,   path: "/notes" },
   work:     { label: "Work",     Icon: Briefcase,  path: "/work", also: ["/career", "/business"] },
   finance:  { label: "Finance",  Icon: CreditCard, path: "/finance" },

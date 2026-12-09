@@ -1,0 +1,35 @@
+import { useNavigate } from "react-router-dom";
+import { SquareCheck, Target, RefreshCw, MapPin } from "lucide-react";
+
+// The Plan tab's row: Tasks, Goals and Routines live on /goals; Saved Places on /places.
+export const PLAN_TABS = [
+  { id: "tasks", label: "Tasks", Icon: SquareCheck },
+  { id: "goals", label: "Goals", Icon: Target },
+  { id: "routines", label: "Routines", Icon: RefreshCw },
+  { id: "places", label: "Saved Places", Icon: MapPin },
+];
+
+export default function PlanTabs({ active, onSelect }) {
+  const navigate = useNavigate();
+  const go = (id) => {
+    if (id === active) return;
+    if (id === "places") { navigate("/places"); return; }
+    if (onSelect && active !== "places") { onSelect(id); return; }
+    navigate(`/goals?view=${id}`);
+  };
+  return (
+    <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Plan">
+      {PLAN_TABS.map(({ id, label, Icon }) => {
+        const on = id === active;
+        return (
+          <button key={id} type="button" role="tab" aria-selected={on} onClick={() => go(id)}
+            className={`inline-flex items-center gap-1.5 pl-3 pr-3.5 py-2 rounded-full font-body text-[13px] font-medium whitespace-nowrap flex-shrink-0 border transition-colors ${
+              on ? "bg-[#A7773F]/12 border-[#A7773F]/30 text-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground"
+            }`}>
+            <Icon className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} />{label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

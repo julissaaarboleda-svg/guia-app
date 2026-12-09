@@ -4,6 +4,8 @@ import { firstLine } from "@/lib/listInstructions";
 import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
 import CollectionCard, { collectionColor } from "./CollectionCard";
+import PlanTabs from "@/components/PlanTabs";
+import SavedPlacesMap from "./SavedPlacesMap";
 import { COLLECTION_ACCENTS } from "./collectionAccents";
 
 const noteDateLabel = (d) => {
@@ -51,10 +53,10 @@ export default function NotesLanding({
   notes, folders, savedPlaces = [], loading,
   onQuickCapture, onOpenCollection, onOpenNote,
   onNewCollection, onLongPressCollection, onNoteMenu,
-  onAddPlace, onPlaceMenu, onPlaceOpen,
-  touring = false, tourView = null, socialSlot = null, sharedIn = [], onOpenShared,
+  onAddPlace, onPlaceMenu, onPlaceOpen, onPlaceCoords,
+  touring = false, tourView = null, socialSlot = null, sharedIn = [], onOpenShared, placesOnly = false,
 }) {
-  const [view, setView] = useState("notes"); // "notes" | "checklists" | "places"
+  const [view, setView] = useState(placesOnly ? "places" : "notes"); // "notes" | "checklists" | "places"
   useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
   const [query, setQuery] = useState("");
   const [sortNewest, setSortNewest] = useState(true);
@@ -203,18 +205,29 @@ export default function NotesLanding({
 
   return (
     <div className="px-6 md:px-10 lg:px-14 pb-8 max-w-[1200px] 2xl:max-w-[1400px] mx-auto w-full space-y-3" style={{ paddingTop: "1rem" }}>
+      {placesOnly ? (
+        <>
+          {/* Saved Places lives in Plan */}
+          <header>
+            <h1 className="font-heading text-[30px] leading-tight font-bold text-foreground">Plan</h1>
+            <p className="font-body text-[14px] text-muted-foreground mt-0.5">Everything you're working toward.</p>
+          </header>
+          <div className="pt-1"><PlanTabs active="places" /></div>
+          {!loading && <p className="font-body text-[12px] text-muted-foreground pt-1">{viewCount} saved {viewCount === 1 ? "place" : "places"}</p>}
+        </>
+      ) : (
+        <>
       {/* Header */}
       <header className="flex items-baseline justify-between">
         <h1 className="font-heading text-[26px] leading-tight font-bold text-foreground">Notes</h1>
         {!loading && <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span>}
       </header>
 
-      {/* Three-way toggle */}
+      {/* Notes or Checklists */}
       <div data-tour="notes-toggle" className="flex gap-1.5 overflow-x-auto no-scrollbar">
         {[
           { id: "notes", label: "Notes" },
           { id: "checklists", label: "Checklists" },
-          { id: "places", label: "Saved places" },
         ].map((t) => (
           <button
             key={t.id}
@@ -227,6 +240,9 @@ export default function NotesLanding({
           </button>
         ))}
       </div>
+
+        </>
+      )}
 
       {/* Search, sort, add */}
       <div className="flex items-center gap-2">
@@ -267,14 +283,14 @@ export default function NotesLanding({
             </div>
             {loading ? (
               <div className="flex gap-2 overflow-hidden">
-                {[0, 1, 2].map((i) => <div key={i} className="h-[94px] w-[132px] flex-shrink-0 rounded-2xl bg-card border border-border/50 animate-pulse" />)}
+                {[0, 1, 2].map((i) => <div key={i} className="h-[150px] w-[calc((100%-16px)/3)] flex-shrink-0 rounded-2xl bg-card border border-border/50 animate-pulse" />)}
               </div>
             ) : (
               <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-6 px-6 md:mx-0 md:px-0 md:flex-wrap pb-0.5">
                 {visibleFolders.map((f) => (
                   <CollectionCard key={f.id} folder={f} count={countFor(f.id)} onOpen={onOpenCollection} onLongPress={onLongPressCollection} compact />
                 ))}
-                <button onClick={onNewCollection} className="flex-shrink-0 w-[132px] min-h-[94px] rounded-2xl border border-dashed border-[#CDBFA8] bg-card/40 font-body text-[12.5px] text-[#A7773F] hover:bg-card transition-colors flex flex-col items-center justify-center gap-1">
+                <button onClick={onNewCollection} className="flex-shrink-0 w-[calc((100%-16px)/3)] min-w-[104px] max-w-[180px] rounded-2xl border border-dashed border-[#CDBFA8] bg-card/40 font-body text-[12.5px] text-[#A7773F] hover:bg-card transition-colors flex flex-col items-center justify-center gap-1">
                   <Plus className="w-4 h-4" /> New collection
                 </button>
               </div>
@@ -414,6 +430,7 @@ export default function NotesLanding({
       {/* ---------------- SAVED PLACES VIEW ---------------- */}
       {view === "places" && (
         <>
+          {!loading && <SavedPlacesMap places={filteredPlaces} onOpen={(p) => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} onCoords={onPlaceCoords} />}
           {!query && socialSlot}
           {activeFilters > 0 && (
             <div className="flex gap-1.5 flex-wrap">

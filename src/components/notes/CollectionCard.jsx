@@ -50,26 +50,43 @@ export default function CollectionCard({ folder, count, onOpen, onLongPress, com
       )}
     </span>
   );
+  const press = {
+    onClick: () => { if (pressed.current) { pressed.current = false; return; } onOpen(folder); },
+    onTouchStart: startPress, onTouchEnd: cancelPress, onTouchMove: cancelPress,
+    onContextMenu: (e) => { e.preventDefault(); onLongPress(folder); },
+  };
+
+  // Notes landing: picture on the top half, name and count centered below.
+  if (compact) {
+    return (
+      <button {...press} className="group flex-shrink-0 w-[calc((100%-16px)/3)] min-w-[104px] max-w-[180px] flex flex-col text-center bg-card border border-border/60 rounded-2xl overflow-hidden transition-colors hover:border-[#A7773F]/50 select-none [-webkit-touch-callout:none]">
+        <span className="relative block w-full aspect-[4/3] overflow-hidden" style={{ backgroundColor: `${color}26` }}>
+          {folder.icon_type === "image" && isUrl(folder.emoji) ? (
+            <img src={folder.emoji} alt="" className="absolute inset-0 w-full h-full object-cover" style={posStyle(folder.photo_pos)} />
+          ) : (
+            <span className="absolute inset-0 flex items-center justify-center">
+              {emoji ? <span className="text-[30px] leading-none">{emoji}</span> : <Icon className="w-8 h-8" style={{ color }} strokeWidth={1.4} />}
+            </span>
+          )}
+        </span>
+        <span className="block px-2 pt-2 pb-2.5 min-w-0">
+          <span className="block font-heading text-[14px] text-foreground leading-tight truncate">{folder.name}</span>
+          <span className="block font-body text-[11.5px] text-muted-foreground mt-0.5">{count} {count === 1 ? "note" : "notes"}</span>
+        </span>
+      </button>
+    );
+  }
 
   return (
-    <button
-      onClick={() => { if (pressed.current) { pressed.current = false; return; } onOpen(folder); }}
-      onTouchStart={startPress}
-      onTouchEnd={cancelPress}
-      onTouchMove={cancelPress}
-      onContextMenu={(e) => { e.preventDefault(); onLongPress(folder); }}
-      className={compact
-        ? "group relative flex-shrink-0 w-[132px] flex flex-col items-start text-left bg-card border border-border/60 rounded-2xl p-2.5 transition-colors hover:border-[#A7773F]/50 select-none [-webkit-touch-callout:none]"
-        : "group relative w-full min-h-[76px] flex items-center gap-3 text-left bg-card border border-border/60 rounded-2xl px-3 py-3 transition-all hover:-translate-y-0.5 active:translate-y-0"}
-    >
-      {art(compact ? "w-9 h-9 mb-2" : "w-11 h-11")}
-      <span className={compact ? "w-full min-w-0" : "flex-1 min-w-0"}>
-        <p className={`font-heading text-foreground leading-tight ${compact ? "text-[14px] truncate" : "text-[15px] line-clamp-2 break-words"}`}>{folder.name}</p>
+    <button {...press} className="group relative w-full min-h-[76px] flex items-center gap-3 text-left bg-card border border-border/60 rounded-2xl px-3 py-3 transition-all hover:-translate-y-0.5 active:translate-y-0">
+      {art("w-11 h-11")}
+      <span className="flex-1 min-w-0">
+        <p className="font-heading text-foreground leading-tight text-[15px] line-clamp-2 break-words">{folder.name}</p>
         <p className="font-body text-[11.5px] mt-0.5 truncate text-muted-foreground">
           {count} {count === 1 ? "note" : "notes"}
         </p>
       </span>
-      {!compact && <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" strokeWidth={1.6} />}
+      <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
     </button>
   );
 }

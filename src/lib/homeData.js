@@ -136,7 +136,7 @@ export function buildComingUp({ plans = [] }, now = new Date(), limit = 4) {
     const n = differenceInCalendarDays(parseISO(p.date), now);
     if (n < 0 || n > 14) return;
     const who = p.mine ? "Plan" : `${p.owner?.first || "A friend"}'s plan`;
-    out.push({ id: `plan-${p.id}`, kind: "plan", title: p.place?.name || "Plan", sub: p.myStatus === "invited" ? `${who} · answer?` : who, path: "/notes?places=plans", _days: n, due: p.date });
+    out.push({ id: `plan-${p.id}`, kind: "plan", title: p.place?.name || "Plan", sub: p.myStatus === "invited" ? `${who} · answer?` : who, path: "/places?places=plans", _days: n, due: p.date });
   });
   // Tasks, goal steps and bills live in Today and on the calendar; Up Next is for the bigger things.
   out.sort((a, b) => a._days - b._days);

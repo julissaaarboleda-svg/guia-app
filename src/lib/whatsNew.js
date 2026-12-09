@@ -7,6 +7,14 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-08.1",
+    date: "Dec 8",
+    items: [
+      { icon: "goal", title: "Goals is now Plan", body: "Tasks, goals, routines and your saved places now live together under Plan. Notes keeps your notes and checklists.", link: { label: "Open Plan", to: "/goals" } },
+      { icon: "place", title: "A map of your saved places", body: "Saved Places now opens with a small map. Tap a pin to open the place.", link: { label: "See the map", to: "/places" } },
+    ],
+  },
+  {
     id: "2026-12-07.1",
     date: "Dec 7",
     items: [
