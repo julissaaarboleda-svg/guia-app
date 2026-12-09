@@ -124,12 +124,15 @@ export default function NotesLanding({
       <button key={n.id} type="button" onClick={() => { if (!h.wasHeld()) onOpenNote(n); }}
         onTouchStart={h.onTouchStart} onTouchEnd={h.onTouchEnd} onTouchMove={h.onTouchMove} onContextMenu={h.onContextMenu}
         className={`w-full text-left px-4 py-2.5 hover:bg-secondary/50 transition-colors select-none [-webkit-touch-callout:none] ${i !== 0 ? "border-t border-border/40" : ""}`}>
-        <span className="flex items-baseline gap-2 min-w-0">
-          <span className="flex-1 min-w-0 font-heading text-[15px] text-foreground truncate leading-snug">{n.title || "Untitled"}</span>
+        {/* Name, then its collection tag, then the date: two lines per note. */}
+        <span className="flex items-center gap-2 min-w-0">
+          <span className="flex-1 min-w-0 flex items-center gap-1.5">
+            <span className="min-w-0 font-heading text-[15px] text-foreground truncate leading-snug">{n.title || "Untitled"}</span>
+            {n.folder_id && folderName(n.folder_id) && <span className="flex-shrink-0 max-w-[45%] min-w-0 flex"><Chip n={n} /></span>}
+          </span>
           <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{noteDateLabel(n.updated_date)}</span>
         </span>
-        {text && <span className="block font-body text-[12px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">{text}</span>}
-        {n.folder_id && folderName(n.folder_id) && <span className="block mt-1"><Chip n={n} /></span>}
+        {text && <span className="block font-body text-[12px] text-muted-foreground mt-0.5 truncate leading-snug">{text}</span>}
       </button>
     );
   };
