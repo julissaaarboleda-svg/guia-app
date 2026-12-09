@@ -359,7 +359,6 @@ export default function Dashboard() {
         </Link>
       )}
 
-      {loaded && <WeekFocus prefs={prefs} isDone={isPickDone} onToggle={toggleWeekPick} />}
       <EditorialHero
         image={dailyImage}
         imagePos={heroPositions[dailyImage]}
@@ -371,6 +370,7 @@ export default function Dashboard() {
         rings={progress}
         onCustomizeRings={() => setRingsOpen(true)}
       />
+      {loaded && <WeekFocus prefs={prefs} isDone={isPickDone} onToggle={toggleWeekPick} />}
       {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} focusAll={focus.all} onComplete={completeFocus} starIds={starIds} />}
 
 

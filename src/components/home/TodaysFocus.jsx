@@ -28,9 +28,9 @@ const nextDue = (r) => {
 // Home: today's routines, and to-dos with no date. Dated to-dos live in the day view above.
 export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineStep, undated = [] }) {
   const [sheetId, setSheetId] = useState(null);
-  // Routines open or folded to the header line; remembered on this device.
-  const [open, setOpen] = useState(() => { try { return localStorage.getItem("guia-home-routines-open") !== "0"; } catch { return true; } });
-  const toggle = () => setOpen((o) => { try { localStorage.setItem("guia-home-routines-open", o ? "0" : "1"); } catch { /* fine */ } return !o; });
+  // Routines start folded to the header line; opening is remembered on this device.
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem("guia-home-routines-shown") === "1"; } catch { return false; } });
+  const toggle = () => setOpen((o) => { try { localStorage.setItem("guia-home-routines-shown", o ? "0" : "1"); } catch { /* fine */ } return !o; });
   const sheetRoutine = sheetId ? routines.find((x) => x.id === sheetId) : null;
   return (
     <section>
