@@ -175,7 +175,7 @@ export default function Business({ switcher = null }) {
       await ent.Goal.create({
         title: goalForm.title.trim(), category: "business", status: "in_progress", target_date: goalForm.target_date || undefined,
         notes: goalForm.description ? `<p>${goalForm.description.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</p>` : "",
-        sub_tasks: steps, business_id: writeId,
+        sub_tasks: steps, business_id: goalForm.business_id || writeId,
       });
       setGoalForm({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "", steps: [] });
       setStepDraft({ text: "", due_date: "" });
@@ -187,7 +187,7 @@ export default function Business({ switcher = null }) {
     const { steps: _s, ...plain } = goalForm;
     await ent.BusinessGoal.create({
       ...plain,
-      business_id: writeId,
+      business_id: goalForm.business_id || writeId,
       status: "active",
       target_value,
       unit,
@@ -264,6 +264,7 @@ export default function Business({ switcher = null }) {
       unit: goal.unit || "$",
       target_date: goal.target_date || "",
       notes: goal.notes || "",
+      business_id: goal.business_id || defaultId,
     });
   };
 
@@ -467,6 +468,17 @@ export default function Business({ switcher = null }) {
     </div>
   );
 
+  // Which business a goal belongs to (only when you have more than one).
+  const bizPicker = businesses.length > 1 && (
+    <div>
+      <label className="block text-xs font-medium text-foreground mb-1">Business</label>
+      <select value={goalForm.business_id || writeId || ""} onChange={(e) => setGoalForm((f) => ({ ...f, business_id: e.target.value }))}
+        className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F] text-foreground">
+        {businesses.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+      </select>
+    </div>
+  );
+
   const renderGoalEditor = () => (
     <div className="space-y-3">
       <input value={goalForm.title} onChange={e => setGoalForm(f => ({ ...f, title: e.target.value }))} placeholder="Goal title" autoFocus
@@ -474,6 +486,7 @@ export default function Business({ switcher = null }) {
       <input value={goalForm.description} onChange={e => setGoalForm(f => ({ ...f, description: e.target.value }))} placeholder="Description (optional)"
         className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
       {GoalTypeInputs({ type: editGoalType, setType: setEditGoalType, form: goalForm, setForm: setGoalForm })}
+      {bizPicker}
       <div>
         <label className="flex items-center gap-1 text-xs font-medium text-foreground mb-1">Target date (optional)</label>
         <DateInput value={goalForm.target_date} onChange={e => setGoalForm(f => ({ ...f, target_date: e.target.value }))}
@@ -602,6 +615,7 @@ export default function Business({ switcher = null }) {
                   className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
               </div>
               {GoalTypeInputs({ type: goalType, setType: setGoalType, form: goalForm, setForm: setGoalForm })}
+              {bizPicker}
               {goalType === "milestone" && (
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Steps (optional)</label>

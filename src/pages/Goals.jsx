@@ -87,6 +87,10 @@ export default function Goals() {
   const [taskSave, setTaskSave] = useState(""); // "" | "saving" | "saved" | "error"
 
   const [loaded, setLoaded] = useState(false);
+  // Business goals can belong to one of your businesses.
+  const [businesses, setBusinesses] = useState([]);
+  useEffect(() => { ent.Business.list("created_date").then((b) => setBusinesses(b || [])).catch(() => {}); }, []);
+  const defaultBizId = (businesses.find((b) => b.is_default) || businesses[0] || {}).id;
   const load = async () => {
     const [g, t] = await Promise.all([
       ent.Goal.list("-created_date"),
@@ -193,7 +197,7 @@ export default function Goals() {
 
   const saveGoal = async (data) => {
     setGoals(g => g.map(x => x.id === data.id ? { ...x, ...data } : x));
-    await ent.Goal.update(data.id, { title: data.title, category: data.category, target_date: data.target_date, status: data.status, notes: data.notes });
+    await ent.Goal.update(data.id, { title: data.title, category: data.category, target_date: data.target_date, status: data.status, notes: data.notes, ...(data.business_id ? { business_id: data.business_id } : {}) });
   };
 
   const saveTask = async (data) => {
@@ -738,6 +742,12 @@ export default function Goals() {
                   <SelectTrigger className="w-auto text-[12.5px] h-8 px-3 gap-1.5 bg-card border border-border rounded-full capitalize"><SelectValue /></SelectTrigger>
                   <SelectContent>{CATEGORIES.map(c => <SelectItem key={c} value={c} className="capitalize">{c}</SelectItem>)}</SelectContent>
                 </Select>
+                {String(gd.category || "").toLowerCase() === "business" && businesses.length > 1 && (
+                  <Select value={gd.business_id || defaultBizId} onValueChange={v => setGd({ business_id: v })}>
+                    <SelectTrigger aria-label="Which business" className="w-auto max-w-[220px] text-[12.5px] h-8 px-3 gap-1.5 border border-[#A7773F]/30 bg-[#A7773F]/12 rounded-full"><SelectValue /></SelectTrigger>
+                    <SelectContent>{businesses.map(b => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)}</SelectContent>
+                  </Select>
+                )}
                 <Select value={gd.status || "in_progress"} onValueChange={v => setGd({ status: v })}>
                   <SelectTrigger className="w-auto text-[12.5px] h-8 px-3 gap-1.5 bg-card border border-border rounded-full"><SelectValue /></SelectTrigger>
                   <SelectContent>{Object.entries(STATUS_LABELS).map(([k, l]) => <SelectItem key={k} value={k}>{l}</SelectItem>)}</SelectContent>
