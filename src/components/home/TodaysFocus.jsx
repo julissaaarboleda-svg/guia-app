@@ -45,8 +45,8 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
                 {due.length ? `${doneCount} of ${due.length} done today` : "None due today"}<ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            {/* One pill per routine, in the order of the day; swipe for more. */}
-            <div className="flex gap-2 overflow-x-auto no-scrollbar px-4 pt-1.5 pb-3.5">
+            {/* One pill per routine, two across, in the order of the day. */}
+            <div className="grid grid-cols-2 gap-2 px-3.5 pt-1.5 pb-3.5">
               {[...due].sort((x, y) => (SLOT_ORDER[x.slot] ?? 1) - (SLOT_ORDER[y.slot] ?? 1) || String(x.remind_at || "99").localeCompare(String(y.remind_at || "99")) || String(x.name).localeCompare(String(y.name))).map((r) => {
                 const c = colorOf(r); const n = stepsFor(r).length; const d = doneOn(r, today); const fin = d >= n;
                 const streak = (() => { try { return streaks(r).current || 0; } catch { return 0; } })();
@@ -54,21 +54,21 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
                 const Icon = iconFor(r);
                 const name = r.name.replace(/^(morning|evening)\s*[·:-]\s*/i, "");
                 return (
-                  <div key={r.id} className={`flex-shrink-0 flex items-center gap-2.5 rounded-full border pl-3 pr-1.5 py-1.5 transition-colors ${fin ? "bg-[#F5F2EA] border-border/50" : "bg-background/60 border-border/70"}`}>
-                    <button type="button" onClick={() => setSheetId(r.id)} className="flex items-center gap-2.5 min-w-0 text-left">
-                      <Icon className="w-[18px] h-[18px] flex-shrink-0" style={{ color: c }} strokeWidth={1.6} />
-                      <span className="min-w-0">
+                  <div key={r.id} className={`min-w-0 flex items-center gap-2 rounded-full border pl-3 pr-1.5 py-1.5 transition-colors ${fin ? "bg-[#F5F2EA] border-border/50" : "bg-background/60 border-border/70"}`}>
+                    <button type="button" onClick={() => setSheetId(r.id)} className="flex-1 flex items-center gap-2.5 min-w-0 text-left">
+                      <Icon className="w-5 h-5 flex-shrink-0 text-[#A7773F]" strokeWidth={1.5} />
+                      <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1 text-[10.5px] font-medium leading-none" style={{ color: c }}>
                           {r.remind_at ? fmtTime(r.remind_at) : slot}
                           {streak >= 2 && <span className="inline-flex items-center gap-0.5 text-[#A7773F]" title={`${streak}-day streak`}><Flame className="w-3 h-3" strokeWidth={2} />{streak}</span>}
                         </span>
-                        <span className={`block text-[13.5px] leading-tight mt-0.5 max-w-[130px] truncate ${fin ? "text-muted-foreground line-through decoration-[1px]" : "text-foreground"}`}>{name}</span>
+                        <span className={`block text-[13.5px] leading-tight mt-0.5 truncate ${fin ? "text-muted-foreground line-through decoration-[1px]" : "text-foreground"}`}>{name}</span>
                       </span>
                     </button>
                     <button onClick={() => onRoutineToggle?.(r, !fin)} aria-label={fin ? `Undo ${r.name}` : `Complete ${r.name}`}
-                      className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-colors"
-                      style={fin ? { background: c } : { border: `1.5px solid ${c}` }}>
-                      <Check className="w-3.5 h-3.5" strokeWidth={2.4} style={{ color: fin ? "#fff" : c }} />
+                      className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors"
+                      style={fin ? { background: c } : { border: "1.5px solid #D9CFC1" }}>
+                      {fin && <Check className="w-3.5 h-3.5" strokeWidth={2.4} style={{ color: "#fff" }} />}
                     </button>
                   </div>
                 );
@@ -78,11 +78,11 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
                 const when = nextDue(r);
                 return (
                   <button key={r.id} type="button" onClick={() => setSheetId(r.id)}
-                    className="flex-shrink-0 flex items-center gap-2.5 rounded-full border border-dashed border-border bg-[#FBF8F3] pl-3 pr-3.5 py-1.5 text-left">
+                    className="min-w-0 flex items-center gap-2.5 rounded-full border border-dashed border-border bg-[#FBF8F3] pl-3 pr-3.5 py-1.5 text-left">
                     <Icon className="w-[18px] h-[18px] flex-shrink-0 text-muted-foreground" strokeWidth={1.6} />
                     <span className="min-w-0">
                       <span className="block text-[10.5px] leading-none text-muted-foreground">{when || scheduleLabel(r)}</span>
-                      <span className="block text-[13.5px] leading-tight mt-0.5 max-w-[130px] truncate text-muted-foreground">{r.name.replace(/^(morning|evening)\s*[·:-]\s*/i, "")}</span>
+                      <span className="block text-[13.5px] leading-tight mt-0.5 truncate text-muted-foreground">{r.name.replace(/^(morning|evening)\s*[·:-]\s*/i, "")}</span>
                     </span>
                   </button>
                 );

@@ -13,14 +13,14 @@ export default function WeekFocus({ prefs, isDone, onToggle }) {
   return (
     <div className="space-y-3">
       {focus && (
-        <section className="rounded-2xl bg-card border border-border/60 px-3.5 pt-2.5 pb-3">
+        <section className="rounded-2xl bg-card border border-border/60 px-4 pt-3 pb-3.5">
           <div className="flex items-center gap-2">
-            <Star className="w-3.5 h-3.5 text-[#A7773F]" strokeWidth={2} />
-            <span className="text-[13px] text-foreground">This week</span>
+            <Star className="w-[18px] h-[18px] text-[#A7773F]" strokeWidth={1.8} />
+            <span className="font-heading text-[18px] text-foreground">Top 3 This Week</span>
             <span className="ml-auto text-[12px] text-muted-foreground">{doneCount} of {items.length} done</span>
             <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("guia:weekly-open", { detail: { mode: "change" } }))} className="text-[12px] text-[#A7773F] pl-2">Change</button>
           </div>
-          <div className="h-1 rounded-full bg-[#EFE8DC] overflow-hidden mt-2 mb-2.5">
+          <div className="h-1 rounded-full bg-[#EFE8DC] overflow-hidden mt-2.5 mb-3">
             <div className="h-full rounded-full bg-[#A7773F] transition-all duration-300" style={{ width: `${items.length ? Math.round((doneCount / items.length) * 100) : 0}%` }} />
           </div>
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-0.5 px-0.5">
@@ -28,8 +28,8 @@ export default function WeekFocus({ prefs, isDone, onToggle }) {
               const done = isDone(it);
               return (
                 <button key={it.id} type="button" onClick={() => onToggle(it, !done)} title={it.text}
-                  className={`inline-flex items-center gap-1 shrink-0 max-w-[70%] text-[12px] rounded-full px-2.5 py-1 border transition-colors ${done ? "bg-[#F3EEE5] border-border/60 text-muted-foreground line-through" : "bg-card border-border text-foreground"}`}>
-                  {done && <Check className="w-3 h-3 shrink-0 no-underline" strokeWidth={2.5} />}
+                  className={`inline-flex items-center gap-1.5 shrink-0 max-w-[70%] text-[12.5px] rounded-full px-3 py-1.5 border transition-colors ${done ? "bg-[#EEF0E4] border-[#D6DCC2] text-[#566033]" : "bg-card border-border text-foreground"}`}>
+                  {done && <Check className="w-3.5 h-3.5 shrink-0" strokeWidth={2.4} />}
                   <span className="truncate">{it.text}</span>
                 </button>
               );

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, ChevronDown, ChevronUp, AlertCircle, Check, Plus, Star } from "lucide-react";
+import { ChevronRight, ChevronDown, ChevronUp, AlertCircle, Check, Star, CalendarDays } from "lucide-react";
 import { iso, addDays, clock, occurrences, possessive } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 import { getModule } from "@/lib/homeModules";
@@ -8,6 +8,13 @@ import { getModule } from "@/lib/homeModules";
 const fmtShort = (d) => { try { return new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }); } catch { return ""; } };
 // Kinds that come from the to-do side (checked off here), not the calendar side.
 const TODO_KINDS = new Set(["task", "step", "bill"]);
+// Small category tag on each to-do: a soft brand color per category.
+const TAG_STYLE = {
+  personal: "bg-[#F4E6E7] text-[#8F5F65]", health: "bg-[#F4E6E7] text-[#8F5F65]", family: "bg-[#F4E6E7] text-[#8F5F65]",
+  school: "bg-[#EEF0E4] text-[#566033]", education: "bg-[#EEF0E4] text-[#566033]", work: "bg-[#EEF0E4] text-[#566033]", career: "bg-[#EEF0E4] text-[#566033]", business: "bg-[#EEF0E4] text-[#566033]",
+  finance: "bg-[#F3E8D6] text-[#8A5F27]", money: "bg-[#F3E8D6] text-[#8A5F27]", home: "bg-[#F3E8D6] text-[#8A5F27]",
+};
+const tagStyle = (t) => TAG_STYLE[String(t || "").toLowerCase()] || "bg-[#EFE9DF] text-[#6F6760]";
 
 // Home's day view: the next 7 days starting today. Tap a day to see what's on it.
 // Overdue sits on one line above, opening to the list.
@@ -28,7 +35,7 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
   const dayList = useMemo(() => {
     const cal = items.filter((x) => x.date === selIso);
     if (selIso !== todayIso) return cal.map((x) => ({ ...x, todo: x.ref || null }));
-    const todos = focusAll.filter((it) => it.dueIn === 0).map((it) => ({ key: it.id, kind: it.kind === "bill" ? "bill" : "task", title: it.title, sub: it.kind === "goal" && it.sub ? it.sub : getModule(it.module).label, to: it.path, todo: it }));
+    const todos = focusAll.filter((it) => it.dueIn === 0).map((it) => ({ key: it.id, kind: it.kind === "bill" ? "bill" : "task", title: it.title, sub: it.kind === "goal" && it.sub ? it.sub : "", tag: it.tag || getModule(it.module).label, to: it.path, todo: it }));
     return [...cal.filter((x) => !TODO_KINDS.has(x.kind)), ...todos];
   }, [items, focusAll, selIso, todayIso]);
 
@@ -70,10 +77,10 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
             <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
           </button>
         )}
-        <div className="flex items-baseline justify-between px-1.5 pb-1 text-[11px] text-muted-foreground">
-          <span>{sameMonth ? first.toLocaleDateString("en-US", { month: "long" }) : `${first.toLocaleDateString("en-US", { month: "short" })} – ${last.toLocaleDateString("en-US", { month: "short" })}`}</span>
-          <span>{first.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – {last.toLocaleDateString("en-US", sameMonth ? { day: "numeric" } : { month: "short", day: "numeric" })}</span>
-        </div>
+        <button type="button" onClick={() => navigate("/calendar")} className="w-full flex items-center justify-between px-1.5 pt-0.5 pb-1.5 text-left">
+          <span className="font-body text-[17px] text-foreground">{sameMonth ? first.toLocaleDateString("en-US", { month: "long" }) : `${first.toLocaleDateString("en-US", { month: "short" })} – ${last.toLocaleDateString("en-US", { month: "short" })}`}</span>
+          <ChevronRight className="w-4 h-4 text-muted-foreground" aria-label="Open calendar" />
+        </button>
         <div className="grid grid-cols-7 gap-1">
           {days.map((d) => {
             const ds = iso(d);
@@ -125,24 +132,25 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
       ) : (
         <div className="pb-1">
           {dayList.map((x) => (
-            <div key={x.key} className={`flex items-center gap-3 px-4 py-2.5 transition-opacity duration-300 ${done.has(x.key) ? "opacity-40" : ""}`}>
+            <div key={x.key} className={`flex items-center gap-3 px-4 transition-opacity duration-300 ${done.has(x.key) ? "opacity-40" : ""}`}>
               {x.todo ? <Circle k={x.key} todo={x.todo} /> : <span className="w-[3px] h-6 rounded-full flex-shrink-0 mx-[7.5px]" style={{ background: KIND_COLOR[x.kind] }} />}
-              <button type="button" onClick={() => (x.to ? navigate(x.to) : navigate(`/calendar?date=${selIso}`))} className="flex-1 min-w-0 text-left">
-                <span className="block text-[13.5px] text-foreground leading-snug truncate">{x.title}</span>
-                {(x.sub || x.time) && <span className="block text-[11px] text-muted-foreground truncate">{x.kind === "event" ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
+              <button type="button" onClick={() => (x.to ? navigate(x.to) : navigate(`/calendar?date=${selIso}`))} className="flex-1 min-w-0 flex items-center gap-2 text-left py-2.5 border-b border-border/40">
+                <span className="flex-1 min-w-0">
+                  <span className="block text-[14px] text-foreground leading-snug truncate">{x.title}</span>
+                  {(x.sub || x.time) && <span className="block text-[11.5px] text-muted-foreground truncate">{x.kind === "event" ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
+                </span>
+                {x.tag && <span className={`flex-shrink-0 text-[11px] px-2.5 py-0.5 rounded-full ${tagStyle(x.tag)}`}>{x.tag}</span>}
+                <ChevronRight className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />
               </button>
             </div>
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between border-t border-border/60 px-4 py-2.5">
-        <button type="button" onClick={() => navigate(`/calendar?date=${selIso}&add=1`)} className="inline-flex items-center gap-1 text-[12.5px] text-muted-foreground">
-          <Plus className="w-3.5 h-3.5" /> Add to this day
-        </button>
-        <button type="button" onClick={() => navigate(`/calendar?date=${selIso}`)} className="inline-flex items-center text-[12.5px] text-[#A7773F] font-medium">
-          Calendar <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      <button type="button" onClick={() => navigate(`/calendar?date=${selIso}`)} className="w-full flex items-center gap-3 px-4 py-3 text-left text-[13.5px] text-foreground">
+        <CalendarDays className="w-[18px] h-[18px] text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
+        <span className="flex-1">View full calendar</span>
+        <ChevronRight className="w-4 h-4 text-muted-foreground/70" />
+      </button>
     </section>
   );
 }

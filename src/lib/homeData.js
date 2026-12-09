@@ -21,7 +21,7 @@ export function buildFocusItems({ tasks = [], goals = [], projects = [], finItem
     if (t.completed) return;
     items.push({
       id: `task-${t.id}`, kind: "task", refId: t.id,
-      title: t.title, module: categoryToModule(t.category),
+      title: t.title, module: categoryToModule(t.category), tag: cap(t.category || ""),
       priority: t.priority || "normal", due: t.due_date, dueIn: inDays(t.due_date),
     });
   });
@@ -35,7 +35,7 @@ export function buildFocusItems({ tasks = [], goals = [], projects = [], finItem
       if (d == null || d > 0) return;
       items.push({
         id: `goal-${g.id}-${i}`, kind: "goal", refId: g.id, subIndex: i,
-        title: s.text, module: "goals", sub: g.title,
+        title: s.text, module: "goals", sub: g.title, tag: cap(g.category || "Goal"),
         priority: d < 0 ? "high" : "normal",
         due: s.due_date, dueIn: d,
       });
@@ -47,7 +47,7 @@ export function buildFocusItems({ tasks = [], goals = [], projects = [], finItem
       if (tk.completed) return;
       items.push({
         id: `proj-${p.id}-${i}`, kind: "project", refId: p.id, subIndex: i,
-        title: tk.title, module: "projects",
+        title: tk.title, module: "projects", tag: "Project",
         priority: p.status === "active" ? "normal" : "low",
         due: tk.due_date, dueIn: inDays(tk.due_date),
       });
@@ -58,7 +58,7 @@ export function buildFocusItems({ tasks = [], goals = [], projects = [], finItem
     if (f.type !== "bill" || f.paid) return;
     items.push({
       id: `bill-${f.id}`, kind: "bill", refId: f.id,
-      title: f.name, module: "finance",
+      title: f.name, module: "finance", tag: "Finance",
       priority: "high", due: f.due_date, dueIn: inDays(f.due_date),
     });
   });
@@ -67,7 +67,7 @@ export function buildFocusItems({ tasks = [], goals = [], projects = [], finItem
     if (bg.status !== "active") return;
     items.push({
       id: `bgoal-${bg.id}`, kind: "bgoal", refId: bg.id,
-      title: bg.title, module: "business",
+      title: bg.title, module: "business", tag: "Business",
       priority: "normal", due: bg.target_date, dueIn: inDays(bg.target_date),
     });
   });
@@ -78,7 +78,7 @@ export function buildFocusItems({ tasks = [], goals = [], projects = [], finItem
     if (d == null || d < 0) return;
     items.push({
       id: `career-${c.id}`, kind: "career", refId: c.id,
-      title: `Start · ${c.title}`, module: "career",
+      title: `Start · ${c.title}`, module: "career", tag: "Career",
       priority: "normal", due: c.start_date, dueIn: d,
     });
   });
