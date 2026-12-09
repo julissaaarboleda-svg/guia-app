@@ -67,7 +67,7 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
 
   return (
     <section className="bg-card border border-border/60 rounded-2xl overflow-hidden" aria-label="Your days">
-      <div className="px-2.5 pt-2.5 pb-1.5">
+      <div className="px-2.5 pt-2 pb-1">
         {bday && (
           <button type="button" onClick={() => navigate(`/calendar?date=${bday.d}`)} className="w-full flex items-center gap-2 bg-[#F1E4E5] text-[#7E5358] rounded-full px-3 py-1.5 mb-2 text-left text-[12.5px]">
             <span aria-hidden="true">{bday.n === 0 ? "🎉" : "🎂"}</span>
@@ -77,8 +77,8 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
             <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
           </button>
         )}
-        <button type="button" onClick={() => navigate("/calendar")} className="w-full flex items-center justify-between px-1.5 pt-0.5 pb-1.5 text-left">
-          <span className="font-body text-[17px] text-foreground">{sameMonth ? first.toLocaleDateString("en-US", { month: "long" }) : `${first.toLocaleDateString("en-US", { month: "short" })} – ${last.toLocaleDateString("en-US", { month: "short" })}`}</span>
+        <button type="button" onClick={() => navigate("/calendar")} className="w-full flex items-center justify-between px-1.5 pt-0.5 pb-1 text-left">
+          <span className="font-heading text-[15px] text-foreground">{sameMonth ? first.toLocaleDateString("en-US", { month: "long" }) : `${first.toLocaleDateString("en-US", { month: "short" })} – ${last.toLocaleDateString("en-US", { month: "short" })}`}</span>
           <ChevronRight className="w-4 h-4 text-muted-foreground" aria-label="Open calendar" />
         </button>
         <div className="grid grid-cols-7 gap-1">
@@ -88,9 +88,9 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
             const on = ds === selIso;
             return (
               <button key={ds} type="button" onClick={() => setSel(ds)} aria-pressed={on} aria-label={d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                className={`rounded-xl py-1.5 flex flex-col items-center transition-colors ${on ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>
+                className={`rounded-xl py-1 flex flex-col items-center transition-colors ${on ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>
                 <span className="text-[10px]">{ds === todayIso && !on ? "Today" : d.toLocaleDateString("en-US", { weekday: "narrow" })}</span>
-                <span className={`text-[14px] font-medium ${on ? "" : "text-foreground"}`}>{d.getDate()}</span>
+                <span className={`text-[13.5px] font-medium leading-tight ${on ? "" : "text-foreground"}`}>{d.getDate()}</span>
                 <span className="flex gap-0.5 h-1.5 mt-0.5">{dots.map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: on ? "#F7F3EC" : c }} />)}</span>
               </button>
             );
@@ -101,7 +101,7 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
       {overdue.length > 0 && (
         <>
           <button type="button" onClick={() => setOpenOverdue((o) => !o)} aria-expanded={openOverdue}
-            className="w-full flex items-center gap-2 border-t border-border/60 bg-[#FAF1F1] px-4 py-2.5 text-left text-[13px] text-[#8F5F65]">
+            className="w-full flex items-center gap-2 border-t border-border/60 bg-[#FAF1F1] px-4 py-2 text-left text-[12.5px] text-[#8F5F65]">
             <AlertCircle className="w-4 h-4 flex-shrink-0" strokeWidth={1.8} />
             <span className="flex-1 font-medium">{overdue.length} overdue</span>
             {openOverdue ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -121,12 +121,12 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
         </>
       )}
 
-      <div className="flex items-baseline justify-between border-t border-border/60 px-4 pt-3 pb-1">
-        <h2 className="font-heading text-[18px] text-foreground">{dayName}</h2>
+      <div className="flex items-baseline justify-between border-t border-border/60 px-4 pt-2.5 pb-0.5">
+        <h2 className="font-heading text-[15px] text-foreground">{dayName}</h2>
         <span className="text-[11.5px] text-muted-foreground">{selDate.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
       </div>
       {dayList.length === 0 ? (
-        <p className="px-4 pt-1 pb-3 text-[13px] text-muted-foreground">
+        <p className="px-4 pt-0.5 pb-2.5 text-[12.5px] text-muted-foreground">
           {selIso === todayIso ? (overdue.length ? "Nothing else planned today." : "Nothing planned today. A calm, open day.") : "Nothing planned."}
         </p>
       ) : (
@@ -134,20 +134,20 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
           {dayList.map((x) => (
             <div key={x.key} className={`flex items-center gap-3 px-4 transition-opacity duration-300 ${done.has(x.key) ? "opacity-40" : ""}`}>
               {x.todo ? <Circle k={x.key} todo={x.todo} /> : <span className="w-[3px] h-6 rounded-full flex-shrink-0 mx-[7.5px]" style={{ background: KIND_COLOR[x.kind] }} />}
-              <button type="button" onClick={() => (x.to ? navigate(x.to) : navigate(`/calendar?date=${selIso}`))} className="flex-1 min-w-0 flex items-center gap-2 text-left py-2.5 border-b border-border/40">
+              <button type="button" onClick={() => (x.to ? navigate(x.to) : navigate(`/calendar?date=${selIso}`))} className="flex-1 min-w-0 flex items-center gap-2 text-left py-2 border-b border-border/40">
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[14px] text-foreground leading-snug truncate">{x.title}</span>
-                  {(x.sub || x.time) && <span className="block text-[11.5px] text-muted-foreground truncate">{x.kind === "event" ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
+                  <span className="block text-[13.5px] text-foreground leading-snug truncate">{x.title}</span>
+                  {(x.sub || x.time) && <span className="block text-[11px] text-muted-foreground truncate">{x.kind === "event" ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
                 </span>
-                {x.tag && <span className={`flex-shrink-0 text-[11px] px-2.5 py-0.5 rounded-full ${tagStyle(x.tag)}`}>{x.tag}</span>}
+                {x.tag && <span className={`flex-shrink-0 text-[10.5px] px-2 py-0.5 rounded-full ${tagStyle(x.tag)}`}>{x.tag}</span>}
                 <ChevronRight className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />
               </button>
             </div>
           ))}
         </div>
       )}
-      <button type="button" onClick={() => navigate(`/calendar?date=${selIso}`)} className="w-full flex items-center gap-3 px-4 py-3 text-left text-[13.5px] text-foreground">
-        <CalendarDays className="w-[18px] h-[18px] text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
+      <button type="button" onClick={() => navigate(`/calendar?date=${selIso}`)} className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-[13px] text-foreground">
+        <CalendarDays className="w-4 h-4 text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
         <span className="flex-1">View full calendar</span>
         <ChevronRight className="w-4 h-4 text-muted-foreground/70" />
       </button>
