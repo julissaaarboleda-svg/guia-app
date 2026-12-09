@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
+import SpotlightTour from "@/components/tour/SpotlightTour";
 import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
 import PostIdeasTile from "@/components/posts/PostIdeasTile";
@@ -54,7 +55,7 @@ function mapsUrl(address) {
 export default function NotesLanding({
   notes, folders, savedPlaces = [], loading,
   onQuickCapture, onOpenCollection, onOpenNote,
-  onNewCollection, onLongPressCollection, onNoteMenu,
+  onNewCollection, onLongPressCollection, onNoteMenu, onNewGroup,
   onAddPlace, onPlaceMenu, onPlaceOpen, onPlaceCoords,
   touring = false, tourView = null, socialSlot = null, sharedIn = [], onOpenShared, placesOnly = false,
 }) {
@@ -150,15 +151,26 @@ export default function NotesLanding({
     );
   };
 
+  // A list with no name shows its first line ("Sensitive Glow Body Milk") instead of "Untitled".
+  const listName = (n) => n.title || firstLine(n.list_note) || "Untitled";
+  const [listGroup, setListGroup] = useState("all"); // "all" or a collection id
+  const listGroups = useMemo(() => {
+    const ids = new Set(checklistNotes.map((n) => n.folder_id).filter(Boolean));
+    return folders.filter((f) => ids.has(f.id) && !f.archived);
+  }, [checklistNotes, folders]);
+  useEffect(() => { if (listGroup !== "all" && !listGroups.some((f) => f.id === listGroup)) setListGroup("all"); }, [listGroups, listGroup]);
   const recentChecklists = useMemo(() => {
     let list = [...checklistNotes];
+    if (listGroup !== "all") list = list.filter((n) => n.folder_id === listGroup);
     if (query.trim()) {
       const q = query.toLowerCase();
-      list = list.filter((n) => n.title?.toLowerCase().includes(q));
+      list = list.filter((n) => listName(n).toLowerCase().includes(q) || (n.list_items || []).some((it) => String(it.text || "").toLowerCase().includes(q)));
     }
     list.sort((a, b) => new Date(sortNewest ? b.updated_date : a.updated_date) - new Date(sortNewest ? a.updated_date : b.updated_date));
     return list;
-  }, [checklistNotes, query, sortNewest]);
+  }, [checklistNotes, query, sortNewest, listGroup]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isDone = (n) => { const it = n.list_items || []; return it.length > 0 && it.every((x) => x.checked); };
+  const folderEmoji = (f) => (f && f.icon_type === "emoji" && f.emoji && !/^https?:/.test(f.emoji) && f.emoji !== "📁" ? f.emoji : "");
 
   const filteredPlaces = useMemo(() => {
     let list = savedPlaces.filter((p) => (placeFilter === "All" || p.type === placeFilter) && (placeCity === "All" || (cityOf(p.address) || "Other places") === placeCity));
@@ -346,6 +358,21 @@ export default function NotesLanding({
       {/* ---------------- CHECKLISTS VIEW ---------------- */}
       {view === "checklists" && (
         <>
+          {/* Group lists by collection: All, each collection with lists, and + New. */}
+          {!loading && checklistNotes.length > 0 && (
+            <div data-tour="notes-list-groups" className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
+              {listGroups.length > 0 && [{ id: "all", name: "All" }, ...listGroups].map((f) => (
+                <button key={f.id} type="button" onClick={() => setListGroup(f.id)}
+                  className={`px-3 py-1 rounded-full font-body text-[12px] whitespace-nowrap flex-shrink-0 border ${listGroup === f.id ? "border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "border-border bg-card text-muted-foreground"}`}>
+                  {folderEmoji(f) ? `${folderEmoji(f)} ` : ""}{f.name}
+                </button>
+              ))}
+              <button type="button" onClick={() => onNewGroup?.([])}
+                className="px-3 py-1 rounded-full font-body text-[12px] whitespace-nowrap flex-shrink-0 border border-dashed border-[#CDBFA8] text-[#A7773F]">
+                {listGroups.length ? "+ New" : "+ Group your lists"}
+              </button>
+            </div>
+          )}
           {sharedIn.length > 0 && !query && (
             <div className="space-y-2.5">
               <h2 className="font-heading text-[17px] text-foreground leading-tight">Shared with you</h2>
@@ -387,43 +414,51 @@ export default function NotesLanding({
             </div>
           ) : (
             <div data-tour="notes-checklists" className="space-y-2.5">
-              {recentChecklists.map((n) => {
-                const items = n.list_items || [];
-                const done = items.filter((it) => it.checked).length;
-                const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-                const complete = items.length > 0 && done === items.length;
-                const left = items.filter((it) => !it.checked);
-                const lc = listColor(n.id);
-                return (
-                  <div key={n.id} className="bg-card border border-border/60 rounded-2xl flex items-start" style={{ borderLeft: `4px solid ${lc}` }}>
-                    <button onClick={() => onOpenNote(n)} className="flex-1 min-w-0 p-3.5 text-left">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <p className="font-heading text-[16px] text-foreground truncate leading-snug">{n.title || "Untitled"}</p>
-                        <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{n.shared_with?.length ? "Shared · " : ""}{done} of {items.length}</span>
-                      </div>
-                      {firstLine(n.list_note) && <p className="font-body text-[12px] text-muted-foreground truncate mt-0.5">{firstLine(n.list_note)}</p>}
-                      {items.length > 0 && (
-                        <div className="h-1 rounded-full bg-[#EFE9DF] overflow-hidden mt-2.5">
-                          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: lc }} />
-                        </div>
-                      )}
-                      {complete ? <p className="font-body text-[12.5px] mt-2 text-[#566033]">All done</p>
-                        : left.length ? (
-                          <div className="mt-2 space-y-1">
-                            {left.slice(0, 3).map((it, k) => (
-                              <p key={k} className="font-body text-[12.5px] flex items-center gap-1.5 min-w-0"><span className="w-3 h-3 rounded-full border-[1.5px] border-muted-foreground/40 flex-shrink-0" /><span className="truncate text-foreground">{it.text}</span></p>
+              {[["", recentChecklists.filter((n) => !isDone(n))], ["Done", recentChecklists.filter(isDone)]].map(([label, group]) => group.length > 0 && (
+                <div key={label || "open"} className="space-y-2">
+                  {label && <h2 className="font-heading text-[17px] text-foreground leading-tight pt-2">{label}</h2>}
+                  {group.map((n) => {
+                    const items = n.list_items || [];
+                    const done = items.filter((it) => it.checked).length;
+                    const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+                    const complete = isDone(n);
+                    const left = items.filter((it) => !it.checked);
+                    const lc = listColor(n.id);
+                    const h = hold(n);
+                    return (
+                      <button key={n.id} type="button" onClick={() => { if (!h.wasHeld()) onOpenNote(n); }}
+                        onTouchStart={h.onTouchStart} onTouchEnd={h.onTouchEnd} onTouchMove={h.onTouchMove} onContextMenu={h.onContextMenu}
+                        className={`w-full text-left bg-card border border-border/60 rounded-2xl px-3.5 py-3 select-none [-webkit-touch-callout:none] hover:border-[#A7773F]/40 transition-colors ${complete ? "opacity-60" : ""}`}>
+                        <span className="flex items-center gap-2 min-w-0">
+                          <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: lc }} />
+                          <span className="flex-1 min-w-0 flex items-center gap-1.5">
+                            <span className="min-w-0 font-heading text-[16px] text-foreground truncate leading-snug">{listName(n)}</span>
+                            {listGroup === "all" && n.folder_id && folderName(n.folder_id) && <span className="flex-shrink-0 max-w-[45%] min-w-0 flex"><Chip n={n} /></span>}
+                          </span>
+                          <span className={`font-body text-[11px] flex-shrink-0 ${complete ? "text-[#566033]" : "text-muted-foreground"}`}>{n.shared_with?.length ? "Shared · " : ""}{complete ? "All done ✓" : `${done} of ${items.length}`}</span>
+                        </span>
+                        {!complete && items.length > 0 && (
+                          <span className="block h-[3px] rounded-full bg-[#EFE9DF] overflow-hidden mt-2">
+                            <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: lc }} />
+                          </span>
+                        )}
+                        {!complete && (left.length ? (
+                          <span className="block mt-1.5 space-y-0.5">
+                            {left.slice(0, 2).map((it, k) => (
+                              <span key={k} className="font-body text-[12.5px] flex items-center gap-1.5 min-w-0"><span className="w-3 h-3 rounded-full border-[1.5px] border-muted-foreground/40 flex-shrink-0" /><span className="truncate text-foreground/85">{it.text}</span></span>
                             ))}
-                            {left.length > 3 && <p className="font-body text-[11.5px] text-muted-foreground pl-[18px]">+{left.length - 3} more</p>}
-                          </div>
-                        ) : <p className="font-body text-[12.5px] mt-2 text-muted-foreground">Empty list</p>}
-                    </button>
-                    <button onClick={() => onNoteMenu(n)} aria-label="Checklist options" className="w-8 h-8 mt-2 mr-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
-                      <MoreHorizontal className="w-4 h-4" />
-                    </button>
-                  </div>
-                );
-              })}
+                          </span>
+                        ) : <span className="block font-body text-[12.5px] mt-1.5 text-muted-foreground">Empty list</span>)}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
+          )}
+          {!touring && !loading && checklistNotes.length > 0 && <SpotlightTour id="lists" ready />}
+          {showHint && !loading && checklistNotes.length > 0 && (
+            <p className="text-center font-body text-[11.5px] text-muted-foreground pt-1">Press and hold a checklist to rename, share, move or delete it</p>
           )}
         </>
       )}

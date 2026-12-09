@@ -62,6 +62,10 @@ export const TOURS = {
     { target: "plan-new", title: "Add something", body: "Adds a task, goal or routine, depending on the tab you're on.", round: true },
     { target: "plan-tasks", title: "Your tasks", body: "Soonest due at the top, overdue dates in mauve. Tap the circle to check one off, or press and hold to edit or delete." },
   ],
+  lists: [
+    { target: "notes-list-groups", title: "Group your lists", body: "Make a collection like 🛒 Groceries or 🍝 Recipes, then tap it to see just those lists." },
+    { target: "notes-checklists", title: "Press and hold", body: "Hold a checklist to edit, share, move or delete it. Finished lists move down to Done." },
+  ],
   posts: [
     { target: "cal-posts-chip", title: "Your posts", body: "Posts turns the calendar into your content plan. Tap Mine to go back to your regular calendar." },
     { target: "cal-posts-month", title: "Tap a day", body: "Days with a post show its photo. Tap one to see the caption, sound and shoot spot, copy it for posting, or mark it posted. A small camera marks shoot days." },

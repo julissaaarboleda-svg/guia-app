@@ -36,6 +36,7 @@ import NotesLanding from "@/components/notes/NotesLanding";
 import LinkPlaceImport from "@/components/notes/LinkPlaceImport";
 import CollectionSheet from "@/components/notes/CollectionSheet";
 import NewCollectionSheet from "@/components/notes/NewCollectionSheet";
+import ChecklistGroupSheet from "@/components/notes/ChecklistGroupSheet";
 import { collectionColor } from "@/components/notes/CollectionCard";
 
 const PLACE_TYPES = ["Restaurant", "Café", "Bar", "Shop", "Beauty", "Hotel", "Attraction", "Park", "Other"];
@@ -80,6 +81,7 @@ export default function Notes({ placesOnly = false }) {
   const [openCollection, setOpenCollection] = useState(null);
   const [longPressFolder, setLongPressFolder] = useState(null);
   const [noteMenu, setNoteMenu] = useState(null);
+  const [groupSheet, setGroupSheet] = useState(null); // { preselect: [ids] } while making a collection from Checklists
   const [moveNote, setMoveNote] = useState(null);
   const [viewerAttachment, setViewerAttachment] = useState(null);
   const [showNewCollection, setShowNewCollection] = useState(false);
@@ -162,6 +164,17 @@ export default function Notes({ placesOnly = false }) {
     });
     setFolders((prev) => [created, ...prev]);
     setShowNewCollection(false);
+  };
+
+  // A new collection made from Checklists, with the lists picked for it.
+  const createGroup = async (data, ids = []) => {
+    const created = await ent.Folder.create({ name: data.name, icon_type: data.icon_type, emoji: data.emoji, accent_color: data.accent_color || "sand" });
+    setFolders((prev) => [created, ...prev]);
+    if (ids.length) {
+      setNotes((prev) => prev.map((n) => (ids.includes(n.id) ? { ...n, folder_id: created.id } : n)));
+      await Promise.all(ids.map((id) => ent.Note.update(id, { folder_id: created.id }).catch(() => {})));
+    }
+    setGroupSheet(null);
   };
 
   const updateCollection = async (id, patch) => {
@@ -983,6 +996,7 @@ export default function Notes({ placesOnly = false }) {
         onNewCollection={() => setShowNewCollection(true)}
         onLongPressCollection={(f) => setLongPressFolder(f)}
         onNoteMenu={(n) => setNoteMenu(n)}
+        onNewGroup={(ids) => setGroupSheet({ preselect: ids || [] })}
         onAddPlace={openAddPlace}
         onPlaceMenu={(p) => setPlaceMenu(p)}
         onPlaceOpen={(p) => setPlaceView(p)}
@@ -1015,7 +1029,12 @@ export default function Notes({ placesOnly = false }) {
         onPin={togglePin}
         onEdit={(n) => { setNoteMenu(null); setSelected(n); setEditingId(n.id); }}
         onShare={(n) => { setNoteMenu(null); if (n.note_type === "list") setListShare(n); else shareNote(n); }}
+        onNewCollection={(n) => { setNoteMenu(null); if (n.note_type === "list") setGroupSheet({ preselect: [n.id] }); else setShowNewCollection(true); }}
       />
+      <ChecklistGroupSheet open={!!groupSheet} preselect={groupSheet?.preselect || []} folders={folders}
+        lists={notes.filter((n) => n.note_type === "list")}
+        nameOf={(n) => n.title || firstLine(n.list_note) || "Untitled"}
+        onClose={() => setGroupSheet(null)} onCreate={createGroup} />
       {shareListEl}
       <PlaceFormSheet
         form={placeForm}
@@ -1042,8 +1061,9 @@ export default function Notes({ placesOnly = false }) {
   );
 }
 
-function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin, onShare }) {
+function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin, onShare, onNewCollection }) {
   if (!note) return null;
+  const isList = note.note_type === "list";
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
@@ -1056,7 +1076,7 @@ function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin
         <div className="h-1 w-10 rounded-full bg-border mx-auto mb-1" />
         <div className="px-2 pb-6 pt-2">
           <button onClick={() => onEdit(note)} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-foreground hover:bg-secondary transition-colors">
-            <Pencil className="w-4 h-4" /> Edit note
+            <Pencil className="w-4 h-4" /> {isList ? "Edit checklist" : "Edit note"}
           </button>
           <button onClick={() => onPin(note)} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-foreground hover:bg-secondary transition-colors">
             <Pin className="w-4 h-4" /> {note.pinned ? "Unpin note" : "Pin note"}
@@ -1076,9 +1096,14 @@ function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin
               <FolderIcon className="w-4 h-4" /> {f.name}
             </button>
           ))}
+          {onNewCollection && (
+            <button onClick={() => onNewCollection(note)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#A7773F] hover:bg-secondary transition-colors">
+              <Plus className="w-4 h-4" /> New collection
+            </button>
+          )}
           <div className="border-t border-border my-2" />
           <button onClick={() => onDelete(note.id)} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-destructive hover:bg-secondary transition-colors">
-            <Trash2 className="w-4 h-4" /> Delete note
+            <Trash2 className="w-4 h-4" /> {isList ? "Delete checklist" : "Delete note"}
           </button>
         </div>
       </div>

@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-09.2",
+    date: "Dec 9",
+    items: [
+      { icon: "list", title: "Checklists, tidied up", body: "Each list is a compact card with its next items. Group lists into collections like 🛒 Groceries with their own emoji, and finished lists move to Done. Press and hold a list for more.", link: { label: "Open Checklists", to: "/notes" } },
+    ],
+  },
+  {
     id: "2026-12-09.1",
     date: "Dec 9",
     items: [
