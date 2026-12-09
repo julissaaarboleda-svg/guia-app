@@ -172,6 +172,7 @@ export default function Notes({ placesOnly = false }) {
     setFolders((prev) => [created, ...prev]);
     if (ids.length) {
       setNotes((prev) => prev.map((n) => (ids.includes(n.id) ? { ...n, folder_id: created.id } : n)));
+      setSelected((sel) => (sel && ids.includes(sel.id) ? { ...sel, folder_id: created.id } : sel));
       await Promise.all(ids.map((id) => ent.Note.update(id, { folder_id: created.id }).catch(() => {})));
     }
     setGroupSheet(null);
@@ -753,6 +754,13 @@ export default function Notes({ placesOnly = false }) {
       ? folders.find((f) => f.id === selected.folder_id)
       : null;
 
+  // Make a collection (with an emoji) and put lists or the open note in it.
+  const groupSheetEl = (
+    <ChecklistGroupSheet open={!!groupSheet} preselect={groupSheet?.preselect || []} folders={folders}
+      lists={groupSheet?.onlyThis ? [] : notes.filter((n) => n.note_type === "list")}
+      nameOf={(n) => n.title || firstLine(n.list_note) || "Untitled"}
+      onClose={() => setGroupSheet(null)} onCreate={createGroup} />
+  );
   const shareListEl = listShare && (
     <ShareListSheet
             note={listShare}
@@ -783,6 +791,7 @@ export default function Notes({ placesOnly = false }) {
     return (
       <div className="max-w-[900px] mx-auto w-full pb-12">
         {shareListEl}
+        {groupSheetEl}
         <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm px-6 md:px-10 lg:px-14 pb-4 border-b border-border flex items-center gap-2.5" style={{ paddingTop: "1.25rem" }}>
           <button onClick={backToList} className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors flex-shrink-0" title="Back">
             <ArrowLeft className="w-4 h-4" />
@@ -875,9 +884,10 @@ export default function Notes({ placesOnly = false }) {
 
             <div className="flex items-center gap-2">
               <FolderIcon className="w-3.5 h-3.5 text-muted-foreground" />
-              <select value={selected.folder_id || ""} onChange={(e) => changeFolder(e.target.value)} className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-muted-foreground outline-none focus:border-ring transition-colors">
+              <select value={selected.folder_id || ""} onChange={(e) => { if (e.target.value === "__new") setGroupSheet({ preselect: [selected.id], onlyThis: true }); else changeFolder(e.target.value); }} className="bg-card border border-border rounded-lg px-3 py-1.5 text-xs text-muted-foreground outline-none focus:border-ring transition-colors">
                 <option value="">No collection</option>
-                {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                {folders.filter((f) => !f.archived || f.id === selected.folder_id).map((f) => <option key={f.id} value={f.id}>{f.emoji && f.icon_type === "emoji" && !/^https?:/.test(f.emoji) && f.emoji !== "📁" ? `${f.emoji} ` : ""}{f.name}</option>)}
+                <option value="__new">+ New collection…</option>
               </select>
             </div>
 
@@ -1031,10 +1041,7 @@ export default function Notes({ placesOnly = false }) {
         onShare={(n) => { setNoteMenu(null); if (n.note_type === "list") setListShare(n); else shareNote(n); }}
         onNewCollection={(n) => { setNoteMenu(null); if (n.note_type === "list") setGroupSheet({ preselect: [n.id] }); else setShowNewCollection(true); }}
       />
-      <ChecklistGroupSheet open={!!groupSheet} preselect={groupSheet?.preselect || []} folders={folders}
-        lists={notes.filter((n) => n.note_type === "list")}
-        nameOf={(n) => n.title || firstLine(n.list_note) || "Untitled"}
-        onClose={() => setGroupSheet(null)} onCreate={createGroup} />
+      {groupSheetEl}
       {shareListEl}
       <PlaceFormSheet
         form={placeForm}
