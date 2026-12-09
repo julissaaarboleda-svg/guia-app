@@ -51,7 +51,7 @@ export async function resetTours() {
 export const TOURS = {
   notes: [
     { target: "notes-toggle", title: "Two kinds of things", body: "Notes for writing and Checklists for lists. Saved places now live in Plan.", view: "notes" },
-    { target: "notes-post-ideas", title: "Post ideas", body: "Save ideas for social posts with a photo, caption and sound. Give one a date and it shows in Calendar → Posts.", view: "notes" },
+    { target: "notes-post-ideas", title: "Post ideas", body: "Your social post ideas, kept with your collections. Give one a date and it shows in Calendar → Posts.", view: "notes" },
     { target: "notes-recent", title: "Notes", body: "Free writing with photos, files and links. You can turn any note into a list.", view: "notes" },
     { target: "notes-checklists", title: "Checklists", body: "Shopping and to-do lists. Import one from a link or photo, and keep the steps on the paper icon.", view: "checklists" },
     { target: "notes-new", title: "Add something new", body: "This adds to whichever one you're looking at.", view: "notes", round: true },

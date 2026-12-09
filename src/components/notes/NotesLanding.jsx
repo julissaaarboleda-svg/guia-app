@@ -3,8 +3,8 @@ import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
 import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
-import PostIdeasRow from "@/components/posts/PostIdeasRow";
-import CollectionCard, { collectionColor } from "./CollectionCard";
+import PostIdeasTile from "@/components/posts/PostIdeasTile";
+import CollectionCard, { collectionColor, TILE } from "./CollectionCard";
 import PlanTabs from "@/components/PlanTabs";
 import PageHeader from "@/components/PageHeader";
 import SavedPlacesMap from "./SavedPlacesMap";
@@ -278,21 +278,22 @@ export default function NotesLanding({
             </div>
             {loading ? (
               <div className="flex gap-2 overflow-hidden">
-                {[0, 1, 2].map((i) => <div key={i} className="h-[150px] w-[calc((100%-16px)/3)] flex-shrink-0 rounded-2xl bg-card border border-border/50 animate-pulse" />)}
+                {[0, 1, 2, 3].map((i) => <div key={i} className={`${TILE} aspect-square rounded-2xl bg-card border border-border/50 animate-pulse`} />)}
               </div>
             ) : (
               <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-6 px-6 md:mx-0 md:px-0 md:flex-wrap pb-0.5">
+                <PostIdeasTile />
                 {visibleFolders.map((f) => (
                   <CollectionCard key={f.id} folder={f} count={countFor(f.id)} onOpen={onOpenCollection} onLongPress={onLongPressCollection} compact />
                 ))}
-                <button onClick={onNewCollection} className="flex-shrink-0 w-[calc((100%-16px)/3)] min-w-[104px] max-w-[180px] rounded-2xl border border-dashed border-[#CDBFA8] bg-card/40 font-body text-[12.5px] text-[#A7773F] hover:bg-card transition-colors flex flex-col items-center justify-center gap-1">
-                  <Plus className="w-4 h-4" /> New collection
+                <button onClick={onNewCollection} className={`${TILE} flex flex-col text-center`}>
+                  <span className="w-full aspect-square rounded-2xl border border-dashed border-[#CDBFA8] bg-card/40 text-[#A7773F] hover:bg-card transition-colors flex items-center justify-center"><Plus className="w-5 h-5" /></span>
+                  <span className="block font-body text-[12.5px] text-[#A7773F] pt-1.5 leading-tight">New</span>
                 </button>
               </div>
             )}
           </section>
 
-          {!searching && <PostIdeasRow />}
 
           {pinned.length > 0 && (
             <section className="space-y-2.5 pt-2">

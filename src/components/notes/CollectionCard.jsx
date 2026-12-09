@@ -22,6 +22,9 @@ const SOFT = [COLLECTION_ACCENTS.mauve, COLLECTION_ACCENTS.sage, COLLECTION_ACCE
 export const collectionColor = (folder) => folder.accent_color ? accentHex(folder.accent_color)
   : SOFT[[...String(folder.id || "")].reduce((t, c) => t + c.charCodeAt(0), 0) % SOFT.length];
 
+// One size for every tile in the Collections row: four across on a phone.
+export const TILE = "flex-shrink-0 w-[calc((100%-24px)/4)] min-w-[74px] max-w-[120px]";
+
 export default function CollectionCard({ folder, count, onOpen, onLongPress, compact = false }) {
   const pressTimer = useRef(null);
   const pressed = useRef(false);
@@ -56,22 +59,22 @@ export default function CollectionCard({ folder, count, onOpen, onLongPress, com
     onContextMenu: (e) => { e.preventDefault(); onLongPress(folder); },
   };
 
-  // Notes landing: picture on the top half, name and count centered below.
+  // Notes landing: a small square picture with the name and count underneath, like a photo album.
   if (compact) {
     return (
-      <button {...press} className="group flex-shrink-0 w-[calc((100%-16px)/3)] min-w-[104px] max-w-[180px] flex flex-col text-center bg-card border border-border/60 rounded-2xl overflow-hidden transition-colors hover:border-[#A7773F]/50 select-none [-webkit-touch-callout:none]">
-        <span className="relative block w-full aspect-[4/3] overflow-hidden" style={{ backgroundColor: `${color}26` }}>
+      <button {...press} aria-label={`${folder.name}, ${count} ${count === 1 ? "note" : "notes"}`} className={`group ${TILE} flex flex-col text-center select-none [-webkit-touch-callout:none]`}>
+        <span className="relative block w-full aspect-square rounded-2xl overflow-hidden border border-border/40 transition-colors group-hover:border-[#A7773F]/50" style={{ backgroundColor: `${color}26` }}>
           {folder.icon_type === "image" && isUrl(folder.emoji) ? (
             <img src={folder.emoji} alt="" className="absolute inset-0 w-full h-full object-cover" style={posStyle(folder.photo_pos)} />
           ) : (
             <span className="absolute inset-0 flex items-center justify-center">
-              {emoji ? <span className="text-[30px] leading-none">{emoji}</span> : <Icon className="w-8 h-8" style={{ color }} strokeWidth={1.4} />}
+              {emoji ? <span className="text-[24px] leading-none">{emoji}</span> : <Icon className="w-6 h-6" style={{ color }} strokeWidth={1.5} />}
             </span>
           )}
         </span>
-        <span className="block px-2 pt-2 pb-2.5 min-w-0">
-          <span className="block font-heading text-[14px] text-foreground leading-tight truncate">{folder.name}</span>
-          <span className="block font-body text-[11.5px] text-muted-foreground mt-0.5">{count} {count === 1 ? "note" : "notes"}</span>
+        <span className="block pt-1.5 min-w-0">
+          <span className="block font-body text-[12.5px] text-foreground leading-tight truncate">{folder.name}</span>
+          <span className="block font-body text-[11px] text-muted-foreground mt-0.5">{count}</span>
         </span>
       </button>
     );
