@@ -59,7 +59,12 @@ export default function NotesLanding({
   onAddPlace, onPlaceMenu, onPlaceOpen, onPlaceCoords,
   touring = false, tourView = null, socialSlot = null, sharedIn = [], onOpenShared, placesOnly = false,
 }) {
-  const [view, setView] = useState(placesOnly ? "places" : "notes"); // "notes" | "checklists" | "places"
+  // Remember Notes vs Checklists, so closing a checklist comes back to Checklists.
+  const [view, setViewState] = useState(() => {
+    if (placesOnly) return "places";
+    try { return sessionStorage.getItem("guia-notes-view") === "checklists" ? "checklists" : "notes"; } catch { return "notes"; }
+  }); // "notes" | "checklists" | "places"
+  const setView = (v) => { setViewState(v); if (!placesOnly) { try { sessionStorage.setItem("guia-notes-view", v); } catch { /* optional */ } } };
   useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
   const [query, setQuery] = useState("");
   const [sortNewest, setSortNewest] = useState(true);
@@ -153,7 +158,9 @@ export default function NotesLanding({
 
   // A list with no name shows its first line ("Sensitive Glow Body Milk") instead of "Untitled".
   const listName = (n) => n.title || firstLine(n.list_note) || "Untitled";
-  const [listGroup, setListGroup] = useState("all"); // "all" or a collection id
+  // The chosen group is remembered too, so coming back keeps your filter.
+  const [listGroup, setListGroupState] = useState(() => { try { return sessionStorage.getItem("guia-lists-group") || "all"; } catch { return "all"; } }); // "all" or a collection id
+  const setListGroup = (g) => { setListGroupState(g); try { sessionStorage.setItem("guia-lists-group", g); } catch { /* optional */ } };
   const listGroups = useMemo(() => {
     const ids = new Set(checklistNotes.map((n) => n.folder_id).filter(Boolean));
     return folders.filter((f) => ids.has(f.id) && !f.archived);
