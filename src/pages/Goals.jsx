@@ -307,18 +307,18 @@ export default function Goals() {
     const open = () => { setSelected({ type: "goal", id: g.id }); setEditGoalData({ ...g }); setAdding(false); };
     return (
       <div key={g.id} role="button" tabIndex={0} onClick={open} onKeyDown={(e) => { if (e.key === "Enter") open(); }}
-        className={`w-full text-left p-3.5 rounded-2xl bg-card border transition-colors cursor-pointer ${selected?.id === g.id ? "border-[#A7773F]/60 shadow-sm" : "border-border/70 hover:border-[#A7773F]/40"}`}>
+        className={`w-full text-left p-3 rounded-2xl bg-card border transition-colors cursor-pointer ${selected?.id === g.id ? "border-[#A7773F]/60 shadow-sm" : "border-border/70 hover:border-[#A7773F]/40"}`}>
         <div className="flex items-center gap-3">
-          <div className="relative w-11 h-11 flex-shrink-0">
-            <svg viewBox="0 0 44 44" className="w-11 h-11 -rotate-90">
+          <div className="relative w-10 h-10 flex-shrink-0">
+            <svg viewBox="0 0 44 44" className="w-10 h-10 -rotate-90">
               <circle cx="22" cy="22" r="19" fill="none" stroke="#A7773F26" strokeWidth="3.5" />
               <circle cx="22" cy="22" r="19" fill="none" stroke="#A7773F" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${(pct / 100) * 119.4} 119.4`} />
             </svg>
-            <span className="absolute inset-0 flex items-center justify-center font-heading text-[11px] text-foreground">{pct}%</span>
+            <span className="absolute inset-0 flex items-center justify-center font-heading text-[10.5px] text-foreground">{pct}%</span>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="font-heading text-[16px] text-foreground truncate flex items-center gap-1.5">{g.focus_quarter === quarterId() && !finished && <Star className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" strokeWidth={2} />}<span className="truncate">{g.title}</span></p>
-            <p className="text-xs text-muted-foreground mt-0.5"><span className="capitalize">{g.category}</span> · {sub.length > 0 ? `${doneCount} of ${sub.length} steps` : STATUS_LABELS[g.status]}{!finished && left != null ? ` · ${left < 0 ? `${-left}d overdue` : left === 0 ? "due today" : `${left} ${left === 1 ? "day" : "days"} left`}` : ""}</p>
+            <p className="font-heading text-[15px] text-foreground truncate flex items-center gap-1.5">{g.focus_quarter === quarterId() && !finished && <Star className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" strokeWidth={2} />}<span className="truncate">{g.title}</span></p>
+            <p className="text-[11.5px] text-muted-foreground mt-0.5"><span className="capitalize">{g.category}</span> · {sub.length > 0 ? `${doneCount} of ${sub.length} steps` : STATUS_LABELS[g.status]}{!finished && left != null ? ` · ${left < 0 ? `${-left}d overdue` : left === 0 ? "due today" : `${left} ${left === 1 ? "day" : "days"} left`}` : ""}</p>
           </div>
           {finished ? (
             <span className="text-[10.5px] font-medium px-2 py-0.5 rounded-full bg-[#E4E9D5] text-[#566033] flex-shrink-0">Done</span>
@@ -327,7 +327,7 @@ export default function Goals() {
           ) : null}
         </div>
         {!finished && nextStep && (
-          <div className="mt-3 pt-2.5 border-t border-border/60 flex items-center gap-2.5 min-w-0">
+          <div className="mt-2.5 pt-2 border-t border-border/60 flex items-center gap-2.5 min-w-0">
             <button type="button" aria-label={`Check off: ${nextStep.text}`}
               onClick={(e) => { e.stopPropagation(); toggleSubTask(g, sub.indexOf(nextStep)); }}
               className="w-5 h-5 rounded-full border-[1.5px] border-[#D9CFBF] hover:border-[#A7773F] flex-shrink-0" />
@@ -411,7 +411,7 @@ export default function Goals() {
     return (
       <div className="max-w-[1200px] mx-auto w-full">
         <PageHeader title="Plan" subtitle="Everything you're working toward." />
-        <div className="md:px-4">{tabBar}{addRow}<RoutinesView addSignal={routineAdd} /></div>
+        <div className="md:px-4">{tabBar}<RoutinesView addSignal={routineAdd} /></div>
       </div>
     );
   }
@@ -457,14 +457,14 @@ export default function Goals() {
                 <>
                   <div className="px-1 pt-0.5">
                     <div className="flex items-baseline gap-2">
-                      <h2 className="font-heading text-[19px] text-foreground">This quarter</h2>
+                      <h2 className="font-heading text-[17px] text-foreground">This quarter</h2>
                       <span className="text-[12px] text-muted-foreground">{qLabel(curQ)} · {qDaysLeft(curQ)} days left</span>
                       <button type="button" onClick={startPicking} className="ml-auto text-[12px] text-[#A7773F]">Edit</button>
                     </div>
                   </div>
                   {focus.map(renderGoalCard)}
                   {later.length > 0 && (
-                    <h3 className="font-heading text-[16px] text-foreground px-1 pt-3">Later</h3>
+                    <h3 className="font-heading text-[17px] text-foreground px-1 pt-3">Later</h3>
                   )}
                   {[...later].sort((a, b) => String(a.quarter || "9999").localeCompare(String(b.quarter || "9999"))).map((g) => (
                     <div key={g.id} className="rounded-2xl">
@@ -492,8 +492,8 @@ export default function Goals() {
               )}
               {doneGoals.length > 0 && (
                 <div className="pt-2">
-                  <button onClick={() => setShowDoneGoals(v => !v)} className="w-full flex items-center justify-between px-1 py-1.5 text-[10.5px] tracking-[0.16em] uppercase font-semibold text-muted-foreground">
-                    <span>Completed · {doneGoals.length}</span>
+                  <button onClick={() => setShowDoneGoals(v => !v)} className="w-full flex items-center justify-between px-1 py-1.5 text-[12.5px] text-muted-foreground">
+                    <span>{doneGoals.length} completed</span>
                     {showDoneGoals ? <ChevronUp className="w-3.5 h-3.5" strokeWidth={1.5} /> : <ChevronDown className="w-3.5 h-3.5" strokeWidth={1.5} />}
                   </button>
                   {showDoneGoals && <div className="space-y-2.5 mt-1">{doneGoals.map(renderGoalCard)}</div>}

@@ -5,6 +5,7 @@ import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, Ch
 import { isToday, isYesterday, format } from "date-fns";
 import CollectionCard, { collectionColor } from "./CollectionCard";
 import PlanTabs from "@/components/PlanTabs";
+import PageHeader from "@/components/PageHeader";
 import SavedPlacesMap from "./SavedPlacesMap";
 import { COLLECTION_ACCENTS } from "./collectionAccents";
 
@@ -121,13 +122,13 @@ export default function NotesLanding({
     return (
       <button key={n.id} type="button" onClick={() => { if (!h.wasHeld()) onOpenNote(n); }}
         onTouchStart={h.onTouchStart} onTouchEnd={h.onTouchEnd} onTouchMove={h.onTouchMove} onContextMenu={h.onContextMenu}
-        className={`w-full text-left px-4 py-3 hover:bg-secondary/50 transition-colors select-none [-webkit-touch-callout:none] ${i !== 0 ? "border-t border-border/40" : ""}`}>
+        className={`w-full text-left px-4 py-2.5 hover:bg-secondary/50 transition-colors select-none [-webkit-touch-callout:none] ${i !== 0 ? "border-t border-border/40" : ""}`}>
         <span className="flex items-baseline gap-2 min-w-0">
-          <span className="flex-1 min-w-0 font-heading text-[16px] text-foreground truncate leading-snug">{n.title || "Untitled"}</span>
+          <span className="flex-1 min-w-0 font-heading text-[15px] text-foreground truncate leading-snug">{n.title || "Untitled"}</span>
           <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{noteDateLabel(n.updated_date)}</span>
         </span>
-        {text && <span className="block font-body text-[12.5px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">{text}</span>}
-        {n.folder_id && folderName(n.folder_id) && <span className="block mt-1.5"><Chip n={n} /></span>}
+        {text && <span className="block font-body text-[12px] text-muted-foreground mt-0.5 line-clamp-2 leading-snug">{text}</span>}
+        {n.folder_id && folderName(n.folder_id) && <span className="block mt-1"><Chip n={n} /></span>}
       </button>
     );
   };
@@ -203,25 +204,18 @@ export default function NotesLanding({
   const addLabel = { notes: "Note", checklists: "Checklist", places: "Place" }[view];
   const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : onAddPlace());
 
+  // The same header as every other tab: title, italic line, count on the right.
+  const countEl = !loading ? <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span> : null;
   return (
-    <div className="px-6 md:px-10 lg:px-14 pb-8 max-w-[1200px] 2xl:max-w-[1400px] mx-auto w-full space-y-3" style={{ paddingTop: "1rem" }}>
+    <>
+    {placesOnly
+      ? <PageHeader title="Plan" subtitle="Everything you're working toward." actions={countEl} />
+      : <PageHeader title="Notes" subtitle="Capture, plan and keep what matters." actions={countEl} />}
+    <div className="px-4 md:px-8 pb-8 max-w-[1200px] 2xl:max-w-[1400px] mx-auto w-full space-y-3" style={{ paddingTop: "0.75rem" }}>
       {placesOnly ? (
-        <>
-          {/* Saved Places lives in Plan */}
-          <header>
-            <h1 className="font-heading text-[30px] leading-tight font-bold text-foreground">Plan</h1>
-            <p className="font-body text-[14px] text-muted-foreground mt-0.5">Everything you're working toward.</p>
-          </header>
-          <div className="pt-1"><PlanTabs active="places" /></div>
-          {!loading && <p className="font-body text-[12px] text-muted-foreground pt-1">{viewCount} saved {viewCount === 1 ? "place" : "places"}</p>}
-        </>
+        <PlanTabs active="places" />
       ) : (
         <>
-      {/* Header */}
-      <header className="flex items-baseline justify-between">
-        <h1 className="font-heading text-[26px] leading-tight font-bold text-foreground">Notes</h1>
-        {!loading && <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span>}
-      </header>
 
       {/* Notes or Checklists */}
       <div data-tour="notes-toggle" className="flex gap-1.5 overflow-x-auto no-scrollbar">
@@ -279,7 +273,7 @@ export default function NotesLanding({
         <>
           <section className="space-y-2.5 pt-1">
             <div className="flex items-end justify-between">
-              <h2 className="font-heading text-[20px] text-foreground leading-tight">Collections</h2>
+              <h2 className="font-heading text-[17px] text-foreground leading-tight">Collections</h2>
             </div>
             {loading ? (
               <div className="flex gap-2 overflow-hidden">
@@ -299,14 +293,14 @@ export default function NotesLanding({
 
           {pinned.length > 0 && (
             <section className="space-y-2.5 pt-2">
-              <h2 className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground px-1 inline-flex items-center gap-1"><Pin className="w-3 h-3" strokeWidth={2} /> Pinned</h2>
+              <h2 className="font-heading text-[17px] text-foreground leading-tight inline-flex items-center gap-1.5"><Pin className="w-3.5 h-3.5 text-[#A7773F]" strokeWidth={1.8} /> Pinned</h2>
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">{pinned.map(renderPinCard)}</div>
             </section>
           )}
 
           <section className="space-y-2.5 pt-2">
             <div className="flex items-end justify-between">
-              <h2 className="font-heading text-[20px] text-foreground leading-tight">{searching ? "Results" : pinned.length ? "Recent" : "Recent notes"}</h2>
+              <h2 className="font-heading text-[17px] text-foreground leading-tight">{searching ? "Results" : pinned.length ? "Recent" : "Recent notes"}</h2>
               {!searching && recentAll.length > 0 && <span className="font-body text-[12px] text-muted-foreground">{recentAll.length}</span>}
             </div>
             {loading ? (
@@ -347,7 +341,7 @@ export default function NotesLanding({
         <>
           {sharedIn.length > 0 && !query && (
             <div className="space-y-2.5">
-              <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground px-1">Shared with you</p>
+              <h2 className="font-heading text-[17px] text-foreground leading-tight">Shared with you</h2>
               {sharedIn.map((l) => {
                 const items = l.list_items || [];
                 const done = items.filter((it) => it.checked).length;
@@ -361,7 +355,7 @@ export default function NotesLanding({
                   </button>
                 );
               })}
-              <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground px-1 pt-2">Your lists</p>
+              <h2 className="font-heading text-[17px] text-foreground leading-tight pt-2">Your lists</h2>
             </div>
           )}
           {loading ? (
@@ -504,7 +498,7 @@ export default function NotesLanding({
                   <button onClick={() => togglePlaceGroup(g.key)} aria-expanded={!placeShut[g.key]}
                     className="w-full flex items-center gap-1.5 px-4 py-2.5 text-left">
                     {placeShut[g.key] ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />}
-                    <span className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">{g.label} · {g.list.length}</span>
+                    <span className="font-heading text-[15px] text-foreground">{g.label}</span><span className="text-[12px] text-muted-foreground">· {g.list.length}</span>
                   </button>
                   {!placeShut[g.key] && g.list.map((p) => { const note = cleanNote(p.notes); const grouped = g.key.startsWith("city:"); return (
                     <div key={p.id} className={`flex items-start gap-3 py-2.5 px-4 border-t border-border/40 ${grouped && p.visited ? "opacity-60" : ""}`}>
@@ -513,7 +507,7 @@ export default function NotesLanding({
                         {p.photo_url ? <img src={p.photo_url} alt="" className="w-full h-full object-cover" /> : <MapPin className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} />}
                       </button>
                       <button onClick={() => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} className="flex-1 min-w-0 text-left">
-                        <p className="font-heading text-[16px] text-foreground leading-snug line-clamp-2">{p.name || "Untitled place"}</p>
+                        <p className="font-heading text-[15px] text-foreground leading-snug line-clamp-2">{p.name || "Untitled place"}</p>
                         <p className="font-body text-[12px] text-muted-foreground mt-0.5 truncate">
                           {p.visited && Number(p.rating) > 0 && <span className="text-[#A7773F] tracking-[1px] mr-1.5">{"★".repeat(p.rating)}<span className="text-[#D9CBB3]">{"★".repeat(5 - p.rating)}</span></span>}
                           {[p.type, grouped ? shortAddress(p.address) : p.address].filter(Boolean).join(" · ")}
@@ -546,5 +540,6 @@ export default function NotesLanding({
         </>
       )}
     </div>
+    </>
   );
 }

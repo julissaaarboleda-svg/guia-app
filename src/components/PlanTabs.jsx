@@ -18,15 +18,15 @@ export default function PlanTabs({ active, onSelect }) {
     navigate(`/goals?view=${id}`);
   };
   return (
-    <div data-tour="plan-tabs" className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Plan">
+    <div data-tour="plan-tabs" className="flex gap-1.5 overflow-x-auto no-scrollbar" role="tablist" aria-label="Plan">
       {PLAN_TABS.map(({ id, label, Icon }) => {
         const on = id === active;
         return (
           <button key={id} type="button" role="tab" aria-selected={on} onClick={() => go(id)}
-            className={`inline-flex items-center gap-1.5 pl-3 pr-3.5 py-2 rounded-full font-body text-[13px] font-medium whitespace-nowrap flex-shrink-0 border transition-colors ${
+            className={`inline-flex items-center gap-1 pl-2.5 pr-3 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 border transition-colors ${
               on ? "bg-[#A7773F]/12 border-[#A7773F]/30 text-foreground" : "bg-card border-border text-muted-foreground hover:text-foreground"
             }`}>
-            <Icon className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} />{label}
+            <Icon className="w-3.5 h-3.5 text-[#A7773F]" strokeWidth={1.8} />{label}
           </button>
         );
       })}

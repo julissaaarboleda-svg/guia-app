@@ -405,7 +405,7 @@ export default function RoutinesView({ addSignal = 0 }) {
   const left = dueToday.filter((r) => !completeOn(r, today)).length;
 
   return (
-    <div className="px-4 py-4 max-w-2xl">
+    <div className="px-4 pt-2 pb-4 max-w-2xl">
       {loaded && routines.length === 0 && (
         <div className="text-center py-10">
           <p className="font-heading text-[20px] text-foreground mb-1">Small steps, every day</p>
@@ -418,42 +418,48 @@ export default function RoutinesView({ addSignal = 0 }) {
       )}
       {routines.length > 0 && (
         <>
-          {totalSteps > 0 && (
-            <div className="rounded-2xl bg-[#2E2A27] text-[#F7F3EC] px-4 py-3.5 mb-4">
-              <p className="text-[12px] opacity-75">Today</p>
-              <p className="font-heading text-[24px] leading-tight">{doneSteps} of {totalSteps} steps <span className="font-body text-[12px] opacity-75">· {left ? `${left} routine${left === 1 ? "" : "s"} left` : "all done"}</span></p>
-              <div className="h-1.5 rounded-full bg-white/15 mt-2.5 overflow-hidden">
-                <div className="h-full rounded-full" style={{ width: `${Math.round((doneSteps / totalSteps) * 100)}%`, background: "linear-gradient(90deg,#A77C81,#A7773F,#7D8A53)" }} />
-              </div>
+          {/* Today's progress, slim, with New beside it. */}
+          <div className="flex items-center gap-3 mb-3">
+            <div className="flex-1 min-w-0">
+              {totalSteps > 0 ? (
+                <>
+                  <p className="text-[12.5px] text-muted-foreground truncate"><span className="text-foreground">Today</span> · {doneSteps} of {totalSteps} steps · {left ? `${left} left` : "all done"}</p>
+                  <div className="h-1 rounded-full bg-[#EFE8DC] mt-1.5 overflow-hidden">
+                    <div className="h-full rounded-full bg-[#A7773F] transition-all" style={{ width: `${Math.round((doneSteps / totalSteps) * 100)}%` }} />
+                  </div>
+                </>
+              ) : <p className="text-[12.5px] text-muted-foreground">Nothing due today</p>}
             </div>
-          )}
+            <button type="button" data-tour="plan-new" onClick={() => setForm(blank())} aria-label="New routine"
+              className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
+          </div>
           {SLOTS.map(([slot, slotLabel]) => {
             const list = routines.filter((r) => (r.slot || "anytime") === slot).sort((a, b) => String(a.remind_at || "99").localeCompare(String(b.remind_at || "99")) || String(a.name).localeCompare(String(b.name)));
             if (!list.length) return null;
             return (
               <div key={slot} className="mb-3">
-                <p className={`${label} mb-2`}>{slotLabel}</p>
+                <h3 className="font-heading text-[16px] text-foreground mb-1.5 px-0.5">{slotLabel}</h3>
                 {list.map((r) => {
                   const c = colorOf(r); const s = streaks(r); const sched = isScheduled(r);
                   const n = stepsFor(r).length; const d = doneOn(r, today);
                   return (
-                    <div key={r.id} className="flex items-stretch bg-card border border-border rounded-2xl mb-2 hover:border-[#A7773F]/40 transition-colors overflow-hidden"
-                      style={{ borderLeft: `4px solid ${c}` }}>
-                      <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 text-left pl-4 pr-2 py-3">
+                    <div key={r.id} className="flex items-stretch bg-card border border-border/70 rounded-2xl mb-1.5 hover:border-[#A7773F]/40 transition-colors overflow-hidden"
+                      style={{ borderLeft: `3px solid ${c}` }}>
+                      <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 text-left pl-3.5 pr-2 py-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-heading text-[17px] text-foreground truncate">{r.name}</span>
+                          <span className="font-heading text-[15px] text-foreground truncate">{r.name}</span>
                           {s.current > 0 && <span className="text-[11.5px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-1" style={{ color: c, background: `${c}1F` }}><Flame className="w-3 h-3" strokeWidth={2} />{s.current}</span>}
                         </div>
-                        <p className="text-[11.5px] text-muted-foreground mt-0.5">{scheduleLabel(r)} · {sched ? (d >= n && n ? "done today" : isSimple(r) ? "to do today" : `${d} of ${n} steps today`) : "rest day"}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{scheduleLabel(r)} · {sched ? (d >= n && n ? "done today" : isSimple(r) ? "to do today" : `${d} of ${n} steps today`) : "rest day"}</p>
                         {r.hide_home && <span className="inline-flex items-center gap-1 mt-1 text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE8DC] text-[#6B635C]"><EyeOff className="w-3 h-3" />Hidden from Home</span>}
-                        <div className="h-[5px] rounded-full bg-[#EFE8DC] mt-2 overflow-hidden"><div className="h-full rounded-full" style={{ width: sched && n ? `${Math.round((d / n) * 100)}%` : 0, background: c }} /></div>
+                        <div className="h-1 rounded-full bg-[#EFE8DC] mt-1.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: sched && n ? `${Math.round((d / n) * 100)}%` : 0, background: c }} /></div>
                       </button>
                       {n > 0 && (
                         <button onClick={() => setAll(r, !(d >= n))} aria-label={d >= n ? `Undo ${r.name}` : `Complete ${r.name}`} title={d >= n ? "Undo" : "Complete all steps"}
-                          className="px-4 flex items-center justify-center">
-                          <span className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
+                          className="px-3.5 flex items-center justify-center">
+                          <span className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
                             style={d >= n ? { background: c } : { border: `1.5px solid ${c}` }}>
-                            <Check className="w-[18px] h-[18px]" strokeWidth={2.2} style={{ color: d >= n ? "#fff" : c }} />
+                            <Check className="w-4 h-4" strokeWidth={2.2} style={{ color: d >= n ? "#fff" : c }} />
                           </span>
                         </button>
                       )}
@@ -464,7 +470,6 @@ export default function RoutinesView({ addSignal = 0 }) {
             );
           })}
           <div className="mt-2 flex items-center gap-5 flex-wrap">
-            <button onClick={() => setForm(blank())} className="inline-flex items-center gap-1 text-[13px] font-medium text-[#A7773F]"><Plus className="w-4 h-4" strokeWidth={1.5} /> New routine</button>
             {importBtn}
           </div>
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
