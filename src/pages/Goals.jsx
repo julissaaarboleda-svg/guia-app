@@ -417,7 +417,7 @@ export default function Goals() {
     <>
       <div className="flex flex-1 min-h-0 h-full">
       {/* Sidebar */}
-      <div className={`w-full md:w-64 lg:w-[380px] flex-shrink-0 bg-background border-r border-border flex-col ${showingDetail ? "hidden" : "flex"}`}>
+      <div className={`w-full lg:w-[380px] flex-shrink-0 bg-background lg:border-r border-border flex-col ${showingDetail ? "hidden" : "flex"}`}>
         <PageHeader title="Plan" subtitle="Everything you're working toward." />
 
         {tabBar}
@@ -534,7 +534,7 @@ export default function Goals() {
       </div>
 
       {/* Detail / Editor */}
-      <div className={`flex-1 flex-col overflow-y-auto bg-background ${showingDetail ? "flex" : "hidden md:flex"}`}>
+      <div className={`flex-1 flex-col overflow-y-auto bg-background ${showingDetail ? "flex" : "hidden lg:flex"}`}>
 
         {/* Add form */}
         {adding && (
