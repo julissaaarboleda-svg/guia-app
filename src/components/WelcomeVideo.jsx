@@ -10,7 +10,7 @@ const V = 4;
 const CLIPS = {
   "morning-1": { pos: "45% 50%", name: "Sugarloaf Mountain", place: "Rio de Janeiro, RJ, Brazil" },
   "morning-2": { pos: "40% 50%", name: "Sugarloaf Mountain", place: "Rio de Janeiro, RJ, Brazil" },
-  "morning-3": { tall: true, pos: "50% 62%" }, // misty lake (Pexels)
+  "morning-3": { tall: true, pos: "50% 62%", tone: "contrast(1.12) saturate(1.15) brightness(0.92)" }, // misty lake (Pexels): toned down so the haze isn't white
   "afternoon-2": { tall: true, pos: "40% 60%" }, // willow in the park (Pexels)
   evening: { pos: "55% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // at sunset
   "evening-2": { tall: true, pos: "50% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // Julissa walking
@@ -63,7 +63,7 @@ export default function WelcomeVideo({ clip, bg }) {
   // On a wide screen the video is cropped top and bottom, and the bottom is under
   // the fade, so the framing leans toward the top: sky, skylines and faces.
   const x = (c.pos || "50% 50%").split(" ")[0];
-  const style = { objectPosition: narrow ? c.pos || "50% 50%" : `${c.tall ? "50%" : x} 30%` };
+  const style = { objectPosition: narrow ? c.pos || "50% 50%" : `${c.tall ? "50%" : x} 30%`, ...(c.tone ? { filter: c.tone } : {}) };
   return (
     <div className="absolute inset-x-0 top-0 h-[56vh] min-h-[300px] max-h-[620px] overflow-hidden pointer-events-none" aria-hidden="true">
       {still ? (
@@ -72,6 +72,8 @@ export default function WelcomeVideo({ clip, bg }) {
         <video ref={ref} src={`${file}.mp4?v=${V}`} poster={`${file}.jpg?v=${V}`} autoPlay muted loop playsInline preload="auto"
           onError={() => setStill(true)} className="absolute inset-0 w-full h-full object-cover" style={style} />
       )}
+      {/* A soft shade at the top, so bright sky or haze never reads as white behind the status bar. */}
+      <div className="absolute inset-x-0 top-0 h-[30%]" style={{ background: "linear-gradient(180deg, rgba(46,42,39,.42) 0%, rgba(46,42,39,.16) 45%, rgba(46,42,39,0) 100%)" }} />
       <div className="absolute inset-0" style={{ background: `linear-gradient(180deg, ${bg}00 0%, ${bg}1A 45%, ${bg}D9 78%, ${bg} 100%)` }} />
       {c.place && (
         <span className="absolute right-4 text-right text-white/90 leading-tight" style={{ top: "calc(env(safe-area-inset-top) + 64px)", textShadow: "0 1px 8px rgba(0,0,0,.45)" }}>
