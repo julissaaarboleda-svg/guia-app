@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Flame, CalendarOff, ChevronRight, Leaf, Sunrise, Moon, Clock, Dumbbell, UtensilsCrossed, BookOpen, Droplets, Pill, Sparkles, Footprints, Heart, Languages } from "lucide-react";
+import { Check, Flame, CalendarOff, ChevronRight, ChevronDown, Leaf, Sunrise, Moon, Clock, Dumbbell, UtensilsCrossed, BookOpen, Droplets, Pill, Sparkles, Footprints, Heart, Languages } from "lucide-react";
 import RoutineSheet from "@/components/home/RoutineSheet";
 import { colorOf, dayKey, isScheduled, doneOn, completeOn, stepsFor, streaks, scheduleLabel, DAY_SHORT } from "@/lib/routines";
 // A small icon for each routine pill: from its name, otherwise from its time of day.
@@ -28,6 +28,9 @@ const nextDue = (r) => {
 // Home: today's routines, and to-dos with no date. Dated to-dos live in the day view above.
 export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineStep, undated = [] }) {
   const [sheetId, setSheetId] = useState(null);
+  // Routines open or folded to the header line; remembered on this device.
+  const [open, setOpen] = useState(() => { try { return localStorage.getItem("guia-home-routines-open") !== "0"; } catch { return true; } });
+  const toggle = () => setOpen((o) => { try { localStorage.setItem("guia-home-routines-open", o ? "0" : "1"); } catch { /* fine */ } return !o; });
   const sheetRoutine = sheetId ? routines.find((x) => x.id === sheetId) : null;
   return (
     <section>
@@ -39,14 +42,15 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
         if (!due.length && !off.length) return null;
         return (
           <div className="rounded-2xl bg-card border border-border/60 overflow-hidden">
-            <div className="flex items-center justify-between px-4 pt-3 pb-1">
-              <span className="inline-flex items-center gap-2"><Leaf className="w-4 h-4 text-[#7D8A53]" strokeWidth={1.8} /><span className="font-heading text-[18px] text-foreground">Routines</span></span>
-              <Link to="/goals?view=routines" className="inline-flex items-center gap-0.5 text-[12px] text-muted-foreground hover:text-foreground">
-                {due.length ? `${doneCount} of ${due.length} done today` : "None due today"}<ChevronRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
+            <button type="button" onClick={toggle} aria-expanded={open} className={`w-full flex items-center gap-2 px-4 text-left ${open ? "pt-3 pb-1" : "py-2.5"}`}>
+              <Leaf className="w-4 h-4 text-[#7D8A53] flex-shrink-0" strokeWidth={1.8} />
+              <span className="font-heading text-[15px] text-foreground">Routines</span>
+              <span className="ml-auto text-[12px] text-muted-foreground whitespace-nowrap">{due.length ? `${doneCount} of ${due.length} done today` : "None due today"}</span>
+              <ChevronDown className={`w-4 h-4 text-muted-foreground flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+            </button>
             {/* One pill per routine, two across, in the order of the day. */}
-            <div className="grid grid-cols-2 gap-2 px-3.5 pt-1.5 pb-3.5">
+            {open && <>
+            <div className="grid grid-cols-2 gap-2 px-3.5 pt-1.5 pb-2">
               {[...due].sort((x, y) => (SLOT_ORDER[x.slot] ?? 1) - (SLOT_ORDER[y.slot] ?? 1) || String(x.remind_at || "99").localeCompare(String(y.remind_at || "99")) || String(x.name).localeCompare(String(y.name))).map((r) => {
                 const c = colorOf(r); const n = stepsFor(r).length; const d = doneOn(r, today); const fin = d >= n;
                 const streak = (() => { try { return streaks(r).current || 0; } catch { return 0; } })();
@@ -88,6 +92,8 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
                 );
               })}
             </div>
+            <Link to="/goals?view=routines" className="flex items-center justify-end gap-0.5 px-4 pb-3 text-[12px] text-[#A7773F]">All routines<ChevronRight className="w-3.5 h-3.5" /></Link>
+            </>}
           </div>
         );
       })()}
