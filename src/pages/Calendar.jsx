@@ -10,6 +10,9 @@ import SharePlanSheet from "@/components/social/SharePlanSheet";
 import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek } from "@/lib/social";
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes, turning, possessive, birthdayName, looksLikeBirthday } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
+import PostSheet from "@/components/posts/PostSheet";
+import PostDaySheet from "@/components/posts/PostDaySheet";
+import PostsView, { IdeasSheet } from "@/components/posts/PostsView";
 
 const visOptions = (groupLabel) => [["family", groupLabel || "My groups"], ["busy", "They see “Busy”"], ["private", "Just me"]];
 const toMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
@@ -549,8 +552,9 @@ export default function CalendarPage() {
   const [day, setDay] = useState(() => (params.get("date") ? fromIso(params.get("date")) : new Date()));
   const [mode, setModeState] = useState(() => { try { return localStorage.getItem("guia-cal-mode") || "month"; } catch { return "month"; } });
   const setMode = (m) => { setModeState(m); try { localStorage.setItem("guia-cal-mode", m); } catch { /* ignore */ } };
-  const [view, setView] = useState("mine"); // "mine" or a group id
-  const [data, setData] = useState({ events: [], tasks: [], goals: [], fin: [], trips: [] });
+  const [view, setView] = useState(() => (params.get("posts") ? "posts" : "mine")); // "mine", "posts" or a group id
+  const [data, setData] = useState({ events: [], tasks: [], goals: [], fin: [], trips: [], posts: [] });
+  const postsMode = view === "posts";
   const [loading, setLoading] = useState(true);
   const [fams, setFams] = useState([]);
   const [weeks, setWeeks] = useState({}); // group id -> { family, events } | { error }
@@ -566,9 +570,9 @@ export default function CalendarPage() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = async () => {
-    const [events, tasks, goals, fin, trips] = await Promise.all([
+    const [events, tasks, goals, fin, trips, posts] = await Promise.all([
       ent.CalEvent.list("date").catch(() => []), ent.Task.list("-due_date", 200).catch(() => []), ent.Goal.list().catch(() => []),
-      ent.FinanceItem.list().catch(() => []), ent.Trip.list("-start_date").catch(() => []),
+      ent.FinanceItem.list().catch(() => []), ent.Trip.list("-start_date").catch(() => []), ent.Post.list("-created_date").catch(() => []),
     ]);
     // One time: birthdays imported before Guía knew about them.
     if (!localStorage.getItem("guia-bday-fix-v1")) {
@@ -582,7 +586,7 @@ export default function CalendarPage() {
       }
       try { localStorage.setItem("guia-bday-fix-v1", "1"); } catch { /* ignore */ }
     }
-    setData({ events, tasks, goals, fin, trips });
+    setData({ events, tasks, goals, fin, trips, posts: posts || [] });
     setLoading(false);
     ent.BusinessContact.list().then((c) => setContacts(c || [])).catch(() => {});
   };
@@ -595,7 +599,7 @@ export default function CalendarPage() {
       await Promise.all(joined.map((f) => familyWeek(f.id).then((w) => { next[f.id] = w; }).catch((e) => { next[f.id] = { error: e.message || "Couldn't load this group." }; })));
       setWeeks(next);
       if (wantGroup.current && joined[0]) { wantGroup.current = false; setView(joined[0].id); }
-      setView((v) => (v === "mine" || joined.some((f) => f.id === v) ? v : "mine"));
+      setView((v) => (v === "mine" || v === "posts" || joined.some((f) => f.id === v) ? v : "mine"));
     } catch { /* offline */ }
   };
   useEffect(() => { load(); loadGroups(); loadSocial(false).then(setS).catch(() => {}); }, []);
@@ -610,13 +614,13 @@ export default function CalendarPage() {
 
   // The days on screen: a month grid (Monday first) or one week.
   const days = useMemo(() => {
-    if (mode === "week") return weekDays(weekStart(day));
+    if (mode === "week" && !postsMode) return weekDays(weekStart(day));
     const first = new Date(day.getFullYear(), day.getMonth(), 1);
     const last = new Date(day.getFullYear(), day.getMonth() + 1, 0);
     const start = weekStart(first);
     const n = Math.ceil(((last - start) / 864e5 + 1) / 7) * 7;
     return Array.from({ length: n }, (_, i) => addDays(start, i));
-  }, [mode, dayIso]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mode, dayIso, postsMode]); // eslint-disable-line react-hooks/exhaustive-deps
   const from = iso(days[0]), to = iso(days[days.length - 1]);
 
   // My things.
@@ -662,20 +666,22 @@ export default function CalendarPage() {
   const defaultVis = joined.length ? "family" : "private";
 
   const step = (dir) => {
-    if (mode === "week") setDay(addDays(day, 7 * dir));
+    if (mode === "week" && !postsMode) setDay(addDays(day, 7 * dir));
     else setDay(new Date(day.getFullYear(), day.getMonth() + dir, 1));
   };
-  const title = mode === "week"
+  const title = mode === "week" && !postsMode
     ? `${days[0].toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${days[6].toLocaleDateString("en-US", days[0].getMonth() === days[6].getMonth() ? { day: "numeric" } : { month: "short", day: "numeric" })}`
     : day.toLocaleDateString("en-US", { month: "long", ...(day.getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
   // Your own events open in place to show everything; Edit is one more tap.
   const [openKey, setOpenKey] = useState(null);
   const own = (it) => it.ev && !it.busy;
   const tap = (it) => {
+    if (it.post) { setSheet({ kind: "postday", date: it.date }); return; }
     if (own(it)) { if (mode === "week") { setDay(fromIso(it.date)); setMode("month"); setOpenKey(it.key); } else setOpenKey((k) => (k === it.key ? null : it.key)); return; }
     if (it.ev) setSheet({ kind: "event", initial: it.ev }); else if (it.to) navigate(it.to);
   };
   const refresh = () => { load(); setTimeout(loadGroups, 400); };
+  const putPost = (p) => setData((x) => ({ ...x, posts: [p, ...x.posts.filter((q) => q.id !== p.id)] }));
 
   const smsTo = (name) => {
     const first = String(name || "").split(" ")[0].toLowerCase();
@@ -730,7 +736,7 @@ export default function CalendarPage() {
   };
   const itemRow = (it) => it.kind === "birthday" ? bdayCard(it) : (
     <li key={it.key} className="border-t border-border/60">
-      <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to} aria-expanded={own(it) ? openKey === it.key : undefined} className="w-full flex items-stretch gap-3 py-2.5 text-left">
+      <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post} aria-expanded={own(it) ? openKey === it.key : undefined} className="w-full flex items-stretch gap-3 py-2.5 text-left">
         <span className="w-[3px] rounded-full flex-shrink-0" style={{ background: colorOf(it) }} />
         <span className="flex-1 min-w-0">
           <span className="block text-[14px] text-foreground truncate">{it.title}</span>
@@ -744,7 +750,7 @@ export default function CalendarPage() {
   );
   const tint = (c) => `${c}22`;
   const pill = (it) => (
-    <button key={it.key} type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to}
+    <button key={it.key} type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post}
       className="inline-flex items-center gap-1 max-w-full text-[11.5px] px-2 py-[3px] rounded-md mr-1 mb-1 truncate" style={{ background: tint(colorOf(it)), color: "#2E2A27" }}>
       {it.busy && <Lock className="w-3 h-3 flex-shrink-0" />}
       <span className="truncate">{it.time ? `${clock(it.time).replace(":00", "").replace(" ", "").toLowerCase()} ` : ""}{it.title}</span>
@@ -758,16 +764,16 @@ export default function CalendarPage() {
         <button onClick={() => step(-1)} aria-label={mode === "week" ? "Previous week" : "Previous month"} className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><ChevronLeft className="w-4 h-4" /></button>
         <h1 className="font-heading text-[24px] text-foreground truncate">{title}</h1>
         <button onClick={() => step(1)} aria-label={mode === "week" ? "Next week" : "Next month"} className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><ChevronRight className="w-4 h-4" /></button>
-        <div className="ml-auto inline-flex bg-secondary rounded-full p-0.5 flex-shrink-0">
+        {!postsMode && <div className="ml-auto inline-flex bg-secondary rounded-full p-0.5 flex-shrink-0">
           {[["month", "Month"], ["week", "Week"]].map(([v, l]) => (
             <button key={v} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-full text-[12px] ${mode === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{l}</button>
           ))}
-        </div>
+        </div>}
       </div>
 
       <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar">
-        {[{ id: "mine", name: "Mine" }, ...joined].map((g) => (
-          <button key={g.id} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border ${view === g.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>{g.name}</button>
+        {[{ id: "mine", name: "Mine" }, { id: "posts", name: "Posts" }, ...joined].map((g) => (
+          <button key={g.id} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border inline-flex items-center gap-1 ${view === g.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>{g.id === "posts" && <Camera className="w-3 h-3" />}{g.name}</button>
         ))}
         <button onClick={() => setSheet({ kind: "family", fam: null })} className="px-3 py-1 rounded-full text-[12px] whitespace-nowrap border border-dashed border-[#C9BBA8] text-[#A7773F]">{joined.length ? "+ Group" : "+ Start a group"}</button>
         {fam && <button onClick={() => setSheet({ kind: "family", fam })} className="ml-auto px-2 text-[12px] whitespace-nowrap text-[#A7773F]">{fam.isOwner ? "Manage" : "Group"}</button>}
@@ -790,7 +796,13 @@ export default function CalendarPage() {
         </div>
       )}
 
-      {mode === "month" ? (
+      {postsMode ? (
+        loading ? <p className="text-[13px] text-muted-foreground py-3 inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />Loading…</p>
+          : <PostsView days={days} day={day} dayIso={dayIso} todayIso={todayIso} posts={data.posts}
+              onPickDay={(ds) => { setDay(fromIso(ds)); setSheet({ kind: "postday", date: ds }); }}
+              onOpenPost={(p) => setSheet({ kind: "postday", date: String(p.date).slice(0, 10) })}
+              onOpenIdeas={() => setSheet({ kind: "ideas" })} />
+      ) : mode === "month" ? (
         <div className="mt-3">
           <div className="grid grid-cols-7 text-center text-[10.5px] text-muted-foreground mb-1">{["M", "T", "W", "T", "F", "S", "S"].map((d, i) => <span key={i}>{d}</span>)}</div>
           <div className="grid grid-cols-7 gap-1">
@@ -848,13 +860,38 @@ export default function CalendarPage() {
         </div>
       )}
 
-      {view !== "mine" && !fam && !loading && <p className="text-[13px] text-muted-foreground mt-4">This group isn't available anymore.</p>}
+      {view !== "mine" && !postsMode && !fam && !loading && <p className="text-[13px] text-muted-foreground mt-4">This group isn't available anymore.</p>}
 
+      {postsMode ? (
+      <div className="flex gap-2 mt-4">
+        <button onClick={() => setSheet({ kind: "post", initial: { date: dayIso >= todayIso ? dayIso : "" } })} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add post</button>
+        <button onClick={() => setSheet({ kind: "post", initial: {} })} className="inline-flex items-center gap-1 border border-border text-[#A7773F] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px]"><Sparkles className="w-3.5 h-3.5" /> New idea</button>
+      </div>
+      ) : (
       <div className="flex gap-2 mt-4">
         <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add event</button>
         <button onClick={() => setSheet({ kind: "import" })} className="inline-flex items-center gap-1 border border-border text-[#A7773F] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px]"><Download className="w-3.5 h-3.5" /> Import</button>
       </div>
+      )}
 
+      {sheet?.kind === "postday" && (
+        <PostDaySheet date={sheet.date} posts={data.posts} onClose={() => setSheet(null)}
+          onEdit={(p) => setSheet({ kind: "post", initial: p, back: sheet.date })}
+          onNew={(d) => setSheet({ kind: "post", initial: { date: d }, back: d })}
+          onChange={putPost} />
+      )}
+      {sheet?.kind === "ideas" && (
+        <IdeasSheet posts={data.posts} onClose={() => setSheet(null)} onOpen={(p) => setSheet({ kind: "post", initial: p })} onNew={() => setSheet({ kind: "post", initial: {} })} />
+      )}
+      {sheet?.kind === "post" && (
+        <PostSheet initial={sheet.initial} allPosts={data.posts} onClose={() => setSheet(sheet.back ? { kind: "postday", date: sheet.back } : null)}
+          onSaved={(p) => {
+            if (p) putPost(p); else setData((x) => ({ ...x, posts: x.posts.filter((q) => q.id !== sheet.initial?.id) }));
+            const d = p?.date ? String(p.date).slice(0, 10) : "";
+            setSheet(d ? { kind: "postday", date: d } : null);
+            if (d) setDay(fromIso(d));
+          }} />
+      )}
       {sheet?.kind === "dinner" && <DinnerPickSheet onClose={() => setSheet(null)} onPick={(place) => setSheet({ kind: "plan", place, date: sheet.date })} />}
       {sheet?.kind === "party" && <PartyStartSheet onClose={() => setSheet(null)} onNext={(place) => setSheet({ kind: "plan", place, date: sheet.date, party: true })} />}
       {sheet?.kind === "plan" && (

@@ -7,6 +7,14 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-09.1",
+    date: "Dec 9",
+    items: [
+      { icon: "camera", title: "Plan your social posts", body: "Calendar has a new Posts view: your month with each post's photo, platforms, caption, hashtags, sound and where you'll shoot it. Save ideas without a date in Notes and schedule them when you're ready.", link: { label: "Open Posts", to: "/calendar?posts=1" } },
+      { icon: "goal", title: "Business milestones have steps", body: "Milestone goals in Business now have steps with dates, and they show in Plan too. Check off a step in either place.", link: { label: "Open Business", to: "/business?tab=goals" } },
+    ],
+  },
+  {
     id: "2026-12-08.1",
     date: "Dec 8",
     items: [

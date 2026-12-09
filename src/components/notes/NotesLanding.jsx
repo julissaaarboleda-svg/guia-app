@@ -3,6 +3,7 @@ import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
 import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
+import PostIdeasRow from "@/components/posts/PostIdeasRow";
 import CollectionCard, { collectionColor } from "./CollectionCard";
 import PlanTabs from "@/components/PlanTabs";
 import PageHeader from "@/components/PageHeader";
@@ -290,6 +291,8 @@ export default function NotesLanding({
               </div>
             )}
           </section>
+
+          {!searching && <PostIdeasRow />}
 
           {pinned.length > 0 && (
             <section className="space-y-2.5 pt-2">

@@ -1,10 +1,10 @@
 import { iso, clock, occurrences, turning, possessive } from "@/lib/events";
 
-export const KIND_COLOR = { birthday: "#A77C81", event: "#A7773F", task: "#C9BBA8", step: "#C9BBA8", bill: "#A77C81", plan: "#7D8A53", trip: "#6F7D8C" };
+export const KIND_COLOR = { birthday: "#A77C81", event: "#A7773F", task: "#C9BBA8", step: "#C9BBA8", bill: "#A77C81", plan: "#7D8A53", trip: "#6F7D8C", post: "#B98A92", shoot: "#8D9670" };
 
 // Everything dated in a run of days: events (with repeats), tasks, goal steps,
 // bills, trips and plans with friends. Sorted by date and time.
-export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], trips = [], plans = [], meId }, days) {
+export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], trips = [], plans = [], posts = [], meId }, days) {
   const from = iso(days[0]), to = iso(days[days.length - 1]);
   const out = [];
   for (const e of events) if (e.kind === "birthday") for (const d of occurrences(e, from, to)) {
@@ -22,6 +22,12 @@ export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], t
   for (const p of plans) if (p.date && !p.closed && p.date >= from && p.date <= to) {
     const st = p.mine ? "in" : (p.guests || []).find((g) => g.id === meId)?.status;
     if (st !== "out") out.push({ key: `p-${p.id}`, kind: "plan", date: p.date, time: p.time || "", title: `${p.kind === "party" ? "🎉 " : ""}${p.place?.name || "Plan"}`, sub: [p.time ? clock(p.time) : "", p.kind === "party" ? (p.mine ? "Your party" : `${p.owner?.first || "A friend"}'s party`) : p.mine ? "Your plan" : `${p.owner?.first || "A friend"}'s plan`].filter(Boolean).join(" · "), to: "/places?places=plans" });
+  }
+  // Social posts and the days you film them.
+  for (const p of posts) {
+    const d = String(p.date || "").slice(0, 10), sd = String(p.shoot_date || "").slice(0, 10);
+    if (d && d >= from && d <= to) out.push({ key: `po-${p.id}`, kind: "post", date: d, time: p.time || "", title: p.title, sub: ["Post", p.time ? clock(p.time) : "", p.status === "posted" ? "posted" : p.status === "drafted" ? "drafted" : "idea"].filter(Boolean).join(" · "), post: p });
+    if (sd && sd >= from && sd <= to) out.push({ key: `sh-${p.id}`, kind: "shoot", date: sd, time: p.shoot_time || "", title: `Shoot: ${p.title}`, sub: [p.shoot_time ? clock(p.shoot_time) : "", p.shoot_place_name || p.shoot_location].filter(Boolean).join(" · ") || "Shoot", post: p });
   }
   return out.sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || "")));
 }

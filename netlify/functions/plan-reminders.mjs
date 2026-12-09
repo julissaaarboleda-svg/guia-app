@@ -54,6 +54,24 @@ export default async () => {
     }
   }
   console.log(`birthday reminders: ${bsent} sent`);
+
+  // Social posts: a morning heads-up on the day you post, and on shoot days.
+  const clock = (t) => { if (!t) return ""; const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m || 0).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  let psent = 0;
+  for (const b of all.filter((x) => x.key.includes("/Post/"))) {
+    const p = await data.get(b.key, { type: "json" });
+    if (!p) continue;
+    const uid = b.key.split("/")[0];
+    const title = String(p.title || "Your post");
+    if (String(p.date || "").slice(0, 10) === today && p.status !== "posted") {
+      psent += await push.sendPush(store, uid, "reminders", { title: "📸 Posting today", body: `${title}${p.time ? ` at ${clock(p.time)}` : ""}.`, url: "/calendar?posts=1", tag: `post-${p.id}-${today}` });
+    }
+    if (String(p.shoot_date || "").slice(0, 10) === today) {
+      const where = p.shoot_place_name || String(p.shoot_location || "").split(",")[0];
+      psent += await push.sendPush(store, uid, "reminders", { title: "🎬 Shoot today", body: `${title}${p.shoot_time ? ` at ${clock(p.shoot_time)}` : ""}${where ? `, ${where}` : ""}.`, url: "/calendar?posts=1", tag: `shoot-${p.id}-${today}` });
+    }
+  }
+  console.log(`post reminders: ${psent} sent`);
 };
 
 export const config = { schedule: "0 14 * * *" };

@@ -4,14 +4,19 @@ import { Edit2, Trash2, Plus, Check, X } from "lucide-react";
 const LIM = 4;
 const VIEW_KEY = "guia_business_goals_view";
 
-export const isCount = (g) => g.unit !== "milestone" && Number(g.target_value) > 0;
-export const goalIsDone = (g) => g.status === "done" || (isCount(g) && Number(g.current_value || 0) >= Number(g.target_value));
-export const goalPct = (g) => (goalIsDone(g) ? 100 : isCount(g) ? Math.min(100, Math.round((Number(g.current_value || 0) / Number(g.target_value)) * 100)) : 0);
+export const isCount = (g) => !g._plan && g.unit !== "milestone" && Number(g.target_value) > 0;
+// Milestones live in Plan as Goal records (category business) with steps.
+export const stepsOf = (g) => (g._plan ? g.sub_tasks || [] : []);
+export const hasSteps = (g) => stepsOf(g).length > 0;
+const stepsDone = (g) => stepsOf(g).filter((t) => t.completed).length;
+export const goalIsDone = (g) => g.status === "done" || (isCount(g) && Number(g.current_value || 0) >= Number(g.target_value)) || (hasSteps(g) && stepsDone(g) === stepsOf(g).length);
+export const goalPct = (g) => (goalIsDone(g) ? 100 : isCount(g) ? Math.min(100, Math.round((Number(g.current_value || 0) / Number(g.target_value)) * 100)) : hasSteps(g) ? Math.round((stepsDone(g) / stepsOf(g).length) * 100) : 0);
 export const daysLeft = (g) => (g.target_date ? Math.ceil((new Date(`${g.target_date}T23:59:59`) - new Date()) / 86400000) : null);
 const isMoney = (g) => g.unit === "$";
 const fmtVal = (g, v) => (isMoney(g) ? `$${Number(v || 0).toLocaleString()}` : Number(v || 0).toLocaleString());
 export const metaOf = (g) => {
   if (goalIsDone(g)) return "Done";
+  if (hasSteps(g)) return `${stepsDone(g)} of ${stepsOf(g).length} steps`;
   if (!isCount(g)) return "Milestone";
   return isMoney(g) ? `${fmtVal(g, g.current_value)} of ${fmtVal(g, g.target_value)}` : `${fmtVal(g, g.current_value)} of ${fmtVal(g, g.target_value)} ${g.unit || ""}`.trim();
 };
@@ -26,7 +31,7 @@ export function Bar({ pct, done = false }) {
 
 export default function GoalsOverview({
   goals, readOnly = false, totalRevenue, revenueGoal, editingRevenue, revenueInput, setRevenueInput,
-  onEditRevenue, onSaveRevenue, onCancelRevenue, onNew, onEdit, onDelete, onPatch, editingGoalId, renderEditor,
+  onEditRevenue, onSaveRevenue, onCancelRevenue, onNew, onEdit, onDelete, onPatch, onToggleStep, editingGoalId, renderEditor,
 }) {
   const [filter, setFilter] = useState("active");
   const [showAll, setShowAll] = useState(false);
@@ -72,6 +77,7 @@ export default function GoalsOverview({
     const pill = "border border-[#A7773F] text-[#A7773F] rounded-full text-[11px] font-medium px-2.5 py-0.5 hover:bg-[#A7773F]/10 transition-colors flex-shrink-0";
     if (goalIsDone(g) && g.status === "done" && !isCount(g)) return <button onClick={() => onPatch(g.id, { status: "active" })} className={pill}>Reopen</button>;
     if (goalIsDone(g)) return null;
+    if (hasSteps(g)) return null;
     if (!isCount(g)) return <button onClick={() => onPatch(g.id, { status: "done" })} className={pill}>Mark done</button>;
     if (!isMoney(g)) return <button onClick={() => onPatch(g.id, { current_value: Number(g.current_value || 0) + 1 })} className={pill} aria-label={`Add one to ${g.title}`}>+ 1</button>;
     return null;
@@ -88,14 +94,28 @@ export default function GoalsOverview({
         <p className="text-xs text-muted-foreground min-w-0">{metaOf(g)}{when(g) ? <> · {when(g)}</> : null}</p>
         {quick(g)}
       </div>
-      {isCount(g) && <div className="mt-2.5"><Bar pct={goalPct(g)} done={goalIsDone(g)} /></div>}
+      {(isCount(g) || hasSteps(g)) && <div className="mt-2.5"><Bar pct={goalPct(g)} done={goalIsDone(g)} /></div>}
+      {hasSteps(g) && (
+        <div className="mt-2.5 space-y-1.5">
+          {stepsOf(g).map((st, idx) => (
+            <button key={idx} type="button" disabled={readOnly} onClick={() => onToggleStep?.(g, idx)} className="w-full flex items-center gap-2.5 text-left">
+              <span className={`w-[18px] h-[18px] rounded-full flex-shrink-0 flex items-center justify-center ${st.completed ? "bg-[#7D8A53]" : "border-[1.5px] border-[#CDBFA8]"}`}>
+                {st.completed && <Check className="w-3 h-3 text-white" strokeWidth={2.5} />}
+              </span>
+              <span className={`text-[13px] flex-1 min-w-0 truncate ${st.completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{st.text}</span>
+              {st.due_date && <span className="text-[11.5px] text-muted-foreground flex-shrink-0">{new Date(`${String(st.due_date).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      {g._plan && <p className="text-[11px] text-[#7D8A53] mt-2.5">Also in Plan</p>}
     </div>
   );
 
   const row = (g, i) => (
     <div key={g.id} className={`group flex items-center gap-3 px-4 py-2.5 ${i ? "border-t border-border/60" : ""}`}>
       <span className="font-heading text-[15px] text-foreground flex-1 min-w-0 truncate">{g.title}</span>
-      <div className="w-20 md:w-24 flex-shrink-0">{isCount(g) && <Bar pct={goalPct(g)} done={goalIsDone(g)} />}</div>
+      <div className="w-20 md:w-24 flex-shrink-0">{(isCount(g) || hasSteps(g)) && <Bar pct={goalPct(g)} done={goalIsDone(g)} />}</div>
       <span className="text-xs text-muted-foreground w-24 text-right flex-shrink-0 hidden sm:block truncate">{metaOf(g)}</span>
       <span className="text-xs text-muted-foreground w-[74px] text-right flex-shrink-0 hidden md:block">{when(g)}</span>
       {quick(g)}

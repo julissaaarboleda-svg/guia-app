@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import { Plus, Upload, FilePlus2, Target, ReceiptText, ChevronDown, ChevronRight } from "lucide-react";
@@ -17,7 +18,7 @@ import DateInput from "@/components/DateInput";
 import StatementImportSheet from "@/components/business/StatementImportSheet";
 import BusinessDocuments from "@/components/business/BusinessDocuments";
 import BusinessLog from "@/components/business/BusinessLog";
-import GoalsOverview, { goalIsDone, goalPct, isCount, metaOf, daysLeft, Bar } from "@/components/business/GoalsOverview";
+import GoalsOverview, { goalIsDone, goalPct, isCount, hasSteps, metaOf, daysLeft, Bar } from "@/components/business/GoalsOverview";
 import BusinessSwitcher from "@/components/business/BusinessSwitcher";
 import SalesTaxCard from "@/components/business/SalesTaxCard";
 import { money } from "@/components/business/BusinessLog";
@@ -44,6 +45,14 @@ function Chips({ options, value, onChange }) {
 export default function Business({ switcher = null }) {
   const [allEntries, setEntries] = useState([]);
   const [allGoals, setGoals] = useState([]);
+  // Milestone goals are Plan goals (category business) so they share one list with Plan.
+  const [planGoals, setPlanGoals] = useState([]);
+  const navigate = useNavigate();
+  const migrateRef = useRef(false);
+  const [stepDraft, setStepDraft] = useState({ text: "", due_date: "" });
+  const loadPlanGoals = async () => {
+    try { setPlanGoals(((await ent.Goal.list("-created_date")) || []).filter((x) => String(x.category || "").toLowerCase() === "business")); } catch { /* optional */ }
+  };
   const [businesses, setBusinesses] = useState([]);
   const [activeId, setActiveIdState] = useState(() => lsGet("guia_business_active", ""));
   const [tab, setTabState] = useState(() => { const t = new URLSearchParams(window.location.search).get("tab"); return TABS.some(([id]) => id === t) ? t : lsGet("guia_business_tab", "overview"); });
@@ -56,7 +65,7 @@ export default function Business({ switcher = null }) {
   const [adding, setAdding] = useState(false);
   const [addTab, setAddTab] = useState("entry");
   const [form, setForm] = useState({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "", contact_id: "" });
-  const [goalForm, setGoalForm] = useState({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "" });
+  const [goalForm, setGoalForm] = useState({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "", steps: [] });
   const [goalType, setGoalType] = useState("revenue");
   const [editGoalType, setEditGoalType] = useState("revenue");
   const [editingGoal, setEditingGoal] = useState(false);
@@ -108,6 +117,21 @@ export default function Business({ switcher = null }) {
         list = [first];
       }
       setBusinesses(list);
+      // One time: older milestone goals move to Plan so they can have steps.
+      const olds = (g || []).filter((x) => x.unit === "milestone");
+      if (olds.length && !migrateRef.current) {
+        migrateRef.current = true;
+        const defId = (list.find((b) => b.is_default) || list[0] || {}).id;
+        for (const x of olds) {
+          try {
+            const notes = [x.description ? `<p>${String(x.description).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</p>` : "", x.notes && x.notes !== "<p><br></p>" ? x.notes : ""].join("");
+            await ent.Goal.create({ title: x.title, category: "business", status: x.status === "done" ? "done" : "in_progress", target_date: x.target_date || undefined, notes, sub_tasks: [], business_id: x.business_id || defId, ...(x.is_sample ? { is_sample: true } : {}) });
+            await ent.BusinessGoal.delete(x.id);
+          } catch { /* try again next time */ }
+        }
+        setGoals(((await ent.BusinessGoal.list("-created_date")) || []));
+      }
+      await loadPlanGoals();
       setLoaded(true);
     };
     load();
@@ -120,6 +144,7 @@ export default function Business({ switcher = null }) {
     ]);
     setEntries(e);
     setGoals(g);
+    loadPlanGoals();
   };
 
   const add = async () => {
@@ -144,22 +169,43 @@ export default function Business({ switcher = null }) {
     let target_value = null;
     if (goalType === "revenue") { unit = "$"; target_value = goalForm.target_value ? Number(goalForm.target_value) : null; }
     else if (goalType === "quantity") { unit = goalForm.unit || "units"; target_value = goalForm.target_value ? Number(goalForm.target_value) : null; }
-    else { unit = "milestone"; target_value = null; }
+    else {
+      const steps = [...(goalForm.steps || []), ...(stepDraft.text.trim() ? [{ text: stepDraft.text.trim(), due_date: stepDraft.due_date || null }] : [])]
+        .map((st) => ({ text: st.text, completed: false, ...(st.due_date ? { due_date: st.due_date } : {}) }));
+      await ent.Goal.create({
+        title: goalForm.title.trim(), category: "business", status: "in_progress", target_date: goalForm.target_date || undefined,
+        notes: goalForm.description ? `<p>${goalForm.description.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</p>` : "",
+        sub_tasks: steps, business_id: writeId,
+      });
+      setGoalForm({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "", steps: [] });
+      setStepDraft({ text: "", due_date: "" });
+      setGoalType("revenue");
+      setAdding(false);
+      loadPlanGoals();
+      return;
+    }
+    const { steps: _s, ...plain } = goalForm;
     await ent.BusinessGoal.create({
-      ...goalForm,
+      ...plain,
       business_id: writeId,
       status: "active",
       target_value,
       unit,
       current_value: goalForm.current_value ? Number(goalForm.current_value) : 0,
     });
-    setGoalForm({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "" });
+    setGoalForm({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "", steps: [] });
     setGoalType("revenue");
     setAdding(false);
     loadEntries();
   };
 
   const removeGoal = async (id) => {
+    if (planGoals.some((x) => x.id === id)) {
+      if (!window.confirm("Delete this goal? It's also removed from Plan.")) return;
+      setPlanGoals((gs) => gs.filter((x) => x.id !== id));
+      await ent.Goal.delete(id);
+      return;
+    }
     await ent.BusinessGoal.delete(id);
     loadEntries();
   };
@@ -204,6 +250,7 @@ export default function Business({ switcher = null }) {
   };
 
   const startEditGoal = (goal) => {
+    if (goal._plan) { navigate(`/goals?goal=${goal.id}`); return; }
     setEditingGoalId(goal.id);
     let type = "revenue";
     if (goal.unit === "milestone" || (!goal.target_value && !goal.unit)) type = "milestone";
@@ -222,7 +269,7 @@ export default function Business({ switcher = null }) {
 
   const cancelEditGoal = () => {
     setEditingGoalId(null);
-    setGoalForm({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "" });
+    setGoalForm({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "", steps: [] });
   };
 
   const updateGoal = async () => {
@@ -232,8 +279,9 @@ export default function Business({ switcher = null }) {
     if (editGoalType === "revenue") { unit = "$"; target_value = goalForm.target_value ? Number(goalForm.target_value) : null; }
     else if (editGoalType === "quantity") { unit = goalForm.unit || "units"; target_value = goalForm.target_value ? Number(goalForm.target_value) : null; }
     else { unit = "milestone"; target_value = null; }
+    const { steps: _s, ...plain } = goalForm;
     await ent.BusinessGoal.update(editingGoalId, {
-      ...goalForm,
+      ...plain,
       target_value,
       unit,
       current_value: goalForm.current_value ? Number(goalForm.current_value) : 0,
@@ -252,9 +300,20 @@ export default function Business({ switcher = null }) {
     setEditingGoal(false);
   };
 
+  const toggleStep = async (goal, idx) => {
+    const sub_tasks = (goal.sub_tasks || []).map((t, i) => (i === idx ? { ...t, completed: !t.completed, completed_at: !t.completed ? new Date().toISOString() : null } : t));
+    setPlanGoals((gs) => gs.map((x) => (x.id === goal.id ? { ...x, sub_tasks } : x)));
+    try { await ent.Goal.update(goal.id, { sub_tasks }); } catch { /* ignore */ }
+  };
   const patchGoal = async (id, patch) => {
     const goal = goals.find((g) => g.id === id);
     if (!goal) return;
+    if (goal._plan) {
+      const p = { ...patch, ...(patch.status === "active" ? { status: "in_progress" } : {}) };
+      setPlanGoals((gs) => gs.map((x) => (x.id === id ? { ...x, ...p } : x)));
+      await ent.Goal.update(id, p);
+      return;
+    }
     setGoals((gs) => gs.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     await ent.BusinessGoal.update(id, { ...goal, ...patch });
   };
@@ -266,7 +325,7 @@ export default function Business({ switcher = null }) {
   const activeBusiness = businesses.find((b) => b.id === validActive);
   const inScope = (r) => validActive === "all" || (r.business_id || defaultId) === validActive;
   const entries = useMemo(() => allEntries.filter(inScope), [allEntries, validActive, defaultId]);
-  const goals = useMemo(() => allGoals.filter(inScope), [allGoals, validActive, defaultId]);
+  const goals = useMemo(() => [...allGoals, ...planGoals.map((x) => ({ ...x, _plan: true, unit: "milestone" }))].filter(inScope), [allGoals, planGoals, validActive, defaultId]);
   const docs = useMemo(() => allDocs.filter(inScope), [allDocs, validActive, defaultId]);
   const contacts = useMemo(() => allContacts.filter(inScope), [allContacts, validActive, defaultId]);
   const withPicker = contacts.length > 0 && (
@@ -543,6 +602,33 @@ export default function Business({ switcher = null }) {
                   className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
               </div>
               {GoalTypeInputs({ type: goalType, setType: setGoalType, form: goalForm, setForm: setGoalForm })}
+              {goalType === "milestone" && (
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Steps (optional)</label>
+                  {(goalForm.steps || []).length > 0 && (
+                    <div className="bg-card border border-border rounded-xl mb-2">
+                      {goalForm.steps.map((st, i) => (
+                        <div key={i} className={`flex items-center gap-2 px-3 py-2 text-[13px] ${i ? "border-t border-border/60" : ""}`}>
+                          <span className="flex-1 min-w-0 truncate">{st.text}</span>
+                          {st.due_date && <span className="text-[11.5px] text-muted-foreground">{new Date(`${st.due_date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>}
+                          <button type="button" aria-label="Remove step" onClick={() => setGoalForm((f) => ({ ...f, steps: f.steps.filter((_, j) => j !== i) }))} className="text-muted-foreground text-[15px] leading-none px-1">×</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <input value={stepDraft.text} onChange={(e) => setStepDraft((d) => ({ ...d, text: e.target.value }))} placeholder="e.g., Order fabric samples"
+                      onKeyDown={(e) => { if (e.key === "Enter" && stepDraft.text.trim()) { e.preventDefault(); setGoalForm((f) => ({ ...f, steps: [...(f.steps || []), { text: stepDraft.text.trim(), due_date: stepDraft.due_date || null }] })); setStepDraft({ text: "", due_date: "" }); } }}
+                      className="flex-1 min-w-0 bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
+                    <DateInput value={stepDraft.due_date} onChange={(e) => setStepDraft((d) => ({ ...d, due_date: e.target.value }))}
+                      className="w-[118px] flex-shrink-0 bg-card border border-border rounded-xl px-2.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
+                    <button type="button" disabled={!stepDraft.text.trim()} aria-label="Add step"
+                      onClick={() => { setGoalForm((f) => ({ ...f, steps: [...(f.steps || []), { text: stepDraft.text.trim(), due_date: stepDraft.due_date || null }] })); setStepDraft({ text: "", due_date: "" }); }}
+                      className="w-10 flex-shrink-0 rounded-xl border border-[#A7773F]/40 text-[#A7773F] disabled:opacity-40 flex items-center justify-center"><Plus className="w-4 h-4" strokeWidth={1.75} /></button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-1.5">Milestones are also saved to Plan, so you can work the steps from either place.</p>
+                </div>
+              )}
               <div>
                 <label className="flex items-center gap-1 text-xs font-medium text-foreground mb-1">
                   Target date {goalType !== "milestone" ? "(optional)" : ""}
@@ -615,7 +701,7 @@ export default function Business({ switcher = null }) {
                 <p className="text-[12.5px] text-muted-foreground mt-0.5 mb-1.5">
                   {metaOf(g)}{daysLeft(g) != null && daysLeft(g) >= 0 ? ` · ${daysLeft(g)} day${daysLeft(g) === 1 ? "" : "s"} left` : ""}
                 </p>
-                {isCount(g) && <Bar pct={goalPct(g)} />}
+                {(isCount(g) || hasSteps(g)) && <Bar pct={goalPct(g)} />}
               </div>
             ))}
             {!Number(revenueGoalValue) && activeGoals.length === 0 && (
@@ -659,6 +745,7 @@ export default function Business({ switcher = null }) {
           onEdit={startEditGoal}
           onDelete={removeGoal}
           onPatch={patchGoal}
+          onToggleStep={toggleStep}
           editingGoalId={editingGoalId}
           renderEditor={renderGoalEditor}
         />
