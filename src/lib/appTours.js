@@ -65,7 +65,7 @@ export const TOURS = {
   posts: [
     { target: "cal-posts-chip", title: "Your posts", body: "Posts turns the calendar into your content plan. Tap Mine to go back to your regular calendar." },
     { target: "cal-posts-month", title: "Tap a day", body: "Days with a post show its photo. Tap one to see the caption, sound and shoot spot, copy it for posting, or mark it posted. A small camera marks shoot days." },
-    { target: "cal-posts-add", title: "Plan the next one", body: "Add post puts it on a day. New idea saves it without a date, in Notes, until you're ready." },
+    { target: "cal-posts-add", title: "Plan the next one", body: "Add post puts it on a day. Clear the date to keep it as an idea in Notes until you're ready." },
   ],
   places: [
     { target: "places-map", title: "Your map", body: "Every saved place gets a pin. Olive pins are places you've been. Tap a pin to open the place." },

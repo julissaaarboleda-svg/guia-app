@@ -866,7 +866,6 @@ export default function CalendarPage() {
       {postsMode ? (
       <div className="flex gap-2 mt-4" data-tour="cal-posts-add">
         <button onClick={() => setSheet({ kind: "post", initial: { date: dayIso >= todayIso ? dayIso : "" } })} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add post</button>
-        <button onClick={() => setSheet({ kind: "post", initial: {} })} className="inline-flex items-center gap-1 border border-border text-[#A7773F] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px]"><Sparkles className="w-3.5 h-3.5" /> New idea</button>
       </div>
       ) : (
       <div className="flex gap-2 mt-4">

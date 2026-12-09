@@ -7,7 +7,8 @@ import PlatformIcon from "@/components/posts/PlatformIcon";
 import { PLATFORMS, STATUS, isUrl, cleanTag, cleanHandle, postText, usedTags } from "@/lib/posts";
 
 export const field = "w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]";
-const dt = `${field} min-w-0 max-w-full appearance-none [-webkit-appearance:none] text-left [&::-webkit-date-and-time-value]:text-left`;
+const dt = `${field} min-w-0 max-w-full appearance-none [-webkit-appearance:none] text-center [&::-webkit-date-and-time-value]:text-center`;
+const DEFAULT_TIME = "12:00";
 
 export function PostSheetFrame({ title, onClose, children, footer, z = "z-[70]" }) {
   useEffect(() => {
@@ -111,6 +112,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
     title: "", date: "", time: "", platforms: [], status: "idea", caption: "", hashtags: [], tagged: [], photo_url: "",
     ref_link: "", live_link: "", sound: "", sound_link: "", shoot_date: "", shoot_time: "", shoot_place_name: "", shoot_location: "", shoot_place_id: "",
     ...initial,
+    ...(!initial?.id && initial?.date && !initial?.time ? { time: DEFAULT_TIME } : {}),
   }));
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -174,7 +176,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
 
       <Label>Post on</Label>
       <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
-        <input type="date" value={f.date || ""} onChange={set("date")} className={dt} aria-label="Post date" />
+        <input type="date" value={f.date || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, date: v, time: v && !x.time ? DEFAULT_TIME : x.time })); }} className={dt} aria-label="Post date" />
         <input type="time" value={f.time || ""} onChange={set("time")} disabled={!f.date} className={`${dt} disabled:opacity-50`} aria-label="Post time" />
       </div>
       {!f.date && <p className="text-[11.5px] text-muted-foreground mt-1.5">No date yet? It stays in your ideas until you schedule it.</p>}
@@ -218,7 +220,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
       {shootOpen ? (
         <>
           <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
-            <input type="date" value={f.shoot_date || ""} onChange={set("shoot_date")} className={dt} aria-label="Shoot date" />
+            <input type="date" value={f.shoot_date || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, shoot_date: v, shoot_time: v && !x.shoot_time ? DEFAULT_TIME : x.shoot_time })); }} className={dt} aria-label="Shoot date" />
             <input type="time" value={f.shoot_time || ""} onChange={set("shoot_time")} disabled={!f.shoot_date} className={`${dt} disabled:opacity-50`} aria-label="Shoot time" />
           </div>
           <PlaceFields placeName={f.shoot_place_name || ""} address={f.shoot_location || ""}

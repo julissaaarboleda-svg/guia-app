@@ -83,9 +83,6 @@ export default function PostsView({ days, day, dayIso, todayIso, posts, onPickDa
         </div>
       ))}
 
-      <button type="button" onClick={onOpenIdeas} className="mt-4 inline-flex items-center gap-1 text-[12.5px] text-[#A7773F]">
-        <Lightbulb className="w-3.5 h-3.5" /> {waiting ? `${waiting} ${waiting === 1 ? "idea" : "ideas"} not scheduled yet` : "Post ideas"} <ChevronRight className="w-3.5 h-3.5" />
-      </button>
     </div>
   );
 }
