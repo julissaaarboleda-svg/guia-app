@@ -60,7 +60,7 @@ export default function SavedPlacesMap({ places, onOpen, onCoords }) {
 
   if (failed || places.length === 0) return null;
   return (
-    <div className="guia-places-map relative isolate rounded-2xl overflow-hidden border border-border/60 bg-[#EFE9DF]" style={{ height: 170 }}>
+    <div data-tour="places-map" className="guia-places-map relative isolate rounded-2xl overflow-hidden border border-border/60 bg-[#EFE9DF]" style={{ height: 170 }}>
       {/* Softer map colors, closer to Guía's ivory. */}
       <style>{`.guia-places-map .leaflet-tile-pane{filter:saturate(.55) sepia(.18) brightness(1.03)}.guia-places-map .leaflet-control-attribution{font-size:9px;background:rgba(247,243,236,.8)}`}</style>
       <div ref={box} className="absolute inset-0 z-0" aria-label={`Map of ${pinned.length} saved ${pinned.length === 1 ? "place" : "places"}`} role="img" />

@@ -18,7 +18,7 @@ export default function PlanTabs({ active, onSelect }) {
     navigate(`/goals?view=${id}`);
   };
   return (
-    <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Plan">
+    <div data-tour="plan-tabs" className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label="Plan">
       {PLAN_TABS.map(({ id, label, Icon }) => {
         const on = id === active;
         return (

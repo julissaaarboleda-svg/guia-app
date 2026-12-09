@@ -56,6 +56,16 @@ export const TOURS = {
     { target: "notes-new", title: "Add something new", body: "This adds to whichever one you're looking at.", view: "notes", round: true },
     { target: "notes-search", title: "Find it later", body: "Search looks through what's on screen: notes or checklists.", view: "notes", round: true },
   ],
+  plan: [
+    { target: "plan-tabs", title: "Everything in one place", body: "Tasks for to-dos, Goals for bigger things, Routines for daily habits, and Saved Places for spots you want to try." },
+    { target: "plan-new", title: "Add something", body: "Adds a task, goal or routine, depending on the tab you're on.", round: true },
+    { target: "plan-tasks", title: "Your tasks", body: "Soonest due at the top, overdue dates in mauve. Tap the circle to check one off, or press and hold to edit or delete." },
+  ],
+  places: [
+    { target: "places-map", title: "Your map", body: "Every saved place gets a pin. Olive pins are places you've been. Tap a pin to open the place." },
+    { target: "notes-new", title: "Save a place", body: "Paste a TikTok, Instagram or Maps link, or type a name, and Guía finds it.", round: true },
+    { target: "notes-search", title: "Find one", body: "Search by name, or use the filter next to it to narrow by city or type.", round: true },
+  ],
   "notes-checklist": [
     { target: "list-add", title: "Add items", body: "Type an item and tap +. Tap an item to check it off." },
     { target: "list-import", title: "Import a list", body: "Give it a recipe, instructions or a pattern as a link, photo or file. Guía finds the items for you. Attach photo and Add link just keep things on the list." },

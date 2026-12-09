@@ -9,6 +9,7 @@ import "react-quill/dist/quill.snow.css";
 import DateInput from "@/components/DateInput";
 import PageHeader from "@/components/PageHeader";
 import PlanTabs from "@/components/PlanTabs";
+import SpotlightTour from "@/components/tour/SpotlightTour";
 import RoutinesView from "@/components/routines/RoutinesView";
 
 const STATUS_STYLES = {
@@ -85,6 +86,7 @@ export default function Goals() {
   const [editTaskData, setEditTaskData] = useState(null);
   const [taskSave, setTaskSave] = useState(""); // "" | "saving" | "saved" | "error"
 
+  const [loaded, setLoaded] = useState(false);
   const load = async () => {
     const [g, t] = await Promise.all([
       ent.Goal.list("-created_date"),
@@ -92,6 +94,7 @@ export default function Goals() {
     ]);
     setGoals(g);
     setTasks(t);
+    setLoaded(true);
     // Opened from Home's Up Next with ?task=<id> or ?goal=<id>
     try {
       const sp = new URLSearchParams(window.location.search);
@@ -399,7 +402,7 @@ export default function Goals() {
           {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="text-muted-foreground"><X className="w-4 h-4" /></button>}
         </div>
       ) : <div className="flex-1" />}
-      <button type="button" onClick={activeTab === "routines" ? () => setRoutineAdd((n) => n + 1) : openAdd} aria-label={addLabel}
+      <button type="button" data-tour="plan-new" onClick={activeTab === "routines" ? () => setRoutineAdd((n) => n + 1) : openAdd} aria-label={addLabel}
         className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
     </div>
   );
@@ -507,7 +510,7 @@ export default function Goals() {
                   {overdueCount > 0 && <><span className="text-[#8F5F65]">{overdueCount} overdue</span> · </>}{weekCount} this week · {completedTasks.length} done
                 </p>
               )}
-              {sortedOpen.length > 0 && <div className="rounded-2xl bg-card border border-border/70 overflow-hidden">{sortedOpen.map(renderTaskRow)}</div>}
+              {sortedOpen.length > 0 && <div data-tour="plan-tasks" className="rounded-2xl bg-card border border-border/70 overflow-hidden">{sortedOpen.map(renderTaskRow)}</div>}
               {openTasks.length === 0 && tasks.length > 0 && <p className="text-muted-foreground text-sm p-3 text-center">All caught up. Nothing open.</p>}
               {completedTasks.length > 0 && (
                 <div>
@@ -916,6 +919,7 @@ export default function Goals() {
         })()}
       </div>
     </div>
+    {activeTab === "tasks" && !showingDetail && <SpotlightTour id="plan" ready={loaded} />}
     {taskMenu && (
       <div className="fixed inset-0 z-[70] bg-black/30 flex items-end md:items-center justify-center" onClick={() => setTaskMenu(null)}>
         <div onClick={(e) => e.stopPropagation()} className="w-full md:max-w-sm bg-background rounded-t-3xl md:rounded-3xl px-5 pt-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 18px)" }}>

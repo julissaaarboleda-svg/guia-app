@@ -992,7 +992,9 @@ export default function Notes({ placesOnly = false }) {
         placesOnly={placesOnly}
         socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} startOpen={socialOpen} toast={toast} />}
       />
-      {!placesOnly && <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />}
+      {placesOnly
+        ? <SpotlightTour id="places" ready={!loading} />
+        : <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />}
       <NewCollectionSheet
         open={showNewCollection}
         onClose={() => setShowNewCollection(false)}
