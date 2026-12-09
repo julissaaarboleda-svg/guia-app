@@ -11,7 +11,7 @@ export default function PageHeader({ title, subtitle, onBack, actions, below }) 
             </button>
           )}
           <div className="min-w-0">
-            <h1 className="font-heading text-[30px] leading-tight text-foreground font-bold truncate">{title}</h1>
+            <h1 className="font-heading text-[1.5rem] sm:text-[1.75rem] leading-tight text-foreground font-semibold truncate">{title}</h1>
             {subtitle && <p className="font-heading italic text-[15px] text-muted-foreground mt-0.5">{subtitle}</p>}
           </div>
         </div>
