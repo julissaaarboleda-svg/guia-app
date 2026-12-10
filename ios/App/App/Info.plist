@@ -48,6 +48,8 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Guía turns what you say into text so it can sort your voice notes into tasks, plans and lists.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Guía uses the microphone when you record a voice note to add tasks, plans and ideas.</string>
 	<key>NSCameraUsageDescription</key>

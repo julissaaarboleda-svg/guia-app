@@ -7,6 +7,7 @@ import PlaceFields from "@/components/calendar/PlaceFields";
 import { loadSocial, socialCache, makePlan, initials, colorFor } from "@/lib/social";
 import { canRecord, pickMime, audioForAI } from "@/lib/voiceAudio";
 import { saveCapture } from "@/lib/captureSave";
+import { isNative, platform, startNativeSpeech } from "@/lib/nativeSpeech";
 
 const MAX_SECONDS = 120;
 // The phone's own speech-to-text, run alongside the recording.
@@ -74,12 +75,39 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
     const m = media.current;
     clearInterval(m.timer); cancelAnimationFrame(m.raf);
     try { m.sr?.stop(); } catch { /* already stopped */ }
+    try { m.native?.stop(); } catch { /* already stopped */ }
     try { m.stream?.getTracks().forEach((t) => t.stop()); } catch { /* already stopped */ }
     try { m.ctx?.close(); } catch { /* already closed */ }
   };
 
   const start = async () => {
     setErr("");
+    // In the installed app the phone's own speech-to-text does the listening.
+    if (isNative()) {
+      const words = (w) => { media.current.words = w; setLive(w); setLevels(Array.from({ length: 9 }, () => 0.25 + Math.random() * 0.6)); };
+      const native = await startNativeSpeech(words);
+      if (native) {
+        media.current = { native, words: "", t0: Date.now() };
+        // Android can't share the microphone, so only iPhone and iPad also keep a recording to replay.
+        if (platform() === "ios" && canRecord()) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const mime = pickMime(); const chunks = [];
+            const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+            mr.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+            mr.onstop = () => { media.current.blob = new Blob(chunks, { type: (mr.mimeType || mime || "audio/mp4").split(";")[0] }); };
+            mr.start(); Object.assign(media.current, { stream, mr });
+          } catch { /* the words are what matter */ }
+        }
+        media.current.timer = setInterval(() => {
+          const s = Math.round((Date.now() - media.current.t0) / 1000); setSecs(s);
+          setLevels((l) => l.map((x) => Math.max(0.12, x * 0.82)));
+          if (s >= MAX_SECONDS) stop();
+        }, 250);
+        setLive(""); setSecs(0); setPhase("recording");
+        return;
+      }
+    }
     if (!canRecord()) { setErr("This device can't record here. Type it instead."); setPhase("type"); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -133,7 +161,27 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
       setErr("Guía needs microphone access to record. You can allow it in your phone's settings, or type it instead.");
     }
   };
-  const stop = () => { const mr = media.current.mr; if (mr && mr.state === "recording") mr.stop(); setPhase("thinking"); };
+  const stop = () => {
+    const m = media.current;
+    if (m.native) {
+      setPhase("thinking");
+      const seconds = Math.round((Date.now() - m.t0) / 1000);
+      try { if (m.mr && m.mr.state === "recording") m.mr.stop(); } catch { /* fine */ }
+      // Let the last words and the recording land, then sort.
+      setTimeout(async () => {
+        await m.native.stop();
+        clearInterval(m.timer);
+        try { m.stream?.getTracks().forEach((t) => t.stop()); } catch { /* stopped */ }
+        const spoken = (m.words || "").trim();
+        if (m.blob && m.blob.size > 1000) setRec({ blob: m.blob, url: URL.createObjectURL(m.blob), seconds });
+        media.current = {};
+        if (!spoken) { setErr("I didn't catch any words. Try again a little closer, or type it."); setPhase("record"); return; }
+        think({ text: spoken, spoken: true });
+      }, 700);
+      return;
+    }
+    const mr = m.mr; if (mr && mr.state === "recording") mr.stop(); setPhase("thinking");
+  };
 
   const think = async ({ blob, text, spoken }) => {
     setPhase("thinking"); setErr("");
