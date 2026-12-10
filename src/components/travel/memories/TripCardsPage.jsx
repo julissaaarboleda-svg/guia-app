@@ -59,6 +59,39 @@ function shortQuote(text) {
   return `${cut.slice(0, cut.lastIndexOf(" ") > 60 ? cut.lastIndexOf(" ") : 117)}…`;
 }
 
+// "Sugarloaf Mountain (Pão de Açúcar)" → "Sugarloaf Mountain"; long names end in "…".
+function shortName(name) {
+  const n = String(name || "").replace(/\s*\(.*\)\s*$/, "").trim() || String(name || "");
+  return n.length > 22 ? `${n.slice(0, 21).trimEnd()}…` : n;
+}
+
+// The image saver (html2canvas) blurs and can stretch background photos. Before
+// saving, each photo is cropped to its exact box at full output size and drawn
+// as a plain image, which it renders sharp.
+async function sharpenCovers(root, scale) {
+  const nodes = [...root.querySelectorAll("[data-cover]")];
+  await Promise.all(nodes.map(async (node) => {
+    const src = node.getAttribute("data-cover");
+    const r = node.getBoundingClientRect();
+    if (!src || !r.width || !r.height) return;
+    const im = await new Promise((resolve) => { const x = new Image(); x.crossOrigin = "anonymous"; x.onload = () => resolve(x); x.onerror = () => resolve(null); x.src = src; });
+    if (!im) return;
+    const W = Math.round(r.width * scale), H = Math.round(r.height * scale);
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d"); ctx.imageSmoothingQuality = "high";
+    const k = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+    const dw = im.naturalWidth * k, dh = im.naturalHeight * k;
+    ctx.drawImage(im, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    let url; try { url = c.toDataURL("image/jpeg", 0.92); } catch { return; }
+    const out = node.ownerDocument.createElement("img");
+    out.src = url;
+    out.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;border-radius:inherit;";
+    node.style.background = "none";
+    node.insertBefore(out, node.firstChild);
+    await new Promise((res) => { if (out.complete) res(); else { out.onload = res; out.onerror = res; } });
+  }));
+}
+
 function Headline({ lead, accent }) {
   return (
     <p className="font-heading" style={{ fontSize: "1.9em", lineHeight: 1.05, margin: "0.25em 0 0.5em", fontWeight: 400, color: INK }}>
@@ -207,7 +240,7 @@ function CardView({ w, kind, data, img, logo }) {
       <Headline lead={data.lead} accent={data.accent} />
 
       {kind === "trip" && (
-        <div style={{ flex: 1, minHeight: 0, borderRadius: "0.5em", background: img(data.cover) ? `url(${img(data.cover)}) center/cover no-repeat` : "#7D8A53" }} />
+        <div data-cover={img(data.cover) || undefined} style={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden", borderRadius: "0.5em", background: img(data.cover) ? `url(${img(data.cover)}) center/cover no-repeat` : "#7D8A53" }} />
       )}
       {kind === "route" && <RouteArt points={data.points} loading={data.loading} pendingRef={data.pendingRef} />}
       {kind === "cities" && (
@@ -228,9 +261,10 @@ function CardView({ w, kind, data, img, logo }) {
           gridTemplateColumns: data.places.length === 1 ? "1fr" : "1fr 1fr",
           gridTemplateRows: data.places.length > 2 ? "1fr 1fr" : "1fr" }}>
           {data.places.map((p, i) => (
-            <div key={i} style={{ position: "relative", overflow: "hidden", borderRadius: "0.4em", background: p.image ? `url(${img(p.image)}) center/cover no-repeat` : "#7D8A53" }}>
-              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", padding: "0.3em 0.5em" }}>
-                <span className="font-body" style={{ fontSize: "0.65em", color: "#fff", display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</span>
+            <div key={i} data-cover={p.image ? img(p.image) : undefined} style={{ position: "relative", overflow: "hidden", borderRadius: "0.4em", background: p.image ? `url(${img(p.image)}) center/cover no-repeat` : "#7D8A53" }}>
+              {/* Shortened in code, not with CSS ellipsis: the saved image draws text a little lower, and ellipsis clipped it. */}
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", height: "1.7em", display: "flex", alignItems: "center", padding: "0 0.5em", zIndex: 1 }}>
+                <span className="font-body" style={{ fontSize: "0.62em", lineHeight: 1.6, color: "#fff", whiteSpace: "nowrap" }}>{shortName(p.name)}</span>
               </div>
             </div>
           ))}
@@ -241,7 +275,7 @@ function CardView({ w, kind, data, img, logo }) {
           gridTemplateColumns: data.photos.length >= 2 ? "2fr 1fr" : "1fr",
           gridTemplateRows: data.photos.length >= 3 ? "1fr 1fr" : "1fr" }}>
           {data.photos.map((url, i) => (
-            <div key={i} style={{ borderRadius: "0.4em", background: `url(${img(url)}) center/cover no-repeat`, gridRow: i === 0 && data.photos.length >= 3 ? "1 / span 2" : undefined }} />
+            <div key={i} data-cover={img(url)} style={{ position: "relative", overflow: "hidden", borderRadius: "0.4em", background: `url(${img(url)}) center/cover no-repeat`, gridRow: i === 0 && data.photos.length >= 3 ? "1 / span 2" : undefined }} />
           ))}
         </div>
       )}
@@ -424,7 +458,8 @@ export default function TripCardsPage({ trip, onBack }) {
     for (let t = 0; t < 48 && (routeLoadingRef.current || tilesPendingRef.current > 0); t += 1) await new Promise((r) => setTimeout(r, 250));
     const { default: html2canvas } = await import("html2canvas");
     const el = frameRefs.current[i];
-    const canvas = await html2canvas(el, { scale: 1080 / el.offsetWidth, useCORS: true, backgroundColor: null, logging: false });
+    const scale = 1080 / el.offsetWidth;
+    const canvas = await html2canvas(el, { scale, useCORS: true, backgroundColor: null, logging: false, onclone: (doc, clone) => sharpenCovers(clone, scale) });
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
     return new File([blob], `${slug}-${cards[i].kind}-${size}.png`, { type: "image/png" });
   };
