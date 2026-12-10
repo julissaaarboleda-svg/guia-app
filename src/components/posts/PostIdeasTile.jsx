@@ -4,7 +4,7 @@ import { Plus, ChevronRight, Lightbulb, Check, ImagePlus, Loader2 } from "lucide
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import PostSheet, { PostSheetFrame } from "@/components/posts/PostSheet";
-import { PostThumb } from "@/components/posts/PostDaySheet";
+import { PostThumb, PostViewSheet } from "@/components/posts/PostDaySheet";
 import { TILE } from "@/components/notes/CollectionCard";
 import { statusOf, fmtDate } from "@/lib/posts";
 
@@ -13,7 +13,8 @@ import { statusOf, fmtDate } from "@/lib/posts";
 export default function PostIdeasTile() {
   const [posts, setPosts] = useState(null);
   const [list, setList] = useState(false);
-  const [open, setOpen] = useState(null); // a post, or {} for a new idea
+  const [open, setOpen] = useState(null); // a post to edit, or {} for a new idea
+  const [viewing, setViewing] = useState(null); // a post to look at first
   // Your chosen cover is kept in your preferences ("" means automatic: latest post photo).
   const [prefs, setPrefs] = useState(null);
   const [coverSheet, setCoverSheet] = useState(false);
@@ -75,7 +76,7 @@ export default function PostIdeasTile() {
         </span>
       </button>
 
-      {list && !open && (
+      {list && !open && !viewing && (
         <PostSheetFrame title="Post ideas" onClose={() => setList(false)}>
           <div className="flex items-center justify-between mb-2">
             <button type="button" onClick={() => setCoverSheet(true)} className="text-[12.5px] text-muted-foreground underline decoration-dotted underline-offset-2">Change cover</button>
@@ -86,7 +87,7 @@ export default function PostIdeasTile() {
               {shown.map((p, i) => {
                 const posted = statusOf(p) === "posted";
                 return (
-                  <button key={p.id} type="button" onClick={() => setOpen(p)} className={`w-full flex items-center gap-3 px-3 py-2.5 text-left ${i ? "border-t border-border/60" : ""} ${posted ? "opacity-60" : ""}`}>
+                  <button key={p.id} type="button" onClick={() => setViewing(p)} className={`w-full flex items-center gap-3 px-3 py-2.5 text-left ${i ? "border-t border-border/60" : ""} ${posted ? "opacity-60" : ""}`}>
                     <PostThumb post={p} className="w-10" />
                     <span className="flex-1 min-w-0">
                       <span className={`block text-[14px] truncate ${posted ? "line-through text-muted-foreground" : "text-foreground"}`}>{p.title}</span>
@@ -131,9 +132,14 @@ export default function PostIdeasTile() {
           <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }} />
         </PostSheetFrame>
       )}
+      {viewing && !open && (
+        <PostViewSheet post={viewing} onClose={() => setViewing(null)}
+          onEdit={(p) => setOpen(p)}
+          onChange={(p) => { setViewing(p); setPosts((all) => all.map((x) => (x.id === p.id ? p : x))); }} />
+      )}
       {open && (
         <PostSheet initial={open.id ? open : {}} allPosts={posts} onClose={() => setOpen(null)}
-          onSaved={(p) => { setPosts((all) => (p ? [p, ...all.filter((x) => x.id !== p.id)] : all.filter((x) => x.id !== open.id))); setOpen(null); }} />
+          onSaved={(p) => { setPosts((all) => (p ? [p, ...all.filter((x) => x.id !== p.id)] : all.filter((x) => x.id !== open.id))); setOpen(null); setViewing(p && open.id ? p : null); }} />
       )}
     </>
   );

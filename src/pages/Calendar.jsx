@@ -12,7 +12,7 @@ import { loadSocial, socialCache, families as fetchFamilies, createFamily, updat
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes, turning, possessive, birthdayName, looksLikeBirthday } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 import PostSheet from "@/components/posts/PostSheet";
-import PostDaySheet from "@/components/posts/PostDaySheet";
+import PostDaySheet, { PostViewSheet } from "@/components/posts/PostDaySheet";
 import PostsView, { IdeasSheet } from "@/components/posts/PostsView";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 
@@ -882,8 +882,13 @@ export default function CalendarPage() {
           onNew={(d) => setSheet({ kind: "post", initial: { date: d }, back: d })}
           onChange={putPost} />
       )}
+      {sheet?.kind === "postview" && (
+        <PostViewSheet post={sheet.post} onClose={() => setSheet({ kind: "ideas" })}
+          onEdit={(p) => setSheet({ kind: "post", initial: p })}
+          onChange={(p) => { putPost(p); setSheet({ kind: "postview", post: p }); }} />
+      )}
       {sheet?.kind === "ideas" && (
-        <IdeasSheet posts={data.posts} onClose={() => setSheet(null)} onOpen={(p) => setSheet({ kind: "post", initial: p })} onNew={() => setSheet({ kind: "post", initial: {} })} />
+        <IdeasSheet posts={data.posts} onClose={() => setSheet(null)} onOpen={(p) => setSheet({ kind: "postview", post: p })} onNew={() => setSheet({ kind: "post", initial: {} })} />
       )}
       {sheet?.kind === "post" && (
         <PostSheet initial={sheet.initial} allPosts={data.posts} onClose={() => setSheet(sheet.back ? { kind: "postday", date: sheet.back } : null)}

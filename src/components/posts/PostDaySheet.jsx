@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Music, Camera, Link2, ExternalLink, Copy, Check, Plus, Lightbulb, ChevronRight } from "lucide-react";
+import { Music, Camera, Link2, ExternalLink, Copy, Check, Plus, Lightbulb, ChevronRight, CalendarDays } from "lucide-react";
+import { DatePickerSheet } from "@/components/DateField";
 import { ent } from "@/lib/freshEntities";
 import PlatformIcon from "@/components/posts/PlatformIcon";
 import { PostSheetFrame, useCopied, field } from "@/components/posts/PostSheet";
@@ -21,7 +22,8 @@ export function PostThumb({ post, className = "w-[88px]" }) {
     : <span className={`${className} aspect-[4/5] rounded-xl flex-shrink-0`} style={{ background: "linear-gradient(160deg,#ECCCD0,#B98A92)" }} />;
 }
 
-function PostCard({ post, onEdit, onChange, focusShoot }) {
+function PostCard({ post, onEdit, onChange, focusShoot, big }) {
+  const [picking, setPicking] = useState(false);
   const [asking, setAsking] = useState(false);
   const [link, setLink] = useState("");
   const [copied, copy] = useCopied();
@@ -32,15 +34,28 @@ function PostCard({ post, onEdit, onChange, focusShoot }) {
     setAsking(false);
     try { await ent.Post.update(post.id, patch); } catch { /* shows again on reload */ }
   };
+  const schedule = async (d) => {
+    if (!d) return;
+    const patch = { date: d, ...(post.time ? {} : { time: "12:00" }) };
+    onChange({ ...post, ...patch });
+    try { await ent.Post.update(post.id, patch); } catch { /* shows again on reload */ }
+  };
   const row = "flex items-center gap-2.5 py-2 border-t border-border/60 text-[13px]";
   const counts = [(post.hashtags || []).length ? `#${post.hashtags.length}` : "", (post.tagged || []).length ? `@${post.tagged.length}` : ""].filter(Boolean).join(" · ");
   return (
     <div className="py-1">
+      {big && (
+        post.photo_url
+          ? <img src={post.photo_url} alt="" className="w-full aspect-[4/5] max-h-[46dvh] object-cover rounded-2xl mb-3" />
+          : <span className="block w-full h-28 rounded-2xl mb-3" style={{ background: "linear-gradient(160deg,#ECCCD0,#B98A92)" }} />
+      )}
       <div className="flex gap-3">
-        <PostThumb post={post} />
+        {!big && <PostThumb post={post} />}
         <div className="min-w-0 flex-1">
-          <p className="font-heading text-[17px] leading-tight text-foreground">{post.title}</p>
-          <p className="text-[12.5px] text-muted-foreground mt-1">{focusShoot ? "Shoot" : "Post"} · {fmtDate(focusShoot ? post.shoot_date : post.date)}{(focusShoot ? post.shoot_time : post.time) ? ` · ${fmtTime(focusShoot ? post.shoot_time : post.time)}` : ""}</p>
+          <p className={`font-heading leading-tight text-foreground ${big ? "text-[20px]" : "text-[17px]"}`}>{post.title}</p>
+          {(focusShoot ? post.shoot_date : post.date) ? (
+            <p className="text-[12.5px] text-muted-foreground mt-1">{focusShoot ? "Shoot" : "Post"} · {fmtDate(focusShoot ? post.shoot_date : post.date)}{(focusShoot ? post.shoot_time : post.time) ? ` · ${fmtTime(focusShoot ? post.shoot_time : post.time)}` : ""}</p>
+          ) : <p className="text-[12.5px] text-muted-foreground mt-1">Not scheduled yet</p>}
           {(post.platforms || []).length > 0 && (
             <div className="flex flex-wrap gap-1.5 mt-2">
               {post.platforms.map((id) => <span key={id} className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-[11.5px]"><PlatformIcon id={id} className="w-3 h-3" /> {platformName(id)}</span>)}
@@ -93,7 +108,9 @@ function PostCard({ post, onEdit, onChange, focusShoot }) {
       ) : (
         <div className="flex gap-2 mt-3">
           <button type="button" onClick={() => onEdit(post)} className="flex-1 border border-border rounded-full py-2.5 text-[13.5px] bg-card">Edit</button>
-          {st === "posted" ? (
+          {st !== "posted" && !post.date ? (
+            <button type="button" onClick={() => setPicking(true)} className="flex-1 bg-[#A7773F] text-white rounded-full py-2.5 text-[13.5px] inline-flex items-center justify-center gap-1.5"><CalendarDays className="w-4 h-4" /> Schedule</button>
+          ) : st === "posted" ? (
             isUrl(post.live_link)
               ? <a href={post.live_link} target="_blank" rel="noopener noreferrer" className="flex-1 bg-[#A7773F] text-white rounded-full py-2.5 text-[13.5px] text-center inline-flex items-center justify-center gap-1">Open post <ExternalLink className="w-3.5 h-3.5" /></a>
               : <button type="button" onClick={() => setAsking(true)} className="flex-1 border border-[#A7773F]/40 text-[#A7773F] rounded-full py-2.5 text-[13.5px]">Add post link</button>
@@ -102,7 +119,18 @@ function PostCard({ post, onEdit, onChange, focusShoot }) {
           )}
         </div>
       )}
+      <DatePickerSheet open={picking} value="" min={new Date().toISOString().slice(0, 10)} title="Schedule this post" onPick={schedule} onClose={() => setPicking(false)} />
     </div>
+  );
+}
+
+// One post or idea on its own: see it first, then edit, schedule or mark posted.
+export function PostViewSheet({ post, onClose, onEdit, onChange }) {
+  if (!post) return null;
+  return (
+    <PostSheetFrame title={statusOf(post) === "posted" ? "Posted" : post.date ? "Scheduled post" : "Post idea"} onClose={onClose}>
+      <PostCard post={post} big onEdit={onEdit} onChange={onChange} />
+    </PostSheetFrame>
   );
 }
 
