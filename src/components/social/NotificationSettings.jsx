@@ -85,7 +85,12 @@ export default function NotificationSettings() {
       ) : (
         <>
           <p className="text-[13px] text-muted-foreground mt-1 leading-[1.5]">Get a heads-up when a friend sends a request, shares a place, or invites you to a plan.</p>
-          {st.state === "home-screen" ? <HomeScreenSteps /> : st.state === "not-ready" ? (
+          {st.state === "app" ? (
+            <div className="bg-[#F3E8D6] rounded-xl px-3 py-2.5 mt-3 text-[13px] text-[#5A4630] flex gap-2">
+              <Info className="w-[17px] h-[17px] text-[#A7773F] flex-shrink-0 mt-px" />
+              <span>Notifications in the app are coming in an update. Until then, the calendar sync and friend alerts on Home keep you posted.</span>
+            </div>
+          ) : st.state === "home-screen" ? <HomeScreenSteps /> : st.state === "not-ready" ? (
             <div className="bg-[#F3E8D6] rounded-xl px-3 py-2.5 mt-3 text-[13px] text-[#5A4630] flex gap-2">
               <Info className="w-[17px] h-[17px] text-[#A7773F] flex-shrink-0 mt-px" />
               <span>Phone notifications are coming soon. You'll be able to turn them on right here, and What's new will let you know.</span>

@@ -1,0 +1,22 @@
+{
+  "appId": "com.julissaa.guia",
+  "appName": "Guía",
+  "webDir": "dist",
+  "backgroundColor": "#F7F3EC",
+  "server": {
+    "url": "https://guiaapp.netlify.app",
+    "cleartext": false,
+    "allowNavigation": ["guiaapp.netlify.app", "*.netlify.app"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Guía",
+    "backgroundColor": "#F7F3EC",
+    "allowsLinkPreview": false,
+    "appendUserAgent": "GuiaApp/iOS"
+  },
+  "android": {
+    "backgroundColor": "#F7F3EC",
+    "appendUserAgent": "GuiaApp/Android"
+  }
+}

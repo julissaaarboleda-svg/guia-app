@@ -6,6 +6,8 @@ const call = (action, args = {}) => base44.integrations.Core.Social({ action, ..
 
 export const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 export const isStandalone = () => window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+// Running inside the App Store / Google Play app (the wrapper adds "GuiaApp" to its user agent).
+export const isNativeApp = () => /GuiaApp\//.test(navigator.userAgent || "");
 export const pushSupported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 export function registerSW() {
@@ -25,6 +27,7 @@ async function currentSub() {
 
 // "home-screen" (iPhone in Safari) | "unsupported" | "blocked" | "not-ready" | "off" | "on"
 export async function pushState() {
+  if (isNativeApp()) return { state: "app" }; // the app gets native notifications in a later update
   if (isIOS() && !isStandalone()) return { state: "home-screen" };
   if (!pushSupported()) return { state: "unsupported" };
   if (Notification.permission === "denied") return { state: "blocked" };
