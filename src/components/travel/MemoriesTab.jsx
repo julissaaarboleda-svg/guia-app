@@ -1,11 +1,11 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Plus, Camera, PencilLine, MapPin, Sparkles } from "lucide-react";
+import { Plus, Camera, PencilLine, MapPin, Sparkles, Star } from "lucide-react";
 import { parseISO, format } from "date-fns";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { visiblePlaces, visibleMedia } from "@/lib/memoryUtils";
-import FavoritePlacesPage from "./memories/FavoritePlacesPage";
+import { visibleMedia, wentPlaces, otherSavedPlaces, starPatch } from "@/lib/memoryUtils";
+import PlacesByDay from "./memories/PlacesByDay";
 import PhotosVideosPage from "./memories/PhotosVideosPage";
 import NotesReflectionsPage from "./memories/NotesReflectionsPage";
 import TripCardsPage from "./memories/TripCardsPage";
@@ -26,7 +26,6 @@ export default function MemoriesTab({ trip, onUpdate }) {
 
   const media = visibleMedia(trip);
   const photos = media.filter((m) => m.type === "photo");
-  const places = visiblePlaces(trip);
   const notes = useMemo(
     () => (trip.journal_entries || []).slice().sort((a, b) => (a.date || "").localeCompare(b.date || "")),
     [trip.journal_entries]
@@ -37,11 +36,22 @@ export default function MemoriesTab({ trip, onUpdate }) {
     [trip.itinerary]
   );
   const todayStr = format(new Date(), "yyyy-MM-dd");
+  // Places you went, straight from the itinerary (days that have happened).
+  const went = useMemo(() => wentPlaces(trip, todayStr), [trip, todayStr]);
+  const others = useMemo(() => otherSavedPlaces(trip, went), [trip, went]);
+  const placeCount = went.length + others.length;
+  const saveTrip = async (patch) => {
+    onUpdate({ ...trip, ...patch });
+    try { const res = await ent.Trip.update(trip.id, patch); if (res) onUpdate(res); } catch { /* shows again on reload */ }
+  };
+  const toggleStar = (p) => saveTrip(starPatch(trip, p));
+  const unstarOther = (o) => saveTrip({ memory_places: (trip.memory_places || []).filter((x) => x.id !== o.id) });
+  const hidePlace = (p) => saveTrip({ memory_hidden: [...new Set([...(trip.memory_hidden || []), p.key])], ...(p.starred ? starPatch(trip, p) : {}) });
   const defaultDate = activeDay || (days.some((d) => d.date === todayStr) ? todayStr : "");
 
-  // Day groups for the "All" feed: every date that has a photo or note.
+  // Day groups for the "All" feed: every date that has a photo, note or place.
   const groups = useMemo(() => {
-    const dates = new Set([...photos.filter((p) => p.date).map((p) => p.date), ...notes.filter((n) => n.date).map((n) => n.date)]);
+    const dates = new Set([...photos.filter((p) => p.date).map((p) => p.date), ...notes.filter((n) => n.date).map((n) => n.date), ...went.map((p) => p.date)]);
     return [...dates].sort().map((date) => {
       const d = days.find((x) => x.date === date);
       return {
@@ -50,11 +60,12 @@ export default function MemoriesTab({ trip, onUpdate }) {
         city: d?.city || (trip.cities || [])[0] || "",
         photos: photos.filter((p) => p.date === date),
         notes: notes.filter((n) => n.date === date),
+        places: went.filter((p) => p.date === date),
       };
     });
-  }, [photos, notes, days, trip.cities]);
+  }, [photos, notes, days, trip.cities, went]);
   const undatedPhotos = photos.filter((p) => !p.date);
-  const nothing = photos.length === 0 && notes.length === 0 && places.length === 0;
+  const nothing = photos.length === 0 && notes.length === 0 && placeCount === 0;
 
   useEffect(() => {
     document.querySelector("main")?.scrollTo({ top: 0 });
@@ -108,7 +119,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
     { id: "all", label: "All" },
     { id: "photos", label: `Photos ${photos.length}` },
     { id: "notes", label: `Notes ${notes.length}` },
-    { id: "places", label: `Places ${places.length}` },
+    { id: "places", label: `Places ${placeCount}` },
   ];
 
   return (
@@ -180,7 +191,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
 
       {filter === "photos" && <PhotosVideosPage embedded trip={trip} onUpdate={onUpdate} defaultDate={defaultDate} />}
       {filter === "notes" && <NotesReflectionsPage key={noteOpen} embedded autoOpen={noteOpen > 0} initialDay={activeDay} trip={trip} onUpdate={onUpdate} />}
-      {filter === "places" && <FavoritePlacesPage embedded trip={trip} onUpdate={onUpdate} />}
+      {filter === "places" && <PlacesByDay went={went} others={others} onStar={toggleStar} onStarOther={unstarOther} onHide={hidePlace} />}
 
       {filter === "all" && (
         <div className="space-y-5">
@@ -219,28 +230,23 @@ export default function MemoriesTab({ trip, onUpdate }) {
                   </div>
                 </div>
               ))}
+              {g.places.length > 0 && (
+                <div className="mt-2.5">
+                  <p className="font-body text-[11px] text-muted-foreground mb-1.5">Where you went</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {g.places.map((p) => (
+                      <button key={p.key} type="button" onClick={() => toggleStar(p)} aria-pressed={p.starred} aria-label={`${p.name}${p.starred ? ", starred" : ""}. Tap to ${p.starred ? "unstar" : "star"}`}
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12px] text-foreground max-w-full ${p.starred ? "border-[#A7773F]/30 bg-[#A7773F]/10" : "border-border bg-card"}`}>
+                        {p.starred && <Star className="w-3 h-3 text-[#A7773F] fill-[#A7773F] flex-shrink-0" />}
+                        <span className="truncate">{p.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
           ))}
 
-          {places.length > 0 && (
-            <section>
-              <div className="flex items-baseline justify-between mb-2">
-                <h4 className="font-heading text-[17px] text-foreground">Saved places</h4>
-                <button onClick={() => setFilter("places")} className="font-body text-[11px] text-muted-foreground">See all →</button>
-              </div>
-              <div className="space-y-2">
-                {places.slice(0, 3).map((p) => (
-                  <div key={p.id} className="flex items-center gap-3 bg-card border border-border rounded-xl p-2.5">
-                    <div className="w-11 h-11 rounded-lg bg-muted overflow-hidden flex-shrink-0">{p.image && <img src={p.image} alt="" className="w-full h-full object-cover" />}</div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">{p.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{p.city}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
         </div>
       )}
 

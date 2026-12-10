@@ -96,3 +96,53 @@ export function visibleNotes(trip) {
   const highlights = (trip?.recap?.highlights || []).map((h) => ({ text: h.text, favorited: false }));
   return highlights;
 }
+
+// ---- Places you went: filled from the itinerary, in day order ----
+// Every restaurant, café, sight or activity on a day that has happened.
+// Flights, stays and notes are left out. Stars are kept in trip.memory_starred,
+// places you skipped in trip.memory_hidden. Places saved the old way
+// (memory_places) count as starred.
+const SKIP = /flight|airline|airport|hotel|check-in|check-out|\bstay\b|train|transfer|uber|taxi|bus\b|reminder|note/i;
+const norm = (s) => String(s || "").trim().toLowerCase();
+export const placeKey = (date, name) => `${String(date || "").slice(0, 10)}|${norm(name)}`;
+
+export function wentPlaces(trip, todayIso) {
+  const saved = trip?.memory_places || [];
+  const starred = new Set(trip?.memory_starred || []);
+  const hidden = new Set(trip?.memory_hidden || []);
+  const out = [];
+  for (const d of trip?.itinerary || []) {
+    if (!d?.date || (todayIso && String(d.date).slice(0, 10) > todayIso)) continue;
+    for (const a of d.activities || []) {
+      const name = String(a.name || a.activity || "").trim();
+      if (!name || SKIP.test(`${a.activity || ""} ${a.name || ""}`)) continue;
+      const key = placeKey(d.date, name);
+      if (hidden.has(key) || out.some((p) => p.key === key)) continue;
+      const label = a.name && a.activity && norm(a.activity) !== norm(a.name) ? a.activity : "";
+      out.push({
+        key, name, label, location: a.location || "", date: String(d.date).slice(0, 10), dayNum: d.day, city: d.city || "",
+        category: categoryFromActivity(a), image: a.image || "",
+        starred: starred.has(key) || saved.some((s) => norm(s.name) === norm(name)),
+      });
+    }
+  }
+  return out;
+}
+
+// Saved places that aren't on the itinerary (saved from the wishlist).
+export function otherSavedPlaces(trip, went) {
+  const names = new Set((went || []).map((p) => norm(p.name)));
+  return (trip?.memory_places || []).filter((s) => s.name && !names.has(norm(s.name)));
+}
+
+// The change to save when a place's star is tapped.
+export function starPatch(trip, place) {
+  const starredList = trip?.memory_starred || [];
+  if (place.starred) {
+    return {
+      memory_starred: starredList.filter((k) => k !== place.key),
+      memory_places: (trip?.memory_places || []).filter((s) => norm(s.name) !== norm(place.name)),
+    };
+  }
+  return { memory_starred: [...new Set([...starredList, place.key])] };
+}
