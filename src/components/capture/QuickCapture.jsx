@@ -9,6 +9,8 @@ import { canRecord, pickMime, audioForAI } from "@/lib/voiceAudio";
 import { saveCapture } from "@/lib/captureSave";
 
 const MAX_SECONDS = 120;
+// The phone's own speech-to-text, run alongside the recording.
+const Speech = typeof window !== "undefined" ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
 const TYPES = [["task", "Task"], ["event", "Calendar"], ["note", "Note"], ["post", "Post idea"], ["grocery", "Grocery"]];
 const TAG = {
   task: "bg-[#EEF0E6] text-[#566033]", event: "bg-[#F3E9DC] text-[#8A5F27]", note: "bg-[#EFE9DF] text-[#6F6760]",
@@ -56,6 +58,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
   const [typed, setTyped] = useState("");
   const [rec, setRec] = useState(null); // { blob, url, seconds }
   const [transcript, setTranscript] = useState("");
+  const [live, setLive] = useState(""); // words heard so far while recording
   const [items, setItems] = useState([]);
   const [editing, setEditing] = useState(-1);
   const [friends, setFriends] = useState(socialCache()?.friends || []);
@@ -70,6 +73,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
   const stopAll = () => {
     const m = media.current;
     clearInterval(m.timer); cancelAnimationFrame(m.raf);
+    try { m.sr?.stop(); } catch { /* already stopped */ }
     try { m.stream?.getTracks().forEach((t) => t.stop()); } catch { /* already stopped */ }
     try { m.ctx?.close(); } catch { /* already closed */ }
   };
@@ -90,7 +94,11 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
         if (blob.size < 1000 || seconds < 1) { setErr("That was too short. Try again."); setPhase("record"); media.current = {}; return; }
         const r = { blob, url: URL.createObjectURL(blob), seconds };
         setRec(r);
-        think({ blob: r.blob });
+        // Give speech-to-text a moment to hand over its last words.
+        setTimeout(() => {
+          const spoken = (media.current.words || "").trim();
+          think(spoken ? { text: spoken, spoken: true } : { blob: r.blob });
+        }, 700);
       };
       // Live level bars.
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -100,6 +108,24 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
       const tick = () => { an.getByteFrequencyData(data); setLevels(Array.from({ length: 9 }, (_, i) => Math.max(0.12, data[i * 2 + 1] / 255))); media.current.raf = requestAnimationFrame(tick); };
       media.current = { stream, mr, ctx, t0: Date.now(), raf: requestAnimationFrame(tick),
         timer: setInterval(() => { const s = Math.round((Date.now() - media.current.t0) / 1000); setSecs(s); if (s >= MAX_SECONDS) mr.state === "recording" && mr.stop(); }, 250) };
+      // Words, as the phone hears them.
+      if (Speech) {
+        try {
+          const sr = new Speech();
+          sr.continuous = true; sr.interimResults = true; sr.lang = navigator.language || "en-US";
+          sr.onresult = (ev) => {
+            let done = "", now = "";
+            for (let i = 0; i < ev.results.length; i += 1) { const t = ev.results[i][0]?.transcript || ""; if (ev.results[i].isFinal) done += `${t} `; else now += t; }
+            media.current.words = `${done}${now}`.replace(/\s+/g, " ").trim();
+            setLive(media.current.words);
+          };
+          sr.onerror = () => {};
+          sr.onend = () => { if (media.current.mr?.state === "recording") { try { sr.start(); } catch { /* ended for good */ } } };
+          media.current.sr = sr;
+          sr.start();
+        } catch { /* recording still works without it */ }
+      }
+      setLive("");
       setSecs(0);
       mr.start();
       setPhase("recording");
@@ -109,12 +135,12 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
   };
   const stop = () => { const mr = media.current.mr; if (mr && mr.state === "recording") mr.stop(); setPhase("thinking"); };
 
-  const think = async ({ blob, text }) => {
+  const think = async ({ blob, text, spoken }) => {
     setPhase("thinking"); setErr("");
     try {
       const d = new Date();
       const payload = { today: localIso(d), weekday: d.toLocaleDateString("en-US", { weekday: "long" }), friends: friends.map((f) => f.name).slice(0, 80) };
-      if (blob) payload.audio = await audioForAI(blob); else payload.text = text;
+      if (blob) payload.audio = await audioForAI(blob); else { payload.text = text; if (spoken) payload.spoken = true; }
       const out = await base44.integrations.Core.VoiceCapture(payload);
       setTranscript(out.transcript || text || "");
       setItems((out.items || []).map((it, i) => ({ ...it, key: i, on: true, people: matchFriends(it.people, friends), location: "", place_name: it.place || "", place_id: "" })));
@@ -123,10 +149,10 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
     } catch (e) {
       const why = e?.status === 402 || /402/.test(String(e?.message)) ? "You've used this month's AI requests."
         : e?.status === 502 || e?.status === 504 ? "That took too long to sort out. Try a shorter note or type it."
-        : blob ? "Couldn't hear that clearly. Try again or type it." : "Couldn't read that. Try again.";
+        : blob || spoken ? "Couldn't hear that clearly. Try again or type it." : "Couldn't read that. Try again.";
       // Short reason for troubleshooting (status and the server's note).
       setErr(`${why}${e?.status && e.status !== 402 ? ` (${e.status}${e.detail ? `: ${e.detail.slice(0, 80)}` : ""})` : ""}`);
-      setPhase(blob ? "record" : "type");
+      setPhase(blob || spoken ? "record" : "type");
     }
   };
 
@@ -168,6 +194,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                 {levels.map((l, i) => <span key={i} className="rounded-full transition-[height] duration-75" style={{ width: 4, height: `${phase === "recording" ? Math.round(10 + l * 44) : 10}px`, background: i % 2 ? "#C9A47A" : "#A7773F" }} />)}
               </div>
               <p className="text-[13px] text-muted-foreground mb-3 tabular-nums">{phase === "recording" ? `${clockOf(secs)} / 2:00` : "Tap to start"}</p>
+              {phase === "recording" && live && <p className="text-[12.5px] text-foreground/75 italic leading-snug mb-3 line-clamp-3 px-2">“{live}”</p>}
               <div className="flex items-center justify-center gap-6">
                 <button type="button" onClick={() => setPhase("type")} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><Keyboard className="w-4 h-4" /> Type</button>
                 {phase === "recording"

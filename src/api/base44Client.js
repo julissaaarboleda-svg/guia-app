@@ -323,9 +323,9 @@ async function EventFromPost({ url, image, images, today }) {
 }
 
 // Quick capture: a voice note or typed text → { transcript, items }.
-async function VoiceCapture({ audio, text, today, weekday, friends }) {
+async function VoiceCapture({ audio, text, spoken, today, weekday, friends }) {
   const headers = await authHeaders();
-  const res = await checkOk(await fetch(`${API_BASE}/voice-capture`, { method: "POST", headers, body: JSON.stringify({ audio, text, today, weekday, friends }) }));
+  const res = await checkOk(await fetch(`${API_BASE}/voice-capture`, { method: "POST", headers, body: JSON.stringify({ audio, text, spoken, today, weekday, friends }) }));
   return res.json();
 }
 

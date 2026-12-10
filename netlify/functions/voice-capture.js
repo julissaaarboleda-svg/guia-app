@@ -8,6 +8,7 @@
 
 const { GoogleGenAI } = require("@google/genai");
 const { withUsage } = require("../lib/usage.cjs");
+const { claudeEnabled, claudeText, CLAUDE_FAST_MODEL } = require("../lib/ai.cjs");
 
 const CORS = {
   "Content-Type": "application/json",
@@ -18,7 +19,7 @@ const CORS = {
 const reply = (statusCode, body) => ({ statusCode, headers: CORS, body: JSON.stringify(body) });
 const TYPES = ["task", "event", "note", "post", "grocery"];
 
-const prompt = ({ today, weekday, friends, typed }) => `${typed ? `Someone typed this quick note to their planner app:\n"""${typed}"""\n\n` : "This is a voice note someone recorded for their planner app. First write down exactly what they said. "}Today is ${weekday}, ${today}.
+const prompt = ({ today, weekday, friends, typed, spoken }) => `${typed ? `Someone ${spoken ? "said this voice note (written out by their phone's speech-to-text, so fix obvious mishearings)" : "typed this quick note"} to their planner app:\n"""${typed}"""\n\n` : "This is a voice note someone recorded for their planner app. First write down exactly what they said. "}Today is ${weekday}, ${today}.
 Then split it into the separate things they want to remember or do. Return only JSON:
 {"transcript":"","items":[{"type":"task","title":"","date":"YYYY-MM-DD","time":"HH:MM","place":"","people":[""],"notes":""}]}
 Types:
@@ -61,9 +62,20 @@ const handler = async (event, context) => {
   const today = /^\d{4}-\d{2}-\d{2}$/.test(body.today || "") ? body.today : new Date().toISOString().slice(0, 10);
   const weekday = str(body.weekday, 12) || new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
   const friends = (Array.isArray(body.friends) ? body.friends : []).map((f) => str(f, 60)).filter(Boolean);
+  const spoken = !!body.spoken;
   try {
+    // Written words (typed, or spoken and written out by the phone) are sorted by Claude.
+    if (typed && !audio && claudeEnabled()) {
+      const text = await claudeText({ content: prompt({ today, weekday, friends, typed, spoken }), model: CLAUDE_FAST_MODEL, maxTokens: 2000, timeoutMs: 22000 });
+      const found = parseJson(text);
+      if (!found) return reply(502, { error: "Couldn't understand that. Try again." });
+      const transcript = typed;
+      let items = cleanItems(found.items);
+      if (!items.length) items = [{ type: "note", title: transcript.slice(0, 60), date: "", time: "", place: "", people: [], notes: transcript }];
+      return reply(200, { transcript, items });
+    }
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
-    const parts = [...(audio ? [{ inlineData: { mimeType: audio.mimeType || "audio/wav", data: audio.data } }] : []), { text: prompt({ today, weekday, friends, typed }) }];
+    const parts = [...(audio ? [{ inlineData: { mimeType: audio.mimeType || "audio/wav", data: audio.data } }] : []), { text: prompt({ today, weekday, friends, typed, spoken }) }];
     const r = await ai.models.generateContent({ model: "gemini-3.6-flash", contents: [{ role: "user", parts }], config: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } } });
     const found = parseJson(r.text);
     if (!found) return reply(502, { error: "Couldn't understand that. Try again." });
@@ -73,7 +85,7 @@ const handler = async (event, context) => {
     return reply(200, { transcript, items });
   } catch (e) {
     console.error("voice-capture failed:", audio ? `${audio.mimeType} ${String(audio.data).length}b` : "text", e.message);
-    return reply(500, { error: audio ? "Couldn't hear that clearly. Try again." : "Couldn't read that. Try again.", detail: String(e.message || "").slice(0, 160) });
+    return reply(500, { error: audio || spoken ? "Couldn't hear that clearly. Try again." : "Couldn't read that. Try again.", detail: String(e.message || "").slice(0, 160) });
   }
 };
 
