@@ -27,7 +27,7 @@ export async function saveCapture({ items, transcript, recording, ent, base44, m
     try {
       const title = it.title.trim();
       if (it.type === "task") {
-        await ent.Task.create({ title, notes: it.notes || "", priority: "normal", due_date: it.date || "", completed: false });
+        await ent.Task.create({ title, notes: it.notes || "", priority: "normal", due_date: it.date || "", due_time: it.date ? it.time || "" : "", completed: false });
       } else if (it.type === "event") {
         const who = it.people.map((p) => p.name).filter(Boolean);
         await ent.CalEvent.create({

@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-10.2",
+    date: "Dec 10",
+    items: [
+      { icon: "calendar", title: "Tasks can have a time", body: "Add a time next to a task's due date, or just say it (\"call the bank tomorrow at 10\"). Timed tasks sit at their time on your Calendar; ones without a time show after the rest of the day.", link: { label: "Open Calendar", to: "/calendar" } },
+    ],
+  },
+  {
     id: "2026-12-10.1",
     date: "Dec 10",
     items: [

@@ -23,7 +23,7 @@ const prompt = ({ today, weekday, friends, typed, spoken }) => `${typed ? `Someo
 Then split it into the separate things they want to remember or do. Return only JSON:
 {"transcript":"","items":[{"type":"task","title":"","date":"YYYY-MM-DD","time":"HH:MM","place":"","people":[""],"notes":""}]}
 Types:
-- task: something to do ("pay the school", "call the bank"), with a due date if one is said.
+- task: something to do ("pay the school", "call the bank"), with a due date and time if they are said.
 - event: something happening at a time or with people ("lunch with Ana Saturday at noon", "dentist Tuesday 3pm").
 - post: an idea for a social media post ("post idea: chrome nails").
 - grocery: an item to buy at the store ("we need oat milk and eggs" is two grocery items).
@@ -66,7 +66,7 @@ const handler = async (event, context) => {
   try {
     // Written words (typed, or spoken and written out by the phone) are sorted by Claude.
     if (typed && !audio && claudeEnabled()) {
-      const text = await claudeText({ content: prompt({ today, weekday, friends, typed, spoken }), model: CLAUDE_FAST_MODEL, maxTokens: 2000, timeoutMs: 22000 });
+      const text = await claudeText({ content: prompt({ today, weekday, friends, typed, spoken }), model: CLAUDE_FAST_MODEL, maxTokens: 1200, timeoutMs: 22000 });
       const found = parseJson(text);
       if (!found) return reply(502, { error: "Couldn't understand that. Try again." });
       const transcript = typed;

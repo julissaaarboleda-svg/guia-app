@@ -79,6 +79,7 @@ export default function Goals() {
   const [targetDate, setTargetDate] = useState("");
   const [taskPriority, setTaskPriority] = useState("normal");
   const [taskDueDate, setTaskDueDate] = useState("");
+  const [taskDueTime, setTaskDueTime] = useState("");
   const [taskNotes, setTaskNotes] = useState("");
 
   // Inline edit state for detail panel
@@ -160,7 +161,7 @@ export default function Goals() {
     setAdding(true);
     setSelected(null);
     setTitle(""); setCategory("personal"); setTargetDate("");
-    setTaskNotes(""); setTaskPriority("normal"); setTaskDueDate("");
+    setTaskNotes(""); setTaskPriority("normal"); setTaskDueDate(""); setTaskDueTime("");
   };
 
   const addGoal = async () => {
@@ -184,11 +185,11 @@ export default function Goals() {
   const addTask = async () => {
     if (!title.trim()) return;
     const tempId = `temp-${Date.now()}`;
-    const optimistic = { id: tempId, title: title.trim(), notes: taskNotes.trim(), priority: taskPriority, due_date: taskDueDate || undefined, completed: false };
+    const optimistic = { id: tempId, title: title.trim(), notes: taskNotes.trim(), priority: taskPriority, due_date: taskDueDate || undefined, due_time: taskDueDate ? taskDueTime : "", completed: false };
     setTasks(t => [optimistic, ...t]);
-    setAdding(false); setTitle(""); setTaskNotes(""); setTaskPriority("normal"); setTaskDueDate("");
+    setAdding(false); setTitle(""); setTaskNotes(""); setTaskPriority("normal"); setTaskDueDate(""); setTaskDueTime("");
     try {
-      const real = await ent.Task.create({ title: optimistic.title, notes: optimistic.notes, priority: optimistic.priority, due_date: optimistic.due_date, completed: false });
+      const real = await ent.Task.create({ title: optimistic.title, notes: optimistic.notes, priority: optimistic.priority, due_date: optimistic.due_date, due_time: optimistic.due_time, completed: false });
       setTasks(t => t.map(x => x.id === tempId ? real : x));
     } catch {
       setTasks(t => t.filter(x => x.id !== tempId));
@@ -202,7 +203,7 @@ export default function Goals() {
 
   const saveTask = async (data) => {
     setTasks(t => t.map(x => x.id === data.id ? { ...x, ...data } : x));
-    await ent.Task.update(data.id, { title: data.title, notes: data.notes, priority: data.priority, due_date: data.due_date });
+    await ent.Task.update(data.id, { title: data.title, notes: data.notes, priority: data.priority, due_date: data.due_date, due_time: data.due_date ? data.due_time || "" : "" });
   };
 
   const removeGoal = async (id) => {
@@ -266,12 +267,13 @@ export default function Goals() {
   const weekCount = openTasks.filter((t) => ["Today", "This week"].includes(sectionOf(t))).length;
 
   // One list, soonest due first; the due date sits small on the right.
-  const sortedOpen = [...openTasks].sort((a, b) => (a.due_date || "9999").localeCompare(b.due_date || "9999"));
+  const sortedOpen = [...openTasks].sort((a, b) => (`${a.due_date || "9999"}${a.due_time || "~"}` < `${b.due_date || "9999"}${b.due_time || "~"}` ? -1 : 1));
+  const at = (t) => { if (!t.due_time) return ""; const [h, m] = t.due_time.split(":").map(Number); return ` · ${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`; };
   const dueLabel = (t) => {
     if (!t.due_date) return t.completed ? "" : "No date";
     const d = daysFrom(t.due_date);
     if (t.completed) return shortDate(t.due_date);
-    return d === 0 ? "Today" : d === 1 ? "Tomorrow" : shortDate(t.due_date);
+    return `${d === 0 ? "Today" : d === 1 ? "Tomorrow" : shortDate(t.due_date)}${at(t)}`;
   };
   const dueColor = (t) => {
     if (t.completed || !t.due_date) return t.due_date ? "text-muted-foreground" : "text-muted-foreground/60";
@@ -627,9 +629,13 @@ export default function Goals() {
                     </Select>
                   </div>
                   <div>
-                    <label className="text-xs text-muted-foreground mb-1 block">Due date</label>
-                    <DateInput value={taskDueDate} onChange={e => setTaskDueDate(e.target.value)}
-                      className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                    <label className="text-xs text-muted-foreground mb-1 block">Due</label>
+                    <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
+                      <DateInput value={taskDueDate} onChange={e => setTaskDueDate(e.target.value)}
+                        className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                      <input type="time" value={taskDueTime} onChange={e => setTaskDueTime(e.target.value)} disabled={!taskDueDate} aria-label="Time (optional)"
+                        className="w-full bg-card border border-border rounded-xl px-2 py-2 text-foreground text-sm text-center appearance-none outline-none focus:border-ring disabled:opacity-40" />
+                    </div>
                   </div>
                 </div>
                 <div className="quill-notes bg-card border border-border rounded-xl overflow-hidden">
@@ -870,6 +876,8 @@ export default function Goals() {
                   <Calendar className="w-3 h-3 text-muted-foreground" />
                   <DateInput value={td.due_date || ""} onChange={e => editTask({ due_date: e.target.value })}
                     className="text-xs text-muted-foreground bg-transparent outline-none" />
+                  {td.due_date && <input type="time" value={td.due_time || ""} onChange={e => editTask({ due_time: e.target.value })} aria-label="Time (optional)"
+                    className="text-xs text-muted-foreground bg-transparent outline-none appearance-none w-[78px]" />}
                 </div>
               </div>
 

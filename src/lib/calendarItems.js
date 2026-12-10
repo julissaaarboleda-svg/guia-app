@@ -12,7 +12,7 @@ export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], t
     out.push({ key: `bd-${e.id}-${d}`, kind: "birthday", date: d, title: `${possessive(e.title)} birthday`, name: e.title, sub: age && age > 0 ? `Turns ${age}` : "Birthday", ev: e });
   }
   for (const e of events) if (e.kind !== "birthday") for (const d of occurrences(e, from, to)) out.push({ key: `ev-${e.id}-${d}`, kind: "event", date: d, time: e.time, end_time: e.end_time, title: e.title, sub: [e.time ? clock(e.time) : "All day", e.place_name || e.location, e.visibility === "private" ? "just you" : e.visibility === "busy" ? "family sees Busy" : ""].filter(Boolean).join(" · "), ev: e });
-  for (const t of tasks) if (!t.completed && t.due_date) { const d = String(t.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `t-${t.id}`, kind: "task", date: d, title: t.title, sub: "Task", to: `/goals?task=${t.id}`, ref: { kind: "task", refId: t.id } }); }
+  for (const t of tasks) if (!t.completed && t.due_date) { const d = String(t.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `t-${t.id}`, kind: "task", date: d, time: t.due_time || "", title: t.title, sub: t.due_time ? `${clock(t.due_time)} · Task` : "Task", to: `/goals?task=${t.id}`, ref: { kind: "task", refId: t.id } }); }
   for (const g of goals) (g.sub_tasks || []).forEach((st, i) => { if (!st.completed && st.due_date) { const d = String(st.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `s-${g.id}-${i}`, kind: "step", date: d, title: st.text, sub: g.title, to: `/goals?goal=${g.id}`, ref: { kind: "goal", refId: g.id, subIndex: i } }); } });
   for (const b of fin) if (b.type === "bill" && !b.paid && b.due_date) { const d = String(b.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `b-${b.id}`, kind: "bill", date: d, title: b.name, sub: Number(b.amount) ? `Bill · $${Number(b.amount).toLocaleString()}` : "Bill", to: "/finance", ref: { kind: "bill", refId: b.id } }); }
   for (const t of trips) if (t.start_date) {
@@ -29,5 +29,7 @@ export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], t
     if (d && d >= from && d <= to) out.push({ key: `po-${p.id}`, kind: "post", date: d, time: p.time || "", title: p.title, sub: ["Post", p.time ? clock(p.time) : "", p.status === "posted" ? "posted" : p.status === "drafted" ? "drafted" : "idea"].filter(Boolean).join(" · "), post: p });
     if (sd && sd >= from && sd <= to) out.push({ key: `sh-${p.id}`, kind: "shoot", date: sd, time: p.shoot_time || "", title: `Shoot: ${p.title}`, sub: [p.shoot_time ? clock(p.shoot_time) : "", p.shoot_place_name || p.shoot_location].filter(Boolean).join(" · ") || "Shoot", post: p });
   }
-  return out.sort((x, y) => (x.date + (x.time || "")).localeCompare(y.date + (y.time || "")));
+  // All-day events first, then by time; to-dos with no time ("anytime") go last.
+  const key = (x) => x.date + (x.time || (["task", "step", "bill"].includes(x.kind) ? "~" : ""));
+  return out.sort((x, y) => (key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0));
 }

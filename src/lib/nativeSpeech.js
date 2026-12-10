@@ -31,7 +31,7 @@ export async function startNativeSpeech(onWords) {
       async stop() {
         stopped = true;
         try { await SpeechRecognition.stop(); } catch { /* already stopped */ }
-        await new Promise((r) => setTimeout(r, 700)); // the final words arrive just after stopping
+        await new Promise((r) => setTimeout(r, 400)); // the final words arrive just after stopping
         try { part.remove(); state.remove(); } catch { /* gone */ }
       },
     };

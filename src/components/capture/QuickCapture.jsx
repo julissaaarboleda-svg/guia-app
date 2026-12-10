@@ -116,7 +116,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
         setTimeout(() => {
           const spoken = (media.current.words || "").trim();
           think(spoken ? { text: spoken, spoken: true } : { blob: r.blob });
-        }, 700);
+        }, 400);
       };
       // Live level bars.
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -282,9 +282,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                           <p className="text-[11px] text-muted-foreground mt-2.5 mb-1">{it.type === "task" ? "Due" : "When"}</p>
                           <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-2">
                             <DateField value={it.date} onChange={(e) => patch(i, { date: e.target.value })} className={field} placeholder="No date" aria-label="Date" />
-                            {it.type === "event"
-                              ? <input type="time" value={it.time || ""} onChange={(e) => patch(i, { time: e.target.value })} className={`${field} appearance-none text-center`} aria-label="Time" />
-                              : <span />}
+                            <input type="time" value={it.time || ""} onChange={(e) => patch(i, { time: e.target.value })} className={`${field} appearance-none text-center`} aria-label="Time" />
                           </div>
                         </>
                       )}
