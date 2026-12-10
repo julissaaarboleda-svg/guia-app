@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import DateField from "@/components/DateField";
 import { X, Trash2, ImagePlus, Loader2, ChevronDown, Check, Plus, Music, Camera, Link2, Copy } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
@@ -176,7 +177,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
 
       <Label>Post on</Label>
       <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
-        <input type="date" value={f.date || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, date: v, time: v && !x.time ? DEFAULT_TIME : x.time })); }} className={dt} aria-label="Post date" />
+        <DateField value={f.date || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, date: v, time: v && !x.time ? DEFAULT_TIME : x.time })); }} className={dt} aria-label="Post date" />
         <input type="time" value={f.time || ""} onChange={set("time")} disabled={!f.date} className={`${dt} disabled:opacity-50`} aria-label="Post time" />
       </div>
       {!f.date && <p className="text-[11.5px] text-muted-foreground mt-1.5">No date yet? It stays in your ideas until you schedule it.</p>}
@@ -220,7 +221,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
       {shootOpen ? (
         <>
           <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
-            <input type="date" value={f.shoot_date || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, shoot_date: v, shoot_time: v && !x.shoot_time ? DEFAULT_TIME : x.shoot_time })); }} className={dt} aria-label="Shoot date" />
+            <DateField value={f.shoot_date || ""} onChange={(e) => { const v = e.target.value; setF((x) => ({ ...x, shoot_date: v, shoot_time: v && !x.shoot_time ? DEFAULT_TIME : x.shoot_time })); }} className={dt} aria-label="Shoot date" />
             <input type="time" value={f.shoot_time || ""} onChange={set("shoot_time")} disabled={!f.shoot_date} className={`${dt} disabled:opacity-50`} aria-label="Shoot time" />
           </div>
           <PlaceFields placeName={f.shoot_place_name || ""} address={f.shoot_location || ""}

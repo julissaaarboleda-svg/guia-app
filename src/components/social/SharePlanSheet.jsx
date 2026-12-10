@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import DateField from "@/components/DateField";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { X, UserPlus, Check, Loader2, Calendar, Clock, Search } from "lucide-react";
@@ -24,8 +25,10 @@ function PickerField({ type, value, onChange, min, Icon, label, placeholder, sho
         <span className={`block text-[14.5px] truncate ${value ? "text-[#2E2A27]" : "text-[#B0A698]"}`}>{value ? shown : placeholder}</span>
       </span>
       {value && <button type="button" onClick={(e) => { e.preventDefault(); onChange(""); }} aria-label={`Clear ${label.toLowerCase()}`} className="relative z-10 p-1 text-[#8A8076]"><X className="w-4 h-4" /></button>}
-      <input type={type} value={value} min={min} onChange={(e) => onChange(e.target.value)} aria-label={label}
-        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{ fontSize: 16 }} />
+      {type === "date"
+        ? <DateField value={value} min={min} onChange={(e) => onChange(e.target.value)} aria-label={label} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">{" "}</DateField>
+        : <input type={type} value={value} min={min} onChange={(e) => onChange(e.target.value)} aria-label={label}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{ fontSize: 16 }} />}
     </label>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import DateField from "@/components/DateField";
 import { Check, Trash2, ChevronDown, ChevronUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
@@ -249,7 +250,7 @@ export default function LoanDetails({ item, onChange }) {
 
       {adding && (
         <div className="mt-2 flex items-center gap-2">
-          <input type="date" value={newPay.date} onChange={(e) => setNewPay((p) => ({ ...p, date: e.target.value }))} className="flex-1 min-w-0 bg-secondary border border-input rounded-lg px-2 py-1.5 text-sm text-foreground outline-none" />
+          <DateField value={newPay.date} onChange={(e) => setNewPay((p) => ({ ...p, date: e.target.value }))} className="flex-1 min-w-0 bg-secondary border border-input rounded-lg px-2 py-1.5 text-sm text-foreground outline-none" />
           <input type="number" inputMode="decimal" placeholder="$" value={newPay.amount} onChange={(e) => setNewPay((p) => ({ ...p, amount: e.target.value }))} className="w-20 bg-secondary border border-input rounded-lg px-2 py-1.5 text-sm text-foreground outline-none" />
           <button onClick={addPay} className="text-xs bg-[#A7773F] text-[#F7F3EC] rounded-full px-3 py-1.5">Add</button>
         </div>

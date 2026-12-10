@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import DateField from "@/components/DateField";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronRight, Upload, X, Copy, Mail, Check, FileText, Trash2, ExternalLink, ShieldAlert, Loader2, Scale, Layers, PieChart, CalendarX, CreditCard, AlertCircle, ArrowRight, TrendingDown, Clock, RefreshCw } from "lucide-react";
 import { base44, getAiUsage } from "@/api/base44Client";
@@ -256,7 +257,7 @@ function CallLog({ calls, onAdd, onRemove }) {
             ))}
           </div>
           <div className="flex gap-2">
-            <input type="date" value={f.date} max={todayStr()} onChange={(e) => setF((x) => ({ ...x, date: e.target.value }))} className={`${inputCls} w-[150px]`} />
+            <DateField value={f.date} max={todayStr()} onChange={(e) => setF((x) => ({ ...x, date: e.target.value }))} className={`${inputCls} w-[150px]`} />
             {f.dir !== "note" && <input value={f.who} onChange={(e) => setF((x) => ({ ...x, who: e.target.value }))} placeholder="Who you spoke with" className={inputCls} />}
           </div>
           <textarea value={f.note} onChange={(e) => setF((x) => ({ ...x, note: e.target.value }))} rows={2} placeholder="What was said or agreed" className={`${inputCls} resize-none`} />
@@ -1000,7 +1001,7 @@ export default function CreditAssistant({ scoreItems = [], onSaveScore, onDelete
                                   {sn.delivered ? <span>· delivered {niceDate(sn.delivered)}</span> : !sn.reply && (
                                     <label className="inline-flex items-center gap-1 border border-border rounded-full px-2 py-0.5 text-foreground bg-card cursor-pointer">
                                       Delivered on
-                                      <input type="date" max={todayStr()} min={sn.date} onChange={(e) => e.target.value && setDelivered(item, idx, e.target.value)} className="bg-transparent text-[11px] w-[110px] outline-none" />
+                                      <DateField max={todayStr()} min={sn.date} onChange={(e) => e.target.value && setDelivered(item, idx, e.target.value)} className="bg-transparent text-[11px] w-[110px] outline-none" />
                                     </label>
                                   )}
                                   {sn.tracking && <a href={uspsTrack(sn.tracking)} target="_blank" rel="noreferrer" className="text-[#8B6B3E] inline-flex items-center gap-0.5">Track <ExternalLink className="w-3 h-3" /></a>}

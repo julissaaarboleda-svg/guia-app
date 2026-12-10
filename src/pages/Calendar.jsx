@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import DateField from "@/components/DateField";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2, MapPin, Pencil, Repeat } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
@@ -218,7 +219,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
         <>
           <input value={f.title} onChange={set("title")} placeholder="Whose birthday? Their name" className={field} autoFocus={!editing} />
           <div className="grid grid-cols-2 gap-2 mt-2">
-            <input type="date" value={f.date} onChange={set("date")} className={dt} aria-label="Birthday" />
+            <DateField value={f.date} onChange={set("date")} className={dt} aria-label="Birthday" />
             <input value={f.born_year || ""} onChange={(e) => setF((x) => ({ ...x, born_year: e.target.value.replace(/\D/g, "").slice(0, 4) }))} inputMode="numeric" placeholder="Year born (optional)" className={field} aria-label="Year born" />
           </div>
           <p className="text-[11.5px] text-muted-foreground mt-1.5">Add the year to see how old they're turning.</p>
@@ -238,7 +239,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       )}
       <input value={f.title} onChange={set("title")} placeholder="What's happening?" className={field} autoFocus={!editing && !!filled} />
       <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2 mt-2">
-        <input type="date" value={f.date} onChange={set("date")} className={dt} aria-label="Date" />
+        <DateField value={f.date} onChange={set("date")} className={dt} aria-label="Date" />
         <input type="time" value={f.time} onChange={set("time")} className={dt} aria-label="Start time" />
       </div>
       {moreDates.length > 0 && (

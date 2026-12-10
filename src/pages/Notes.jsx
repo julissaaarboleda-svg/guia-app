@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import DateField from "@/components/DateField";
 import { ShareListSheet, SharedListView, itemWho } from "@/components/notes/SharedList";
 import Avatar from "@/components/social/Avatar";
 import GroceryStarterSheet from "@/components/notes/GroceryStarter";
@@ -1387,7 +1388,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
               </div>
               <div>
                 <label className="font-body text-[12px] text-muted-foreground mb-1 block">Visited</label>
-                <input type="date" value={form.visited_on || ""} onChange={(e) => patch({ visited_on: e.target.value })}
+                <DateField value={form.visited_on || ""} onChange={(e) => patch({ visited_on: e.target.value })}
                   className="bg-secondary border border-border rounded-xl px-3 py-2 text-[13px] text-foreground outline-none" />
               </div>
             </div>

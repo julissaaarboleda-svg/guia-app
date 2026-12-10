@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DateField from "@/components/DateField";
 import { X, Trash2 } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { buildMonths, monthOf } from "@/lib/spending";
@@ -82,7 +83,7 @@ export default function PurchasesSheet({ statements, monthKey, merchant, categor
                       <input value={form.a} onChange={(e) => setForm({ ...form, a: e.target.value })} inputMode="decimal" className={`${FIELD} w-24`} aria-label="Amount" />
                     </div>
                     <div className="flex gap-2">
-                      <input type="date" value={form.d} onChange={(e) => setForm({ ...form, d: e.target.value })} className={`${FIELD} flex-1`} aria-label="Date" />
+                      <DateField value={form.d} onChange={(e) => setForm({ ...form, d: e.target.value })} className={`${FIELD} flex-1`} aria-label="Date" />
                       <input list="spend-cats" value={form.c} onChange={(e) => setForm({ ...form, c: e.target.value })} className={`${FIELD} flex-1 min-w-0`} aria-label="Category" />
                     </div>
                     <div className="flex items-center gap-4">
