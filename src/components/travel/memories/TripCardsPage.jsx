@@ -100,16 +100,29 @@ function Headline({ lead, accent }) {
   );
 }
 
+// Split a longer caption into two even lines. The image saver ignores CSS
+// "text-wrap: balance", so the break is placed by hand.
+function balance(text) {
+  const t = typeof text === "string" ? text : null;
+  if (!t || t.length < 34) return text;
+  const mid = t.length / 2;
+  let at = -1;
+  for (let k = 0; k < t.length; k += 1) if (t[k] === " " && (at < 0 || Math.abs(k - mid) < Math.abs(at - mid))) at = k;
+  if (at < 0) return text;
+  return <>{t.slice(0, at)}<br />{t.slice(at + 1)}</>;
+}
+
 function Pill({ children }) {
   return (
     <div
       className="font-heading"
       style={{
         marginTop: "0.6em", background: PANEL, border: "1px solid #E1DACB", borderRadius: "0.6em",
-        padding: "0.55em 0.7em", fontStyle: "italic", fontSize: "0.82em", lineHeight: 1.35, color: INK,
+        padding: "0.6em 0.9em", fontStyle: "italic", fontSize: "0.7em", lineHeight: 1.4, color: INK,
+        textAlign: "center",
       }}
     >
-      {children}
+      {balance(children)}
     </div>
   );
 }
@@ -263,7 +276,7 @@ function CardView({ w, kind, data, img, logo }) {
           {data.places.map((p, i) => (
             <div key={i} data-cover={p.image ? img(p.image) : undefined} style={{ position: "relative", overflow: "hidden", borderRadius: "0.4em", background: p.image ? `url(${img(p.image)}) center/cover no-repeat` : "#7D8A53" }}>
               {/* Shortened in code, not with CSS ellipsis: the saved image draws text a little lower, and ellipsis clipped it. */}
-              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", height: "1.7em", display: "flex", alignItems: "center", padding: "0 0.5em", zIndex: 1 }}>
+              <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "rgba(0,0,0,0.5)", height: "1.7em", display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 0.4em", zIndex: 1 }}>
                 <span className="font-body" style={{ fontSize: "0.62em", lineHeight: 1.6, color: "#fff", whiteSpace: "nowrap" }}>{shortName(p.name)}</span>
               </div>
             </div>
@@ -364,21 +377,21 @@ export default function TripCardsPage({ trip, onBack }) {
       const dayToCity = {};
       itinerary.forEach((d) => { if (d.date && d.city) dayToCity[d.date] = d.city; });
       const topPhotos = media.filter((m) => dayToCity[m.date] === top.city).length;
-      list.push({ kind: "cities", chip: "Cities", data: { year, lead: "Where the", accent: "days went.", rows, maxDays: top.days,
-        note: `Most of your time was in ${top.city}${topPhotos ? `, with ${topPhotos} photo${topPhotos !== 1 ? "s" : ""}` : ""}.` } });
+      list.push({ kind: "cities", chip: "Cities", data: { year, lead: "Where my", accent: "days went.", rows, maxDays: top.days,
+        note: `Most of my time was in ${top.city}${topPhotos ? `, with ${topPhotos} photo${topPhotos !== 1 ? "s" : ""}` : ""}.` } });
     }
 
     if (places.length > 0) {
       const ranked = [...places].sort((a, b) => (Number(!!b.favorited) - Number(!!a.favorited)) || (Number(!!b.image) - Number(!!a.image))).slice(0, 4);
       const loved = starredCount > 0;
-      list.push({ kind: "places", chip: "Places", data: { year, lead: "Places you", accent: loved ? "loved." : "went.", places: ranked,
-        note: `${ranked[0].name}${places.length > 1 ? ` and ${places.length - 1} more place${places.length - 1 !== 1 ? "s" : ""} from your trip` : ", from your trip"}.` } });
+      list.push({ kind: "places", chip: "Places", data: { year, lead: loved ? "Places I" : "Where I", accent: loved ? "loved." : "went.", places: ranked,
+        note: `${ranked[0].name}${places.length > 1 ? ` and ${places.length - 1} more place${places.length - 1 !== 1 ? "s" : ""} I won't forget` : ", a place I won't forget"}.` } });
     }
 
     if (media.length > 0 || quote) {
       const photos = media.slice(0, 3).map((m) => m.url);
       const note = quote ? `${quote.label ? `${quote.label}: ` : ""}“${quote.text}”` : `${media.length} photo${media.length !== 1 ? "s" : ""}${places.length ? `, ${places.length} place${places.length !== 1 ? "s" : ""}` : ""}.`;
-      list.push({ kind: "moments", chip: "Moments", data: { year, lead: "What stayed", accent: "with you.", photos, note } });
+      list.push({ kind: "moments", chip: "Moments", data: { year, lead: "What stayed", accent: "with me.", photos, note } });
     }
     return list;
   }, [trip, year, days, cities, cover, points, routeLoading, cityDays, itinerary, media, places, quote]);
