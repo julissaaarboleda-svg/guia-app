@@ -7,7 +7,7 @@ import PlaceFields from "@/components/calendar/PlaceFields";
 import { loadSocial, socialCache, makePlan, initials, colorFor } from "@/lib/social";
 import { canRecord, pickMime, audioForAI } from "@/lib/voiceAudio";
 import { saveCapture } from "@/lib/captureSave";
-import { isNative, platform, startNativeSpeech } from "@/lib/nativeSpeech";
+import { isNative, startNativeSpeech } from "@/lib/nativeSpeech";
 
 const MAX_SECONDS = 120;
 // The phone's own speech-to-text, run alongside the recording.
@@ -88,17 +88,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
       const native = await startNativeSpeech(words);
       if (native) {
         media.current = { native, words: "", t0: Date.now() };
-        // Android can't share the microphone, so only iPhone and iPad also keep a recording to replay.
-        if (platform() === "ios" && canRecord()) {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const mime = pickMime(); const chunks = [];
-            const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
-            mr.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
-            mr.onstop = () => { media.current.blob = new Blob(chunks, { type: (mr.mimeType || mime || "audio/mp4").split(";")[0] }); };
-            mr.start(); Object.assign(media.current, { stream, mr });
-          } catch { /* the words are what matter */ }
-        }
+        // The phone's speech-to-text needs the microphone to itself, so the app doesn't also record.
         media.current.timer = setInterval(() => {
           const s = Math.round((Date.now() - media.current.t0) / 1000); setSecs(s);
           setLevels((l) => l.map((x) => Math.max(0.12, x * 0.82)));
@@ -165,19 +155,15 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
     const m = media.current;
     if (m.native) {
       setPhase("thinking");
-      const seconds = Math.round((Date.now() - m.t0) / 1000);
-      try { if (m.mr && m.mr.state === "recording") m.mr.stop(); } catch { /* fine */ }
-      // Let the last words and the recording land, then sort.
-      setTimeout(async () => {
+      clearInterval(m.timer);
+      // Stop listening and let the last words land, then sort.
+      (async () => {
         await m.native.stop();
-        clearInterval(m.timer);
-        try { m.stream?.getTracks().forEach((t) => t.stop()); } catch { /* stopped */ }
         const spoken = (m.words || "").trim();
-        if (m.blob && m.blob.size > 1000) setRec({ blob: m.blob, url: URL.createObjectURL(m.blob), seconds });
         media.current = {};
         if (!spoken) { setErr("I didn't catch any words. Try again a little closer, or type it."); setPhase("record"); return; }
         think({ text: spoken, spoken: true });
-      }, 700);
+      })();
       return;
     }
     const mr = m.mr; if (mr && mr.state === "recording") mr.stop(); setPhase("thinking");
