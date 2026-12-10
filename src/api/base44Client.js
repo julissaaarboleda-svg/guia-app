@@ -77,7 +77,9 @@ export async function authHeaders() {
 async function checkOk(res) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `Request failed: ${res.status}`);
+    const err = new Error(body.error || `Request failed: ${res.status}`);
+    err.status = res.status; err.detail = body.detail || "";
+    throw err;
   }
   return res;
 }

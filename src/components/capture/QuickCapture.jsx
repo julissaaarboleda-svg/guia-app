@@ -121,7 +121,11 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
       setEditing(-1);
       setPhase("review");
     } catch (e) {
-      setErr(/402/.test(String(e?.message)) ? "You've used this month's AI requests." : blob ? "Couldn't hear that clearly. Try again or type it." : "Couldn't read that. Try again.");
+      const why = e?.status === 402 || /402/.test(String(e?.message)) ? "You've used this month's AI requests."
+        : e?.status === 502 || e?.status === 504 ? "That took too long to sort out. Try a shorter note or type it."
+        : blob ? "Couldn't hear that clearly. Try again or type it." : "Couldn't read that. Try again.";
+      // Short reason for troubleshooting (status and the server's note).
+      setErr(`${why}${e?.status && e.status !== 402 ? ` (${e.status}${e.detail ? `: ${e.detail.slice(0, 80)}` : ""})` : ""}`);
       setPhase(blob ? "record" : "type");
     }
   };

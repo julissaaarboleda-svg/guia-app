@@ -64,7 +64,7 @@ const handler = async (event, context) => {
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const parts = [...(audio ? [{ inlineData: { mimeType: audio.mimeType || "audio/wav", data: audio.data } }] : []), { text: prompt({ today, weekday, friends, typed }) }];
-    const r = await ai.models.generateContent({ model: "gemini-3.6-flash", contents: [{ role: "user", parts }], config: { responseMimeType: "application/json" } });
+    const r = await ai.models.generateContent({ model: "gemini-3.6-flash", contents: [{ role: "user", parts }], config: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } } });
     const found = parseJson(r.text);
     if (!found) return reply(502, { error: "Couldn't understand that. Try again." });
     const transcript = str(found.transcript, 4000) || typed;
@@ -72,8 +72,8 @@ const handler = async (event, context) => {
     if (!items.length && transcript) items = [{ type: "note", title: transcript.slice(0, 60), date: "", time: "", place: "", people: [], notes: transcript }];
     return reply(200, { transcript, items });
   } catch (e) {
-    console.error("voice-capture failed:", e.message);
-    return reply(500, { error: audio ? "Couldn't hear that clearly. Try again." : "Couldn't read that. Try again." });
+    console.error("voice-capture failed:", audio ? `${audio.mimeType} ${String(audio.data).length}b` : "text", e.message);
+    return reply(500, { error: audio ? "Couldn't hear that clearly. Try again." : "Couldn't read that. Try again.", detail: String(e.message || "").slice(0, 160) });
   }
 };
 
