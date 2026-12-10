@@ -62,6 +62,9 @@ export const TOURS = {
     { target: "plan-new", title: "Add something", body: "Adds a task, goal or routine, depending on the tab you're on.", round: true },
     { target: "plan-tasks", title: "Your tasks", body: "Soonest due at the top, overdue dates in mauve. Tap the circle to check one off, or press and hold to edit or delete." },
   ],
+  capture: [
+    { target: "home-capture", title: "Just say it", body: "Tap the mic and talk: tasks, plans, post ideas, groceries. Guía sorts it and shows you before saving. The + is the same thing, typed." },
+  ],
   lists: [
     { target: "notes-list-groups", title: "Group your lists", body: "Make a collection like 🛒 Groceries or 🍝 Recipes, then tap it to see just those lists." },
     { target: "notes-checklists", title: "Press and hold", body: "Hold a checklist to edit, share, move or delete it. Finished lists move down to Done." },

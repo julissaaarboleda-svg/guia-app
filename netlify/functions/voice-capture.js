@@ -1,0 +1,80 @@
+// netlify/functions/voice-capture.js
+//
+// Quick capture: a voice note (or typed text) becomes things to save.
+// Body: { audio?: { mimeType, data }, text?: "", today: "YYYY-MM-DD", weekday: "Thursday", friends?: ["Nolberto", ...] }
+// Returns: { transcript, items: [{ type, title, date, time, place, people, notes }] }
+// type is one of: task, event, note, post, grocery. The audio isn't kept here
+// (the app stores its own copy with the person's files).
+
+const { GoogleGenAI } = require("@google/genai");
+const { withUsage } = require("../lib/usage.cjs");
+
+const CORS = {
+  "Content-Type": "application/json",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+};
+const reply = (statusCode, body) => ({ statusCode, headers: CORS, body: JSON.stringify(body) });
+const TYPES = ["task", "event", "note", "post", "grocery"];
+
+const prompt = ({ today, weekday, friends, typed }) => `${typed ? `Someone typed this quick note to their planner app:\n"""${typed}"""\n\n` : "This is a voice note someone recorded for their planner app. First write down exactly what they said. "}Today is ${weekday}, ${today}.
+Then split it into the separate things they want to remember or do. Return only JSON:
+{"transcript":"","items":[{"type":"task","title":"","date":"YYYY-MM-DD","time":"HH:MM","place":"","people":[""],"notes":""}]}
+Types:
+- task: something to do ("pay the school", "call the bank"), with a due date if one is said.
+- event: something happening at a time or with people ("lunch with Ana Saturday at noon", "dentist Tuesday 3pm").
+- post: an idea for a social media post ("post idea: chrome nails").
+- grocery: an item to buy at the store ("we need oat milk and eggs" is two grocery items).
+- note: anything else worth keeping (a thought, an idea, something to remember).
+Rules: title is short and clear, in the same language they spoke, without the date or time in it. Work out dates from words like "Friday", "tomorrow", "next week" relative to today (use the next one on or after today). 24-hour time, "" if none. place is a venue or address only if said. people are names of people they'll be with (not the person speaking).${friends?.length ? ` Their friends' names, to match spelling: ${friends.slice(0, 80).join(", ")}.` : ""} Don't invent anything that wasn't said. "transcript" is what was said${typed ? " (copy the typed text)" : ""}. If there's nothing to save, return the transcript with one note item holding it. At most 15 items.`;
+
+function parseJson(text) {
+  const s = String(text || ""); const a = s.indexOf("{"), b = s.lastIndexOf("}");
+  if (a < 0 || b < 0) return null;
+  try { return JSON.parse(s.slice(a, b + 1)); } catch { return null; }
+}
+const str = (v, n = 200) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+
+function cleanItems(raw) {
+  return (Array.isArray(raw) ? raw : []).slice(0, 15).map((it) => ({
+    type: TYPES.includes(it?.type) ? it.type : "note",
+    title: str(it?.title, 160),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(it?.date || "") ? it.date : "",
+    time: /^\d{2}:\d{2}$/.test(it?.time || "") ? it.time : "",
+    place: str(it?.place, 160),
+    people: (Array.isArray(it?.people) ? it.people : []).map((p) => str(p, 60)).filter(Boolean).slice(0, 10),
+    notes: str(it?.notes, 1000),
+  })).filter((it) => it.title);
+}
+
+const handler = async (event, context) => {
+  if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
+  if (event.httpMethod !== "POST") return reply(405, { error: "Method not allowed" });
+  if (!(context.clientContext && context.clientContext.user)) return reply(401, { error: "Not authenticated" });
+  let body;
+  try { body = JSON.parse(event.body || "{}"); } catch { return reply(400, { error: "Bad request" }); }
+  const typed = str(body.text, 4000);
+  const audio = body.audio && body.audio.data ? body.audio : null;
+  if (!typed && !audio) return reply(400, { error: "Nothing to read." });
+  if (audio && String(audio.data).length > 5_800_000) return reply(413, { error: "That recording is too long. Try one under 2 minutes." });
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(body.today || "") ? body.today : new Date().toISOString().slice(0, 10);
+  const weekday = str(body.weekday, 12) || new Date(`${today}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" });
+  const friends = (Array.isArray(body.friends) ? body.friends : []).map((f) => str(f, 60)).filter(Boolean);
+  try {
+    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    const parts = [...(audio ? [{ inlineData: { mimeType: audio.mimeType || "audio/wav", data: audio.data } }] : []), { text: prompt({ today, weekday, friends, typed }) }];
+    const r = await ai.models.generateContent({ model: "gemini-3.6-flash", contents: [{ role: "user", parts }], config: { responseMimeType: "application/json" } });
+    const found = parseJson(r.text);
+    if (!found) return reply(502, { error: "Couldn't understand that. Try again." });
+    const transcript = str(found.transcript, 4000) || typed;
+    let items = cleanItems(found.items);
+    if (!items.length && transcript) items = [{ type: "note", title: transcript.slice(0, 60), date: "", time: "", place: "", people: [], notes: transcript }];
+    return reply(200, { transcript, items });
+  } catch (e) {
+    console.error("voice-capture failed:", e.message);
+    return reply(500, { error: audio ? "Couldn't hear that clearly. Try again." : "Couldn't read that. Try again." });
+  }
+};
+
+exports.handler = withUsage(handler, () => 1);

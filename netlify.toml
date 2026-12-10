@@ -22,6 +22,10 @@
 [functions."events-from"]
   timeout = 26
 
+# Quick capture: writing out and sorting a voice note of up to 2 minutes.
+[functions."voice-capture"]
+  timeout = 26
+
 # Business contacts from a card photo or a link.
 [functions."contact-from"]
   timeout = 26

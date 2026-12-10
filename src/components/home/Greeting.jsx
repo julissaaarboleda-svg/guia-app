@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Target, Plane, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, Snowflake, CloudLightning, Moon } from "lucide-react";
+import { Mic, Plus, Target, Plane, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, Snowflake, CloudLightning, Moon } from "lucide-react";
 import { getWeather, describeWx, hourLabel } from "@/lib/welcome";
 
 const WX_ICON = { sun: Sun, sunCloud: CloudSun, cloud: Cloud, fog: CloudFog, drizzle: CloudDrizzle, rain: CloudRain, snow: Snowflake, storm: CloudLightning };
@@ -29,7 +29,7 @@ function WeatherPill({ place }) {
 }
 
 // Stays pinned under the header while Home scrolls, and gets more compact once pinned.
-export default function Greeting({ dateStr, greeting, firstName, status, place }) {
+export default function Greeting({ dateStr, greeting, firstName, status, place, onCapture }) {
   const sentinel = useRef(null);
   const [stuck, setStuck] = useState(false);
 
@@ -65,7 +65,9 @@ export default function Greeting({ dateStr, greeting, firstName, status, place }
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
+          className="flex items-center gap-3"
         >
+          <div className="flex-1 min-w-0">
           <p className={`font-body text-muted-foreground text-[10px] tracking-[0.22em] uppercase ${stuck ? "mb-0.5" : "mb-2"}`}>{dateStr}</p>
           <h1 className={`font-heading text-foreground font-semibold leading-tight truncate transition-[font-size] duration-200 ${stuck ? "text-[1.1rem]" : "text-[1.5rem] sm:text-[1.75rem]"}`}>
             {greeting}, {firstName}.
@@ -79,6 +81,15 @@ export default function Greeting({ dateStr, greeting, firstName, status, place }
               <WeatherPill place={place} />
             </p>
           ) : null}
+          </div>
+          {onCapture && (
+            <div className="flex items-center gap-1.5 flex-shrink-0" data-tour="home-capture">
+              <button type="button" onClick={() => onCapture("type")} aria-label="Quick add by typing"
+                className={`rounded-full border border-border bg-card text-[#A7773F] flex items-center justify-center transition-all ${stuck ? "w-8 h-8" : "w-10 h-10"}`}><Plus className="w-[18px] h-[18px]" strokeWidth={1.8} /></button>
+              <button type="button" onClick={() => onCapture("voice")} aria-label="Quick add by voice"
+                className={`rounded-full bg-[#A7773F] text-white flex items-center justify-center transition-all ${stuck ? "w-8 h-8" : "w-10 h-10"}`}><Mic className="w-[18px] h-[18px]" strokeWidth={1.8} /></button>
+            </div>
+          )}
         </motion.div>
       </div>
     </>

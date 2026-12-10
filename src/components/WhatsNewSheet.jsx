@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { X, Users, MousePointerClick, ListChecks, Sparkles, MapPin, Target, Wallet, Plane, Home, Bell, Camera } from "lucide-react";
+import { X, Users, MousePointerClick, ListChecks, Sparkles, MapPin, Target, Wallet, Plane, Home, Bell, Camera, Mic, CalendarDays } from "lucide-react";
 import { RELEASES } from "@/lib/whatsNew";
 
-const ICONS = { users: Users, pointer: MousePointerClick, list: ListChecks, place: MapPin, goal: Target, money: Wallet, trip: Plane, home: Home, bell: Bell, camera: Camera };
+const ICONS = { users: Users, pointer: MousePointerClick, list: ListChecks, place: MapPin, goal: Target, money: Wallet, trip: Plane, home: Home, bell: Bell, camera: Camera, sparkles: Mic, calendar: CalendarDays };
 
 // The "What's new" list. One release (from the welcome card or Home), or the
 // last few (from Settings). onLeave runs before a link navigates away, so the

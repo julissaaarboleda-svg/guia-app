@@ -320,6 +320,13 @@ async function EventFromPost({ url, image, images, today }) {
   return res.json(); // { event, source, reason }
 }
 
+// Quick capture: a voice note or typed text → { transcript, items }.
+async function VoiceCapture({ audio, text, today, weekday, friends }) {
+  const headers = await authHeaders();
+  const res = await checkOk(await fetch(`${API_BASE}/voice-capture`, { method: "POST", headers, body: JSON.stringify({ audio, text, today, weekday, friends }) }));
+  return res.json();
+}
+
 // One business contact from a card photo, screenshot, website or Instagram link.
 async function ContactFrom({ url, image }) {
   const headers = await authHeaders();
@@ -445,7 +452,7 @@ export const base44 = {
   },
   entities,
   integrations: {
-    Core: { InvokeLLM, GenerateImage, GetPlacePhoto, GetPlaceDetails, PlacesGeo, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, EventFromPost, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
+    Core: { InvokeLLM, VoiceCapture, GenerateImage, GetPlacePhoto, GetPlaceDetails, PlacesGeo, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, EventFromPost, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
   },
   functions: {
     // KNOWN GAP: base44.functions.invoke("exportTripPdf", ...) (used in TripDetail.jsx)

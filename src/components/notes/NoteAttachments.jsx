@@ -7,8 +7,13 @@ export default function NoteAttachments({ attachments, onRemove, onPreview }) {
   return (
     <div className="grid grid-cols-2 gap-2 py-2">
       {attachments.map((att, idx) => (
-        <div key={idx} className="relative group">
-          {att.type === "link" ? (
+        <div key={idx} className={`relative group ${att.type === "audio" ? "col-span-2" : ""}`}>
+          {att.type === "audio" ? (
+            <div className="rounded-xl border border-border bg-card px-3 py-2.5">
+              <p className="text-[11.5px] text-muted-foreground mb-1.5">🎙️ Recording{att.seconds ? ` · ${Math.floor(att.seconds / 60)}:${String(att.seconds % 60).padStart(2, "0")}` : ""}</p>
+              <audio controls preload="metadata" src={att.url} className="w-full h-9" />
+            </div>
+          ) : att.type === "link" ? (
             <a href={att.url} target="_blank" rel="noopener noreferrer" className="block w-full rounded-lg border border-border bg-card overflow-hidden">
               <div className="relative aspect-[4/5] bg-[#EFE8DC] flex items-center justify-center">
                 {att.thumb_url ? <img src={att.thumb_url} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <Link2 className="w-7 h-7 text-[#A7773F]" />}

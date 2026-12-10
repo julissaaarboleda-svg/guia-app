@@ -5,6 +5,8 @@ import { ent } from "@/lib/freshEntities";
 import WelcomeModal from "@/components/WelcomeModal";
 import EditorialHero from "@/components/home/EditorialHero";
 import Greeting from "@/components/home/Greeting";
+import QuickCapture from "@/components/capture/QuickCapture";
+import SpotlightTour from "@/components/tour/SpotlightTour";
 import TodaysFocus from "@/components/home/TodaysFocus";
 import UpNext from "@/components/home/UpNext";
 import LifeProgress from "@/components/home/LifeProgress";
@@ -51,6 +53,10 @@ const QUOTES = [
 
 export default function Dashboard() {
   const [prefs, setPrefs] = useState(null);
+  // Quick capture (voice or typed) and a short note after saving.
+  const [capture, setCapture] = useState(null); // "voice" | "type" | null
+  const [captureMsg, setCaptureMsg] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
   // The weekly pop-up saves new picks; show them right away.
   useEffect(() => {
     const on = (e) => setPrefs((p) => ({ ...(p || {}), ...(e.detail || {}) }));
@@ -177,7 +183,7 @@ export default function Dashboard() {
     // Never leave the rings waiting forever.
     const giveUp = setTimeout(() => setRingsReady(true), 8000);
     return () => clearTimeout(giveUp);
-  }, []);
+  }, [refreshKey]);
 
   // Items added with quick capture show up right away.
   useEffect(() => {
@@ -219,7 +225,7 @@ export default function Dashboard() {
     return () => window.removeEventListener("guia:social", on);
   }, []);
   const plansForHome = useMemo(() => (social?.plans || []).map((p) => ({ ...p, myStatus: p.mine ? "in" : p.guests?.find((g) => g.id === social?.me?.id)?.status })), [social]);
-  useEffect(() => { ent.CalEvent.list("date").then((e) => setCalEvents(e || [])).catch(() => {}); }, []);
+  useEffect(() => { ent.CalEvent.list("date").then((e) => setCalEvents(e || [])).catch(() => {}); }, [refreshKey]);
   const comingUp = useMemo(() => buildComingUp({ plans: plansForHome }), [plansForHome]);
   const progress = useMemo(() => {
     const list = buildProgress({ routines, selection: prefs?.life_rings, trips, projects, goals, finItems: allFin, business: bizProgress, spending: spendingProgress, credit: creditProg });
@@ -339,7 +345,12 @@ export default function Dashboard() {
   return (
     <div className="px-6 md:px-10 lg:px-12 pb-5 md:pb-7 max-w-[1180px] 2xl:max-w-[1400px] mx-auto w-full space-y-4" style={{ paddingTop: "1.25rem" }}>
 
-      <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} />
+      <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} onCapture={setCapture} />
+      {loaded && !capture && <SpotlightTour id="capture" ready />}
+      {capture && <QuickCapture mode={capture} onClose={() => setCapture(null)} onSaved={(msg) => { setCaptureMsg(msg); setRefreshKey((k) => k + 1); setTimeout(() => setCaptureMsg(""), 4500); }} />}
+      {captureMsg && (
+        <div role="status" className="fixed left-1/2 -translate-x-1/2 z-[85] bg-[#2E2A27] text-[#F7F3EC] text-[13px] rounded-full px-4 py-2 shadow-lg max-w-[90vw] text-center" style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)" }}>{captureMsg}</div>
+      )}
       {newRelease && !wnHidden && (
         <div className="-mt-2 mb-3 flex items-center gap-2 bg-card border border-[#E6D3B0] rounded-full pl-3 pr-1.5 py-1.5">
           <Sparkles className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />

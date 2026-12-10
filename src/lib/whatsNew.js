@@ -7,6 +7,14 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-10.1",
+    date: "Dec 10",
+    items: [
+      { icon: "sparkles", title: "Just say it", body: "Tap the mic on Home and talk. Guía writes it out and sorts it into tasks, calendar plans, post ideas, groceries and notes, and can invite Guía friends you mention. You check everything before it saves, and the recording stays in Notes → Voice notes.", link: { label: "Open Home", to: "/" } },
+      { icon: "calendar", title: "A calmer date picker", body: "Every date in Guía now opens Guía's own calendar, with quick picks like Tomorrow and Next week." },
+    ],
+  },
+  {
     id: "2026-12-09.2",
     date: "Dec 9",
     items: [
