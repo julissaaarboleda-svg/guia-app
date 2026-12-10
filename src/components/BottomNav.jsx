@@ -9,7 +9,7 @@ import { SECTION_META, DEFAULT_SECTION_ORDER, normalizeSections, normalizeOrder,
 
 
 export default function BottomNav({ prefs, onFeedback }) {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const location = useLocation();
   const [showMore, setShowMore] = useState(false);
   // A dot on Notes (or More, if Notes lives there) when friends are waiting on you.
@@ -123,11 +123,6 @@ export default function BottomNav({ prefs, onFeedback }) {
                 </Link>
               ))}
               <div className="border-t border-border my-2" />
-              {user?.email && (
-                <p className="px-3 pb-1 text-[11px] text-muted-foreground/60 truncate" title={user.email}>
-                  {user.email}
-                </p>
-              )}
               <Link
                 to="/settings"
                 onClick={() => setShowMore(false)}
