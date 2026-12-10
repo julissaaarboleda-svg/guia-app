@@ -2,7 +2,7 @@ import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { saveFile } from "@/lib/saveFile";
 import { ArrowLeft } from "lucide-react";
 import { format, parseISO, differenceInCalendarDays } from "date-fns";
-import { pickCoverImage, visibleMedia, visiblePlaces, tripDuration } from "@/lib/memoryUtils";
+import { pickCoverImage, visibleMedia, visiblePlaces, tripDuration, wentPlaces, otherSavedPlaces } from "@/lib/memoryUtils";
 import { geocodeCity } from "./TripRouteMap";
 
 const BROWN = "#A7773F";
@@ -268,7 +268,13 @@ export default function TripCardsPage({ trip, onBack }) {
   const days = tripDuration(trip);
   const itinerary = trip.itinerary || [];
   const media = visibleMedia(trip).filter((m) => m.type === "photo" && m.url);
-  const places = visiblePlaces(trip);
+  // Places you went (from the itinerary) plus other saved places; starred and photographed first.
+  const places = useMemo(() => {
+    const went = wentPlaces(trip, new Date().toISOString().slice(0, 10));
+    const all = [...went.map((p) => ({ ...p, favorited: p.starred })), ...otherSavedPlaces(trip, went).map((p) => ({ ...p, favorited: true }))];
+    return all.length ? all : visiblePlaces(trip);
+  }, [trip]);
+  const starredCount = places.filter((p) => p.favorited).length;
 
   const cityDays = useMemo(() => {
     const order = [];
@@ -329,14 +335,15 @@ export default function TripCardsPage({ trip, onBack }) {
     }
 
     if (places.length > 0) {
-      const ranked = [...places].sort((a, b) => Number(!!b.favorited) - Number(!!a.favorited)).slice(0, 4);
-            list.push({ kind: "places", chip: "Places", data: { year, lead: "Places you", accent: "saved.", places: ranked,
-        note: `${ranked[0].name}${ranked.length > 1 ? ` and ${places.length - 1} more you saved` : ", saved from your trip"}.` } });
+      const ranked = [...places].sort((a, b) => (Number(!!b.favorited) - Number(!!a.favorited)) || (Number(!!b.image) - Number(!!a.image))).slice(0, 4);
+      const loved = starredCount > 0;
+      list.push({ kind: "places", chip: "Places", data: { year, lead: "Places you", accent: loved ? "loved." : "went.", places: ranked,
+        note: `${ranked[0].name}${places.length > 1 ? ` and ${places.length - 1} more place${places.length - 1 !== 1 ? "s" : ""} from your trip` : ", from your trip"}.` } });
     }
 
     if (media.length > 0 || quote) {
       const photos = media.slice(0, 3).map((m) => m.url);
-      const note = quote ? `${quote.label ? `${quote.label}: ` : ""}“${quote.text}”` : `${media.length} photo${media.length !== 1 ? "s" : ""}${places.length ? `, ${places.length} place${places.length !== 1 ? "s" : ""} saved` : ""}.`;
+      const note = quote ? `${quote.label ? `${quote.label}: ` : ""}“${quote.text}”` : `${media.length} photo${media.length !== 1 ? "s" : ""}${places.length ? `, ${places.length} place${places.length !== 1 ? "s" : ""}` : ""}.`;
       list.push({ kind: "moments", chip: "Moments", data: { year, lead: "What stayed", accent: "with you.", photos, note } });
     }
     return list;

@@ -4,7 +4,7 @@ import { parseISO, format } from "date-fns";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { visibleMedia, wentPlaces, otherSavedPlaces, starPatch } from "@/lib/memoryUtils";
+import { visibleMedia, wentPlaces, otherSavedPlaces, starPatch, fetchPlacePhotos } from "@/lib/memoryUtils";
 import PlacesByDay from "./memories/PlacesByDay";
 import PhotosVideosPage from "./memories/PhotosVideosPage";
 import NotesReflectionsPage from "./memories/NotesReflectionsPage";
@@ -40,6 +40,18 @@ export default function MemoriesTab({ trip, onUpdate }) {
   const went = useMemo(() => wentPlaces(trip, todayStr), [trip, todayStr]);
   const others = useMemo(() => otherSavedPlaces(trip, went), [trip, went]);
   const placeCount = went.length + others.length;
+  // Fill in Google photos for places from the itinerary (once per place).
+  const photoRun = useRef(false);
+  useEffect(() => {
+    if (photoRun.current || !went.some((p) => !p.image && (trip.memory_images || {})[p.key] === undefined)) return;
+    photoRun.current = true;
+    (async () => {
+      const merged = await fetchPlacePhotos(trip, went, { base44 });
+      if (!merged) return;
+      onUpdate({ ...trip, memory_images: merged });
+      try { const res = await ent.Trip.update(trip.id, { memory_images: merged }); if (res) onUpdate(res); } catch { /* next visit */ }
+    })();
+  }, [went]); // eslint-disable-line react-hooks/exhaustive-deps
   const saveTrip = async (patch) => {
     onUpdate({ ...trip, ...patch });
     try { const res = await ent.Trip.update(trip.id, patch); if (res) onUpdate(res); } catch { /* shows again on reload */ }

@@ -44,7 +44,9 @@ export default function PlacesByDay({ went, others, onStar, onStarOther, onHide 
                 const Icon = ICON[p.category] || MapPin;
                 return (
                   <div key={p.key} {...hold(p)} className={`flex items-center gap-3 px-3 py-2 select-none [-webkit-touch-callout:none] ${i ? "border-t border-border/60" : ""}`}>
-                    <span className="w-8 h-8 rounded-[9px] bg-[#EFE9DF] text-[#A7773F] flex items-center justify-center flex-shrink-0"><Icon className="w-4 h-4" strokeWidth={1.6} /></span>
+                    <span className="w-10 h-10 rounded-[10px] bg-[#EFE9DF] text-[#A7773F] flex items-center justify-center flex-shrink-0 overflow-hidden">
+                      {p.image ? <img src={p.image} alt="" className="w-full h-full object-cover" loading="lazy" /> : <Icon className="w-4 h-4" strokeWidth={1.6} />}
+                    </span>
                     <span className="flex-1 min-w-0">
                       <span className="block text-[14px] text-foreground truncate">{p.name}</span>
                       {(p.label || p.location) && <span className="block text-[11.5px] text-muted-foreground truncate">{[p.label, p.location].filter(Boolean).join(" · ")}</span>}
@@ -63,7 +65,7 @@ export default function PlacesByDay({ went, others, onStar, onStarOther, onHide 
           <div className="bg-card border border-border rounded-2xl overflow-hidden">
             {others.map((p, i) => (
               <div key={p.id} className={`flex items-center gap-3 px-3 py-2 ${i ? "border-t border-border/60" : ""}`}>
-                <span className="w-8 h-8 rounded-[9px] bg-[#EFE9DF] overflow-hidden flex-shrink-0">{p.image && <img src={p.image} alt="" className="w-full h-full object-cover" />}</span>
+                <span className="w-10 h-10 rounded-[10px] bg-[#EFE9DF] overflow-hidden flex-shrink-0">{p.image && <img src={p.image} alt="" className="w-full h-full object-cover" />}</span>
                 <span className="flex-1 min-w-0">
                   <span className="block text-[14px] text-foreground truncate">{p.name}</span>
                   {p.city && <span className="block text-[11.5px] text-muted-foreground truncate">{p.city}</span>}

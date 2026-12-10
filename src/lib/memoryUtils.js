@@ -110,6 +110,7 @@ export function wentPlaces(trip, todayIso) {
   const saved = trip?.memory_places || [];
   const starred = new Set(trip?.memory_starred || []);
   const hidden = new Set(trip?.memory_hidden || []);
+  const photos = trip?.memory_images || {};
   const out = [];
   for (const d of trip?.itinerary || []) {
     if (!d?.date || (todayIso && String(d.date).slice(0, 10) > todayIso)) continue;
@@ -121,7 +122,8 @@ export function wentPlaces(trip, todayIso) {
       const label = a.name && a.activity && norm(a.activity) !== norm(a.name) ? a.activity : "";
       out.push({
         key, name, label, location: a.location || "", date: String(d.date).slice(0, 10), dayNum: d.day, city: d.city || "",
-        category: categoryFromActivity(a), image: a.image || "",
+        category: categoryFromActivity(a),
+        image: a.image || photos[key]?.url || saved.find((s) => norm(s.name) === norm(name))?.image || "",
         starred: starred.has(key) || saved.some((s) => norm(s.name) === norm(name)),
       });
     }
@@ -145,4 +147,26 @@ export function starPatch(trip, place) {
     };
   }
   return { memory_starred: [...new Set([...starredList, place.key])] };
+}
+
+// ---- Photos for places you went ----
+// Looks up each place on Google once, stores the photo with your files and
+// remembers it on the trip (memory_images), so it never has to look again.
+// Places with no photo on Google are remembered too, so they aren't retried.
+export async function fetchPlacePhotos(trip, places, { base44, max = 10 } = {}) {
+  const have = trip?.memory_images || {};
+  const todo = places.filter((p) => !p.image && have[p.key] === undefined).slice(0, max);
+  if (!todo.length || !base44) return null;
+  const found = {};
+  for (const p of todo) {
+    try {
+      const { url, attribution } = await base44.integrations.Core.GetPlacePhoto({ name: p.name, city: p.location || p.city || (trip.cities || [])[0] || "" });
+      if (!url) { found[p.key] = { url: "" }; continue; }
+      const blob = await (await fetch(url)).blob();
+      const file = new File([blob], `place-${Date.now()}.jpg`, { type: blob.type || "image/jpeg" });
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      found[p.key] = { url: file_url || "", attribution: attribution || "" };
+    } catch { /* try again next visit */ }
+  }
+  return Object.keys(found).length ? { ...have, ...found } : null;
 }
