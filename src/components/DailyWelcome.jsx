@@ -381,7 +381,7 @@ export default function DailyWelcome({ user, prefs }) {
                 {place?.name && <p className={`text-[11px] ${T.faint} mt-1 flex items-center justify-center gap-1`}><MapPin className="w-3 h-3" strokeWidth={1.6} />{place.name}{moon ? ` · ${moon.name}` : ""}</p>}
               </div>
             ) : (
-              <p className={`dw-a2 text-center text-[13px] italic ${T.muted} mt-1 mb-4`}>{moon ? `Tonight's moon: ${moon.name}` : "Clarity to navigate. Freedom to be you."}</p>
+              <p className={`dw-a2 text-center text-[13px] italic ${T.muted} mt-1 mb-4`}>{moon ? `Tonight's moon: ${moon.name}` : "Everything that matters, in one place."}</p>
             )}
 
             {newRelease && (

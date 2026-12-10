@@ -426,7 +426,7 @@ export default function Settings() {
           className="inline-flex items-center gap-2 text-sm font-medium px-5 py-2 rounded-full border" style={{ color: "#8F6368", borderColor: "#A77C81" }}>
           <LogOut className="w-4 h-4" strokeWidth={1.5} /> Sign out
         </button>
-        <p className="text-[11px] text-muted-foreground mt-3">Guía · Clarity to navigate. Freedom to be you.</p>
+        <p className="text-[11px] text-muted-foreground mt-3">Guía · Everything that matters, in one place.</p>
         {/* global __GUIA_BUILD__ */}
         <p className="text-[10px] text-muted-foreground/70 mt-1">Version {typeof __GUIA_BUILD__ !== "undefined" ? __GUIA_BUILD__ : "local"}</p>
       </div>

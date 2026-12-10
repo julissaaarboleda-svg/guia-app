@@ -261,7 +261,7 @@ export async function exportProjectPdf(project) {
   doc.setTextColor(MUTED);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
-  doc.text("Exported from Guía  ·  Clarity to navigate. Freedom to be you.", 0.6, 10.75);
+  doc.text("Exported from Guía  ·  Everything that matters, in one place.", 0.6, 10.75);
 
   const fileName = (project.title || "project").replace(/[^a-z0-9]/gi, "_");
   doc.save(`${fileName}.pdf`);
