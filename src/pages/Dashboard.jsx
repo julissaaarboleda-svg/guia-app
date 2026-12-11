@@ -385,13 +385,10 @@ export default function Dashboard() {
       <EditorialHero
         image={dailyImage}
         imagePos={heroPositions[dailyImage]}
-        onAdjust={adjustHero}
         quote={dailyQuote}
         mode={heroMode}
-        setMode={persistMode}
-        onUpload={onHeroUpload}
         rings={progress}
-        onCustomizeRings={() => setRingsOpen(true)}
+        onCustomize={() => setRingsOpen(true)}
       />
       {loaded && <WeekFocus prefs={prefs} isDone={isPickDone} onToggle={toggleWeekPick} />}
       {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} focusAll={focus.all} onComplete={completeFocus} starIds={starIds} />}
@@ -441,6 +438,7 @@ export default function Dashboard() {
           selection={prefs?.life_rings}
           goals={goals}
           projects={projects}
+          banner={{ image: dailyImage, imagePos: heroPositions[dailyImage], mode: heroMode, setMode: persistMode, onUpload: onHeroUpload, onAdjust: adjustHero }}
           onSave={async (life_rings) => {
             setPrefs((p) => ({ ...(p || {}), life_rings }));
             try {
