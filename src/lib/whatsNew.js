@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-11.1",
+    date: "Dec 11",
+    items: [
+      { icon: "camera", title: "Vision boards", body: "Notes has a new Boards tab. Add your photos and cut them into circles, arches, hearts or stars, add words and stickers, move and turn everything with your fingers, then save it as a phone wallpaper.", link: { label: "Open Boards", to: "/notes" } },
+    ],
+  },
+  {
     id: "2026-12-10.2",
     date: "Dec 10",
     items: [

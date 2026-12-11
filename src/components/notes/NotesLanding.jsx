@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import BoardsTab from "@/components/notes/boards/BoardsTab";
 import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
 import SpotlightTour from "@/components/tour/SpotlightTour";
@@ -62,8 +63,10 @@ export default function NotesLanding({
   // Remember Notes vs Checklists, so closing a checklist comes back to Checklists.
   const [view, setViewState] = useState(() => {
     if (placesOnly) return "places";
-    try { return sessionStorage.getItem("guia-notes-view") === "checklists" ? "checklists" : "notes"; } catch { return "notes"; }
-  }); // "notes" | "checklists" | "places"
+    try { const v = sessionStorage.getItem("guia-notes-view"); return v === "checklists" || v === "boards" ? v : "notes"; } catch { return "notes"; }
+  }); // "notes" | "checklists" | "boards" | "places"
+  const [boardCount, setBoardCount] = useState(0);
+  const [newBoard, setNewBoard] = useState(0);
   const setView = (v) => { setViewState(v); if (!placesOnly) { try { sessionStorage.setItem("guia-notes-view", v); } catch { /* optional */ } } };
   useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
   const [query, setQuery] = useState("");
@@ -222,10 +225,10 @@ export default function NotesLanding({
     return Object.keys(n).sort((a, b) => (a === "Other") - (b === "Other") || n[b] - n[a] || a.localeCompare(b)).map((t) => ({ t, n: n[t] }));
   }, [savedPlaces]);
 
-  const viewCount = view === "notes" ? plainNotes.length : view === "checklists" ? checklistNotes.length : savedPlaces.length;
-  const countWord = { notes: ["note", "notes"], checklists: ["checklist", "checklists"], places: ["place", "places"] }[view];
-  const addLabel = { notes: "Note", checklists: "Checklist", places: "Place" }[view];
-  const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : onAddPlace());
+  const viewCount = view === "notes" ? plainNotes.length : view === "checklists" ? checklistNotes.length : view === "boards" ? boardCount : savedPlaces.length;
+  const countWord = { notes: ["note", "notes"], checklists: ["checklist", "checklists"], boards: ["board", "boards"], places: ["place", "places"] }[view];
+  const addLabel = { notes: "Note", checklists: "Checklist", boards: "Board", places: "Place" }[view];
+  const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : view === "boards" ? setNewBoard((n) => n + 1) : onAddPlace());
 
   // The same header as every other tab: title, italic line, count on the right.
   const countEl = !loading ? <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span> : null;
@@ -245,6 +248,7 @@ export default function NotesLanding({
         {[
           { id: "notes", label: "Notes" },
           { id: "checklists", label: "Checklists" },
+          { id: "boards", label: "Boards" },
         ].map((t) => (
           <button
             key={t.id}
@@ -268,11 +272,11 @@ export default function NotesLanding({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={view === "places" ? "Search saved places…" : view === "checklists" ? "Search checklists…" : "Search notes…"}
+            placeholder={view === "places" ? "Search saved places…" : view === "checklists" ? "Search checklists…" : view === "boards" ? "Search boards…" : "Search notes…"}
             className="flex-1 min-w-0 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
           />
         </div>
-        <button
+        {view !== "boards" && <button
           onClick={() => (view === "places" ? setFilterOpen(true) : setSortNewest((s) => !s))}
           aria-label={view === "places" ? "Filter places" : sortNewest ? "Sorted newest first" : "Sorted oldest first"}
           title={view === "places" ? "Filter" : sortNewest ? "Newest first" : "Oldest first"}
@@ -280,7 +284,7 @@ export default function NotesLanding({
         >
           <SlidersHorizontal className="w-4 h-4" strokeWidth={1.6} />
           {view === "places" && activeFilters > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#A7773F] text-white text-[9.5px] flex items-center justify-center">{activeFilters}</span>}
-        </button>
+        </button>}
         <button
           data-tour="notes-new"
           onClick={onAdd}
@@ -290,6 +294,8 @@ export default function NotesLanding({
           <Plus className="w-4 h-4" strokeWidth={2} /> New
         </button>
       </div>
+
+      {view === "boards" && <BoardsTab query={query} newSignal={newBoard} onCount={setBoardCount} />}
 
       {/* ---------------- NOTES VIEW ---------------- */}
       {view === "notes" && (
