@@ -106,12 +106,17 @@ export default function Settings() {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setAvatarPhoto(file_url);
       if (prefs?.id) await ent.UserPreferences.update(prefs.id, { avatar_url: file_url, avatar_pos: null });
-      else if (email) { const created = await ent.UserPreferences.create({ user_email: email, avatar_url: file_url }); setPrefs(created); }
+      else {
+        const own = (await ent.UserPreferences.list().catch(() => []))[0];
+        if (own?.id) { await ent.UserPreferences.update(own.id, { avatar_url: file_url, avatar_pos: null }); setPrefs(own); }
+        else if (email) setPrefs(await ent.UserPreferences.create({ user_email: email, avatar_url: file_url }));
+      }
       setPrefs(prev => ({ ...prev, avatar_url: file_url, avatar_pos: null }));
       syncProfile({ avatar_url: file_url }).catch(() => {});
+      toast({ title: "Photo updated" });
     } catch (err) {
       console.error(err);
-      toast({ title: "Couldn't upload that photo — try again", variant: "destructive" });
+      toast({ title: "Couldn't upload that photo", description: String(err?.message || "Try again.").slice(0, 120), variant: "destructive" });
     }
     setUploadingPhoto(false);
   };
@@ -150,7 +155,10 @@ export default function Settings() {
       const u = await base44.auth.me();
       setEmail(u.email || "");
       setUserId(u.id || "");
-      const p = await ent.UserPreferences.filter({ user_email: u.email });
+      let p = await ent.UserPreferences.filter({ user_email: u.email });
+      // Some accounts' settings were saved without the email on them; fall back to
+      // the account's own settings record so Settings never acts as if there were none.
+      if (!p.length) p = await ent.UserPreferences.list().catch(() => []);
       const pref = p[0] || null;
       const n = pref?.display_name || (u.full_name && u.full_name !== u.email ? u.full_name : "") || "";
       const t = pref?.tagline || "";
