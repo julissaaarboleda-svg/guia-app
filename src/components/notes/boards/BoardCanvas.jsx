@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { shapeById, scalePath, bgOf, textPx, stickerPx, fontFamily, arOf } from "@/lib/boardShapes";
+import { shapeById, scalePath, bgOf, textPx, stickerPx, fontFamily, arOf, formatOf } from "@/lib/boardShapes";
 
-// One vision board, drawn at whatever width it's given (9:16). Positions are kept
+// One vision board, drawn at whatever width it's given, in its format (phone, square or landscape). Positions are kept
 // as fractions of the board, so the same board looks the same in the grid, the
 // editor and the download.
 //
@@ -86,7 +86,7 @@ export default function BoardCanvas({ board, selectedId, onSelect, onChange, onC
 
   return (
     <div ref={root} className={`relative overflow-hidden select-none ${className}`}
-      style={{ aspectRatio: "9 / 16", background: bg.color, touchAction: editable ? "none" : "auto" }}
+      style={{ aspectRatio: `${formatOf(board).w} / ${formatOf(board).h}`, background: bg.color, touchAction: editable ? "none" : "auto" }}
       onPointerDown={onRootDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       {W > 0 && items.map((it) => {
         const sel = editable && it.id === selectedId;

@@ -69,8 +69,14 @@ export const bgOf = (id) => BOARD_BGS.find((b) => b.id === id) || BOARD_BGS[0];
 export const INK = ["#F7F3EC", "#2E2A27", "#A7773F", "#7D8A53", "#A77C81", "#C9A36B"];
 export const STICKERS = ["✨", "☀️", "🌙", "⭐", "❤️", "🤍", "🌸", "🌿", "✈️", "🏡", "💰", "📚", "🧘🏽‍♀️", "🥂", "🌊", "🦋"];
 
-export const BOARD_W = 1080;
-export const BOARD_H = 1920; // phone wallpaper, 9:16
+// Which way the board runs. Positions are fractions of the board, so changing
+// the format keeps everything roughly where it was.
+export const FORMATS = [
+  { id: "phone", label: "Phone", w: 1080, h: 1920 },
+  { id: "square", label: "Square", w: 1080, h: 1080 },
+  { id: "wide", label: "Landscape", w: 1920, h: 1080 },
+];
+export const formatOf = (b) => FORMATS.find((f) => f.id === b?.format) || FORMATS[0];
 
 // Font size in px for a text or sticker item on a board this many px wide.
 export const textPx = (it, W) => it.w * W * 0.2;
@@ -87,7 +93,7 @@ const loadImage = (src) => new Promise((resolve) => {
 
 // Draws the board as a 1080×1920 PNG file.
 export async function exportBoard(board, name = "vision-board") {
-  const W = BOARD_W; const H = BOARD_H;
+  const { w: W, h: H } = formatOf(board);
   const canvas = document.createElement("canvas");
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");

@@ -5,7 +5,7 @@ import { ent } from "@/lib/freshEntities";
 import { saveFile } from "@/lib/saveFile";
 import { toast } from "@/components/ui/use-toast";
 import BoardCanvas from "./BoardCanvas";
-import { SHAPES, BOARD_BGS, INK, STICKERS, bgOf, exportBoard, scalePath } from "@/lib/boardShapes";
+import { SHAPES, BOARD_BGS, INK, STICKERS, FORMATS, bgOf, formatOf, exportBoard, scalePath } from "@/lib/boardShapes";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const imgSize = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r({ w: i.naturalWidth, h: i.naturalHeight }); i.onerror = () => r({ w: 1, h: 1 }); i.src = src; });
@@ -28,7 +28,7 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
   const persist = async (b = latest.current) => {
     if (!b.id) return;
     try {
-      await ent.VisionBoard.update(b.id, { title: b.title, bg: b.bg, items: b.items });
+      await ent.VisionBoard.update(b.id, { title: b.title, bg: b.bg, format: b.format || "phone", items: b.items });
       onSaved?.(b);
     } catch { toast({ title: "Couldn't save the board. It'll try again on your next change.", variant: "destructive" }); }
   };
@@ -39,18 +39,58 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
   const close = async () => { clearTimeout(saveT.current); await persist(); onClose(); };
 
   const selected = board.items.find((x) => x.id === sel) || null;
+  // A new format keeps each piece the same size relative to the board's short side,
+  // so photos don't balloon when the board turns sideways.
+  const changeFormat = (f) => {
+    const old = formatOf(board); if (old.id === f.id) return;
+    const k = (old.w / Math.min(old.w, old.h)) / (f.w / Math.min(f.w, f.h));
+    setBoard((b) => ({ ...b, format: f.id, items: b.items.map((x) => ({ ...x, w: x.w * k })) }));
+    queueSave();
+  };
+  // Fit the board in the space between the bars, whichever way it runs.
+  const area = useRef(null);
+  const [fit, setFit] = useState({ w: 0, h: 0 });
+  const fmt = formatOf(board);
+  useEffect(() => {
+    const el = area.current; if (!el) return undefined;
+    const size = () => {
+      const r = el.getBoundingClientRect(); const ar = fmt.w / fmt.h;
+      const w = Math.min(r.width, r.height * ar);
+      setFit({ w, h: w / ar });
+    };
+    size();
+    const ro = new ResizeObserver(size); ro.observe(el);
+    return () => ro.disconnect();
+  }, [fmt.w, fmt.h]);
   const center = () => ({ cx: 0.5 + (Math.random() - 0.5) * 0.12, cy: 0.42 + (Math.random() - 0.5) * 0.12 });
 
-  const addPhoto = async (file) => {
-    setBusy("Adding photo…");
-    try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      const { w, h } = await imgSize(file_url);
-      const it = { id: uid(), type: "photo", src: file_url, ar: Math.min(1.6, Math.max(0.6, h / (w || 1))), w: 0.5, rot: 0, shape: "rounded", ...center() };
-      setItems((xs) => [...xs, it]); setSel(it.id); setPanel("shape");
-    } catch (err) {
-      toast({ title: "Couldn't add that photo", description: String(err?.message || "Try again.").slice(0, 120), variant: "destructive" });
-    } finally { setBusy(""); }
+  // Several photos at once: uploaded two at a time, each placed as soon as it's in,
+  // spread across the board so they don't all land on top of each other.
+  const addPhotos = async (files) => {
+    const list = [...files].slice(0, 12);
+    if (!list.length) return;
+    let done = 0; let failed = 0; let last = null;
+    const many = list.length > 1;
+    setBusy(many ? `Adding photos… 0 of ${list.length}` : "Adding photo…");
+    const spot = (i) => (many
+      ? { cx: 0.28 + (i % 2) * 0.44 + (Math.random() - 0.5) * 0.06, cy: 0.16 + Math.floor(i / 2) * 0.2 + (Math.random() - 0.5) * 0.04, rot: (Math.random() - 0.5) * 8 }
+      : { ...center(), rot: 0 });
+    const one = async (file, i) => {
+      try {
+        const { file_url } = await base44.integrations.Core.UploadFile({ file });
+        const { w, h } = await imgSize(file_url);
+        const it = { id: uid(), type: "photo", src: file_url, ar: Math.min(1.6, Math.max(0.6, h / (w || 1))), w: many ? 0.38 : 0.5, shape: "rounded", ...spot(i) };
+        last = it.id;
+        setItems((xs) => [...xs, it]);
+      } catch { failed += 1; }
+      done += 1;
+      if (many) setBusy(`Adding photos… ${done} of ${list.length}`);
+    };
+    for (let i = 0; i < list.length; i += 2) await Promise.all(list.slice(i, i + 2).map((f, k) => one(f, i + k)));
+    setBusy("");
+    if (last) { setSel(last); if (!many) setPanel("shape"); }
+    if (failed) toast({ title: failed === list.length ? "Couldn't add those photos" : `${failed} photo${failed > 1 ? "s" : ""} couldn't be added`, description: "Try again.", variant: "destructive" });
+    if (files.length > 12) toast({ title: "Added the first 12 photos", description: "Add the rest in another go." });
   };
   const addSticker = (emoji) => { const it = { id: uid(), type: "sticker", emoji, w: 0.16, rot: 0, ...center() }; setItems((xs) => [...xs, it]); setSel(it.id); setPanel(null); };
   const openText = (it) => setTextEdit(it ? { ...it } : { text: "", font: "serif", italic: true, color: bgOf(board.bg).ink });
@@ -111,8 +151,8 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
       </div>
 
       {/* Board */}
-      <div className="flex-1 min-h-0 flex items-center justify-center px-4 relative">
-        <div style={{ height: "100%", maxWidth: "100%", aspectRatio: "9 / 16" }} className="relative">
+      <div ref={area} className="flex-1 min-h-0 mx-4 flex items-center justify-center relative">
+        <div style={{ width: fit.w, height: fit.h }} className="relative">
           <BoardCanvas board={board} selectedId={sel} onSelect={(id) => { setSel(id); if (!id) setPanel(null); }} className="w-full h-full rounded-xl shadow-sm"
             onChange={(id, patch) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)), false)}
             onCommit={queueSave} onEditItem={editItem} />
@@ -154,11 +194,21 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
         </div>
       )}
       {panel === "bg" && (
-        <div className="px-4 pb-2 flex gap-2 justify-center flex-shrink-0">
+        <div className="px-4 pb-2 flex-shrink-0">
+        <div className="flex gap-1.5 justify-center mb-2">
+          {FORMATS.map((f) => (
+            <button key={f.id} type="button" onClick={() => changeFormat(f)}
+              className={`inline-flex items-center gap-1.5 text-[12.5px] rounded-full px-3 py-1 border ${fmt.id === f.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border"}`}>
+              <span className="inline-block border-[1.5px] border-current rounded-[2px]" style={{ width: f.w > f.h ? 14 : f.w === f.h ? 10 : 8, height: f.w > f.h ? 8 : f.w === f.h ? 10 : 14 }} />{f.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2 justify-center">
           {BOARD_BGS.map((b) => (
             <button key={b.id} type="button" onClick={() => update({ bg: b.id })} aria-label={b.id}
               className={`w-9 h-9 rounded-full border-2 ${board.bg === b.id ? "border-[#A7773F]" : "border-border"}`} style={{ background: b.color }} />
           ))}
+        </div>
         </div>
       )}
 
@@ -166,13 +216,13 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
       <div className="flex justify-around items-center px-2 pt-2 pb-3 border-t border-border flex-shrink-0">
         <label className={`flex flex-col items-center gap-0.5 text-[11px] w-14 text-muted-foreground ${busy ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}>
           <ImageIcon className="w-5 h-5 text-[#A7773F]" strokeWidth={1.6} />Photo
-          <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="sr-only"
-            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) addPhoto(f); }} />
+          <input ref={fileRef} type="file" multiple accept="image/*,image/heic,image/heif,.heic,.heif" className="sr-only"
+            onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ""; if (fs.length) addPhotos(fs); }} />
         </label>
         {tool(Shapes, "Shape", () => setPanel(panel === "shape" ? null : "shape"), panel === "shape")}
         {tool(Type, "Words", () => openText(null))}
         {tool(Sparkles, "Stickers", () => setPanel(panel === "sticker" ? null : "sticker"), panel === "sticker")}
-        {tool(Palette, "Background", () => setPanel(panel === "bg" ? null : "bg"), panel === "bg")}
+        {tool(Palette, "Layout", () => setPanel(panel === "bg" ? null : "bg"), panel === "bg")}
       </div>
 
       {/* Words sheet */}
