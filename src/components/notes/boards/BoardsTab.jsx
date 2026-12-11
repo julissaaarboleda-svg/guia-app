@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { toast } from "@/components/ui/use-toast";
 import BoardCanvas from "./BoardCanvas";
@@ -9,6 +9,7 @@ import BoardEditor from "./BoardEditor";
 export default function BoardsTab({ query = "", newSignal = 0, onCount }) {
   const [boards, setBoards] = useState(null);
   const [open, setOpen] = useState(null);
+  const [naming, setNaming] = useState(null); // the new board's name while it's being typed
 
   useEffect(() => {
     let live = true;
@@ -17,9 +18,13 @@ export default function BoardsTab({ query = "", newSignal = 0, onCount }) {
   }, []);
   useEffect(() => { if (boards) onCount?.(boards.length); }, [boards, onCount]);
 
-  const create = async () => {
+  // New board: ask for its name first, then open it.
+  const create = () => setNaming("");
+  const confirmCreate = async () => {
+    const title = (naming || "").trim() || "Vision board";
+    setNaming(null);
     try {
-      const b = await ent.VisionBoard.create({ title: "Vision board", bg: "charcoal", items: [] });
+      const b = await ent.VisionBoard.create({ title, bg: "charcoal", format: "phone", items: [] });
       setBoards((xs) => [b, ...(xs || [])]);
       setOpen(b);
     } catch { toast({ title: "Couldn't start a board. Try again.", variant: "destructive" }); }
@@ -47,6 +52,20 @@ export default function BoardsTab({ query = "", newSignal = 0, onCount }) {
         )}
       </div>
       {boards && !shown.length && q && <p className="text-[13px] text-muted-foreground pt-2">No boards match "{query}".</p>}
+      {naming !== null && (
+        <div className="fixed inset-0 z-[78] bg-black/30 flex items-end md:items-center justify-center" onClick={() => setNaming(null)}>
+          <div className="bg-background w-full md:max-w-sm rounded-t-3xl md:rounded-3xl p-5" style={{ paddingBottom: "calc(1.25rem + env(safe-area-inset-bottom))" }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-heading text-[18px]">Name your board</h3>
+              <button type="button" onClick={() => setNaming(null)} aria-label="Close" className="p-1 text-muted-foreground"><X className="w-5 h-5" /></button>
+            </div>
+            <input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") confirmCreate(); }}
+              placeholder="2027, Colombia trip, dream home…" maxLength={60}
+              className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-[16px] outline-none focus:border-[#A7773F]" />
+            <button type="button" onClick={confirmCreate} className="mt-4 w-full bg-[#A7773F] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">Create board</button>
+          </div>
+        </div>
+      )}
       {open && (
         <BoardEditor board={open} onClose={() => setOpen(null)}
           onSaved={(b) => setBoards((xs) => (xs || []).map((x) => (x.id === b.id ? { ...x, ...b } : x)))}
