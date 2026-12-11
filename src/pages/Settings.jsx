@@ -98,13 +98,15 @@ export default function Settings() {
   const snapshot = (n, t, w, i, sel, ord) => JSON.stringify([n, t, w, i, [...sel].sort(), ord]);
 
   const handlePhoto = async (e) => {
-    const file = e.target.files[0];
-    if (!file || !prefs?.id) return;
+    const file = e.target.files?.[0];
+    e.target.value = ""; // so picking the same photo again still counts
+    if (!file) return;
     setUploadingPhoto(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       setAvatarPhoto(file_url);
-      await ent.UserPreferences.update(prefs.id, { avatar_url: file_url, avatar_pos: null });
+      if (prefs?.id) await ent.UserPreferences.update(prefs.id, { avatar_url: file_url, avatar_pos: null });
+      else if (email) { const created = await ent.UserPreferences.create({ user_email: email, avatar_url: file_url }); setPrefs(created); }
       setPrefs(prev => ({ ...prev, avatar_url: file_url, avatar_pos: null }));
       syncProfile({ avatar_url: file_url }).catch(() => {});
     } catch (err) {
@@ -261,11 +263,16 @@ export default function Settings() {
               style={{ backgroundColor: avatarColor }}>
               {avatarPhoto ? <AdjustableImage src={avatarPhoto} pos={prefs?.avatar_pos} alt="avatar" /> : initials}
             </div>
-            <button onClick={() => fileRef.current.click()} disabled={uploadingPhoto} aria-label="Change photo"
-              className="absolute -bottom-1 -right-1 w-6 h-6 bg-[#A7773F] text-white rounded-full flex items-center justify-center disabled:opacity-50">
-              <Camera className="w-3.5 h-3.5" strokeWidth={1.5} />
-            </button>
-            <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={handlePhoto} />
+            {/* A label opens the photo picker directly when tapped, which the installed
+                app handles more reliably than a script clicking a hidden input. The whole
+                circle is the tap target, not just the small camera badge. */}
+            <label aria-label="Change photo" className={`absolute inset-0 rounded-full ${uploadingPhoto ? "pointer-events-none" : "cursor-pointer"}`}>
+              <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="sr-only" onChange={handlePhoto} disabled={uploadingPhoto} />
+            </label>
+            <span aria-hidden="true"
+              className={`pointer-events-none absolute -bottom-1 -right-1 w-6 h-6 bg-[#A7773F] text-white rounded-full flex items-center justify-center ${uploadingPhoto ? "opacity-50" : ""}`}>
+              {uploadingPhoto ? <span className="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <Camera className="w-3.5 h-3.5" strokeWidth={1.5} />}
+            </span>
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-heading text-[17px] text-foreground truncate">{name || "Your name"}</p>
