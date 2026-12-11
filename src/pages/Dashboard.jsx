@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { Sparkles, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
+import { toast } from "@/components/ui/use-toast";
 import WelcomeModal from "@/components/WelcomeModal";
 import EditorialHero from "@/components/home/EditorialHero";
 import Greeting from "@/components/home/Greeting";
@@ -289,6 +290,7 @@ export default function Dashboard() {
   const persistMode = async (m) => {
     setHeroMode(m);
     try { localStorage.setItem("guia-hero-mode2", m); } catch { /* optional */ }
+    if (m === "hide") toast({ title: "Banner hidden", description: "Bring it back in Settings → Home banner." });
     if (prefs?.id) await ent.UserPreferences.update(prefs.id, { hero_mode2: m });
   };
 
@@ -299,12 +301,22 @@ export default function Dashboard() {
     if (prefs?.id) await ent.UserPreferences.update(prefs.id, { hero_positions: next });
   };
 
+  // The banner shows the first photo in the list, so a new upload goes first
+  // (it used to go last, which is why a new photo never appeared).
   const onHeroUpload = async (file) => {
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    const next = [...userHeroImages, file_url];
-    setUserHeroImages(next);
-    localStorage.setItem("guia-hero-images", JSON.stringify(next));
-    if (prefs?.id) await ent.UserPreferences.update(prefs.id, { hero_images: next });
+    toast({ title: "Uploading your photo…" });
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const next = [file_url, ...userHeroImages.filter((u) => u !== file_url)].slice(0, 12);
+      setUserHeroImages(next);
+      setHeroKnown(true);
+      try { localStorage.setItem("guia-hero-images", JSON.stringify(next)); } catch { /* optional */ }
+      if (prefs?.id) await ent.UserPreferences.update(prefs.id, { hero_images: next });
+      if (heroMode === "quote" || heroMode === "hide") persistMode("photo_rings");
+      toast({ title: "Banner photo updated" });
+    } catch (err) {
+      toast({ title: "Couldn't upload that photo", description: String(err?.message || "Try again.").slice(0, 120), variant: "destructive" });
+    }
   };
 
   const completeFocus = async (item) => {

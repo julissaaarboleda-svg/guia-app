@@ -3,7 +3,7 @@ import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 import ImageAdjuster from "@/components/ui/ImageAdjuster";
-import { ShieldCheck, Move, Camera, ChevronDown, Target, FileText, Briefcase, CreditCard, Plane, FolderOpen, CheckCircle, X, LogOut, MessageSquare, Users, Bell, Sun, CalendarDays, LayoutGrid, CalendarPlus, Sparkles, MousePointerClick, Database, Zap, Inbox } from "lucide-react";
+import { ShieldCheck, Move, Camera, ChevronDown, Target, FileText, Briefcase, CreditCard, Plane, FolderOpen, CheckCircle, X, LogOut, MessageSquare, Users, Bell, Sun, CalendarDays, LayoutGrid, CalendarPlus, Image as ImageIcon, Sparkles, MousePointerClick, Database, Zap, Inbox } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import SectionOrderEditor from "@/components/settings/SectionOrderEditor";
 import FeedbackModal from "@/components/feedback/FeedbackModal";
@@ -254,6 +254,13 @@ export default function Settings() {
 
   const initials = (name || email || "G").trim().slice(0, 2).toUpperCase();
 
+  const BANNER = [["photo_rings", "Photo + Progress"], ["photo_quote", "Photo + Quote"], ["photo", "Photo only"], ["quote", "Quote only"], ["hide", "Hidden"]];
+  const bannerMode = prefs?.hero_mode2 || (() => { try { return localStorage.getItem("guia-hero-mode2"); } catch { return null; } })() || "photo_rings";
+  const setBanner = async (m) => {
+    setPrefs((prev) => (prev ? { ...prev, hero_mode2: m } : prev));
+    try { localStorage.setItem("guia-hero-mode2", m); } catch { /* optional */ }
+    try { if (prefs?.id) await ent.UserPreferences.update(prefs.id, { hero_mode2: m }); } catch { toast({ title: "Couldn't save that. Try again.", variant: "destructive" }); }
+  };
   const welcomeStatus = prefs ? (prefs.welcome_off ? "Off" : `On${prefs.weather_place?.name ? ` · ${prefs.weather_place.name}` : ""}`) : "";
   const wk = weeklySettings(prefs);
   const weeklyStatus = prefs ? (wk.off ? "Off" : `${WEEKLY_DAYS.find(([d]) => d === wk.day)?.[1] || "Sunday"}s from ${(() => { const [h, m] = wk.time.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; })()}`) : "";
@@ -365,6 +372,15 @@ export default function Settings() {
       <SettingsGroup title="Your day">
         <SettingsRow id="welcome" Icon={Sun} title="Daily welcome and weather" status={welcomeStatus}><WelcomeSettings /></SettingsRow>
         <SettingsRow id="weekly" Icon={CalendarDays} title="Weekly review" status={weeklyStatus}><WeeklySettings /></SettingsRow>
+        <SettingsRow id="banner" Icon={ImageIcon} title="Home banner" status={(BANNER.find(([id]) => id === bannerMode) || BANNER[0])[1]}>
+          <p className="text-xs text-muted-foreground font-body mb-2">What the top of Home shows.</p>
+          <div className="flex flex-wrap gap-2">
+            {BANNER.map(([id, label]) => (
+              <button key={id} type="button" onClick={() => setBanner(id)}
+                className={`text-[13px] rounded-full px-3 py-1.5 border ${bannerMode === id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-foreground"}`}>{label}</button>
+            ))}
+          </div>
+        </SettingsRow>
       </SettingsGroup>
 
       <SettingsGroup title="Your app">

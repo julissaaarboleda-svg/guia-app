@@ -9,7 +9,7 @@ const MODES = [
   { id: "photo_quote", label: "Photo + Quote" },
   { id: "photo", label: "Photo Only" },
   { id: "quote", label: "Quote Only" },
-  { id: "hide", label: "Hide Hero" },
+  { id: "hide", label: "Hide banner" },
 ];
 export default function EditorialHero({ image, imagePos, onAdjust, quote, mode, setMode, onUpload, rings = [], onCustomizeRings }) {
   const [menuOpen, setMenuOpen] = useState(false);
