@@ -169,7 +169,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
           {f.photo_url && uploading && <span className="absolute inset-0 bg-black/30 flex items-center justify-center"><Loader2 className="w-4 h-4 animate-spin text-white" /></span>}
         </button>
         <div className="flex-1 min-w-0">
-          <input value={f.title} onChange={set("title")} placeholder="What's the post? Like new chrome nails" className={field} autoFocus={!editing} />
+          <input value={f.title} onChange={set("title")} placeholder="What's the post? Like new chrome nails" className={field} />
           {f.photo_url && <button type="button" onClick={() => setF((x) => ({ ...x, photo_url: "" }))} className="text-[12px] text-muted-foreground mt-1.5">Remove photo</button>}
         </div>
       </div>
