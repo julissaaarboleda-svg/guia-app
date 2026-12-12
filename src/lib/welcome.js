@@ -25,16 +25,23 @@ export async function findPlaces(q) {
 
 export async function getWeather(place) {
   if (!place || place.lat == null) return null;
-  const cacheKey = `guia-wx2-${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
-  try { const c = JSON.parse(sessionStorage.getItem(cacheKey) || "null"); if (c && Date.now() - c.at < 3600000) return c.data; } catch { /* ignore */ }
+  const cacheKey = `guia-wx3-${place.lat.toFixed(2)},${place.lon.toFixed(2)}`;
+  // Reuse a reading for 15 minutes at most, so the temperature stays close to now.
+  try { const c = JSON.parse(sessionStorage.getItem(cacheKey) || "null"); if (c && Date.now() - c.at < 900000) return c.data; } catch { /* ignore */ }
   const f = place.us !== false; // Fahrenheit for US places
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_gusts_10m_max&hourly=precipitation_probability,temperature_2m&forecast_days=1&timezone=auto${f ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : ""}`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,weather_code,is_day,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,wind_gusts_10m_max&hourly=precipitation_probability,temperature_2m&forecast_days=1&timezone=auto${f ? "&temperature_unit=fahrenheit&wind_speed_unit=mph" : ""}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error("weather failed");
   const j = await r.json();
   const data = {
     temp: Math.round(j.current?.temperature_2m),
-    code: j.current?.weather_code,
+    // If rain is falling right now but the forecast code still says clouds,
+    // say drizzle or rain instead (a passing shower the model's code misses).
+    code: (() => {
+      const c = j.current?.weather_code; const p = j.current?.precipitation ?? 0;
+      if (p > 0 && (c == null || c < 51)) return p >= 0.3 ? 61 : 51; // mm in the last 15 minutes
+      return c;
+    })(),
     isDay: j.current?.is_day !== 0,
     hi: Math.round(j.daily?.temperature_2m_max?.[0]),
     lo: Math.round(j.daily?.temperature_2m_min?.[0]),
