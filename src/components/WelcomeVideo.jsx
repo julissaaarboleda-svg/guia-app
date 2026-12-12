@@ -17,7 +17,7 @@ const CLIPS = {
   night: { tall: true, place: "New York City, NY, USA" }, // the skyline at night
   "night-2": { tall: true, pos: "50% 45%", place: "Houston, TX, USA" }, // driving toward downtown
   "rain-day": { tall: true }, // rain on leaves (Pexels)
-  "rain-day-2": { tall: true, pos: "50% 58%", name: "Chapultepec Castle", place: "Mexico City, CDMX, Mexico" }, // Julissa at the castle
+  "rain-day-3": { tall: true, name: "Chapultepec Castle", place: "Mexico City, CDMX, Mexico" }, // the castle gardens in the rain, Julissa's clip
   "rain-night": { tall: true, pos: "50% 55%" }, // wet street at night (Pexels)
 };
 // Each moment rotates through its pool, a different clip each day.
@@ -26,7 +26,7 @@ const POOLS = {
   afternoon: ["afternoon-2"],
   evening: ["evening-2", "evening"],
   night: ["night-2", "night"],
-  rainDay: ["rain-day-2", "rain-day"],
+  rainDay: ["rain-day-3", "rain-day"],
   rainNight: ["rain-night"],
 };
 const dayNum = () => { const d = new Date(); return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5); };
