@@ -36,7 +36,7 @@ export function findDuplicateGroups(entries) {
 const dayLabel = (d) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "");
 
 // The log, grouped by month. The current month starts open; every month can be toggled.
-export default function BusinessLog({ entries, docs = [], categories, editingEntry, renderEditor, onEdit, onDelete, onNew, readOnly = false }) {
+export default function BusinessLog({ entries, eventTodos = {}, docs = [], categories, editingEntry, renderEditor, onEdit, onDelete, onNew, readOnly = false }) {
   const [cat, setCat] = useState("All");
   const [q, setQ] = useState("");
   const openDoc = async (d) => {
@@ -185,7 +185,10 @@ export default function BusinessLog({ entries, docs = [], categories, editingEnt
                 if (editingEntry === e.id) return <div key={e.id} className="px-4 py-4 border-t border-border/60">{renderEditor(e)}</div>;
                 const expanded = openRow === e.id;
                 const doc = e.document_id ? docs.find((d) => d.id === e.document_id) : null;
-                const hasMore = e.location || e.description || e.notes || doc;
+                const todos = eventTodos[e.id] || [];
+                const doneN = todos.filter((t) => t.completed).length;
+                const nextT = todos.filter((t) => !t.completed).sort((a, b) => (a.due_date || "9").localeCompare(b.due_date || "9"))[0];
+                const hasMore = e.location || e.description || e.notes || doc || todos.length;
                 return (
                   <div key={e.id} className="border-t border-border/60">
                     <div className="flex items-center gap-3 pl-6 pr-4 py-2.5">
@@ -199,11 +202,26 @@ export default function BusinessLog({ entries, docs = [], categories, editingEnt
                         </span>
                       </button>
                     </div>
+                    {todos.length > 0 && (
+                      <div className="flex items-center gap-2 pl-[68px] pr-4 -mt-1 pb-2.5">
+                        <div className="flex-1 max-w-[120px] h-[5px] rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-[#7D8A53]" style={{ width: `${Math.round((doneN / todos.length) * 100)}%` }} /></div>
+                        <span className="text-[11.5px] text-muted-foreground truncate">{doneN} of {todos.length} done{nextT ? ` · next: ${nextT.title}${nextT.due_date ? `, ${dayLabel(nextT.due_date)}` : ""}` : ""}</span>
+                      </div>
+                    )}
                     {expanded && (
                       <div className="pl-[68px] pr-4 pb-3 -mt-1">
                         <p className="sm:hidden text-[11px] text-muted-foreground mb-1">{e.category}</p>
                         {e.location && <p className="text-xs text-muted-foreground flex items-center gap-1"><MapPin className="w-3 h-3" strokeWidth={1.5} /> {e.location}</p>}
                         {e.description && <p className="text-xs text-muted-foreground mt-1">{e.description}</p>}
+                        {todos.length > 0 && (
+                          <ul className="mt-1.5 space-y-0.5">
+                            {[...todos].sort((a, b) => (a.due_date || "9").localeCompare(b.due_date || "9")).map((t) => (
+                              <li key={t.id} className={`text-xs ${t.completed ? "line-through text-muted-foreground/70" : "text-muted-foreground"}`}>
+                                {t.completed ? "✓" : "○"} {t.title}{t.due_date ? ` · ${dayLabel(t.due_date)}` : ""}{Number(t.cost) > 0 ? ` · ${money(Number(t.cost))}` : ""}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                         {e.notes && <p className="text-xs text-muted-foreground mt-1" dangerouslySetInnerHTML={{ __html: e.notes }} />}
                         {doc && <button onClick={() => openDoc(doc)} className="inline-flex items-center gap-1 text-xs font-medium text-[#A7773F] mt-1.5"><Paperclip className="w-3.5 h-3.5" strokeWidth={1.5} /> {doc.title}</button>}
                         {!hasMore && <p className="text-xs text-muted-foreground">No extra details.</p>}

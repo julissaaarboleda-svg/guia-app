@@ -98,7 +98,7 @@ export default function Goals() {
       ent.Task.list("-created_date"),
     ]);
     setGoals(g);
-    setTasks(t);
+    setTasks((t || []).filter((x) => !(x.business_entry_id && !x.due_date))); // an event to-do with no deadline stays on its event
     setLoaded(true);
     // Opened from Home's Up Next with ?task=<id> or ?goal=<id>
     try {

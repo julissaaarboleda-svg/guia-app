@@ -23,6 +23,7 @@ import BusinessSwitcher from "@/components/business/BusinessSwitcher";
 import SalesTaxCard from "@/components/business/SalesTaxCard";
 import { money } from "@/components/business/BusinessLog";
 import BusinessContacts from "@/components/business/BusinessContacts";
+import EventTodos, { todoCost } from "@/components/business/EventTodos";
 
 const TABS = [["overview", "Overview"], ["goals", "Goals"], ["documents", "Documents"], ["log", "Log"], ["contacts", "Contacts"]];
 const PERIODS = [["month", "Month"], ["year", "Year"], ["all", "All time"]];
@@ -65,6 +66,25 @@ export default function Business({ switcher = null }) {
   const [adding, setAdding] = useState(false);
   const [addTab, setAddTab] = useState("entry");
   const [form, setForm] = useState({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "", contact_id: "" });
+  // Event to-dos: the list for a new event (saved with it), and every event's to-dos for the Log.
+  const [draftTodos, setDraftTodos] = useState([]);
+  const [eventTodos, setEventTodos] = useState({});
+  const loadEventTodos = async () => {
+    try {
+      const all = (await ent.Task.list("-created_date", 500)) || [];
+      const by = {}; all.forEach((t) => { if (t.business_entry_id) (by[t.business_entry_id] = by[t.business_entry_id] || []).push(t); });
+      setEventTodos(by);
+    } catch { /* optional */ }
+  };
+  // An event's expense = what was typed in + its to-do costs (kept as todo_cost so the typed part can be shown on its own).
+  const syncEventCost = async (entryId, total) => {
+    const e = entries.find((x) => x.id === entryId); if (!e) return;
+    const typed = (Number(e.expense) || 0) - (Number(e.todo_cost) || 0);
+    const expense = typed + total;
+    setEntries((xs) => xs.map((x) => (x.id === entryId ? { ...x, expense: expense || null, todo_cost: total } : x)));
+    try { await ent.BusinessEntry.update(entryId, { expense: expense || null, todo_cost: total }); } catch { /* next save retries */ }
+    loadEventTodos();
+  };
   const [goalForm, setGoalForm] = useState({ title: "", description: "", target_value: "", current_value: "0", unit: "$", target_date: "", notes: "", steps: [] });
   const [goalType, setGoalType] = useState("revenue");
   const [editGoalType, setEditGoalType] = useState("revenue");
@@ -145,19 +165,28 @@ export default function Business({ switcher = null }) {
     setEntries(e);
     setGoals(g);
     loadPlanGoals();
+    loadEventTodos();
   };
 
   const add = async () => {
     if (!form.category || !form.name) return;
-    await ent.BusinessEntry.create({
+    const todos = form.category === "Event" ? draftTodos : [];
+    const tc = todoCost(todos);
+    const typed = form.expense ? Number(form.expense) : 0;
+    const created = await ent.BusinessEntry.create({
       ...form,
       document_id: form.document_id || null,
       contact_id: form.contact_id || null,
       business_id: writeId,
       revenue: form.revenue ? Number(form.revenue) : null,
-      expense: form.expense ? Number(form.expense) : null,
+      expense: typed + tc || null,
+      todo_cost: tc,
       date: form.date || new Date().toISOString().split("T")[0],
     });
+    if (created?.id && todos.length) {
+      await Promise.all(todos.map((t) => ent.Task.create({ title: t.title, due_date: t.due_date || "", cost: t.cost, completed: !!t.completed, business_entry_id: created.id, description: `For ${form.name}`, priority: "normal" }).catch(() => null)));
+    }
+    setDraftTodos([]);
     setForm({ category: "", name: "", date: "", revenue: "", expense: "", location: "", description: "", notes: "", document_id: "", contact_id: "" });
     setAdding(false);
     loadEntries();
@@ -212,6 +241,7 @@ export default function Business({ switcher = null }) {
 
   const remove = async (id) => {
     await ent.BusinessEntry.delete(id);
+    await Promise.all((eventTodos[id] || []).map((t) => ent.Task.delete(t.id).catch(() => {})));
     loadEntries();
   };
 
@@ -222,7 +252,8 @@ export default function Business({ switcher = null }) {
       name: entry.name || "",
       date: entry.date || "",
       revenue: entry.revenue?.toString() || "",
-      expense: entry.expense?.toString() || "",
+      // Show only the typed expense; to-do costs are added on top when saving.
+      expense: ((Number(entry.expense) || 0) - (Number(entry.todo_cost) || 0)) ? String((Number(entry.expense) || 0) - (Number(entry.todo_cost) || 0)) : "",
       location: entry.location || "",
       description: entry.description || "",
       notes: entry.notes || "",
@@ -238,12 +269,13 @@ export default function Business({ switcher = null }) {
 
   const updateEntry = async () => {
     if (!form.category || !form.name) return;
+    const tc = Number(entries.find((x) => x.id === editingEntry)?.todo_cost) || 0;
     await ent.BusinessEntry.update(editingEntry, {
       ...form,
       document_id: form.document_id || null,
       contact_id: form.contact_id || null,
       revenue: form.revenue ? Number(form.revenue) : null,
-      expense: form.expense ? Number(form.expense) : null,
+      expense: (form.expense ? Number(form.expense) : 0) + tc || null,
     });
     cancelEditEntry();
     loadEntries();
@@ -453,6 +485,7 @@ export default function Business({ switcher = null }) {
       {withPicker}
       <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Description"
         className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
+      {form.category === "Event" && editingEntry && <EventTodos entryId={editingEntry} eventName={form.name} onCost={(t) => syncEventCost(editingEntry, t)} />}
       {docs.length > 0 && (
         <select value={form.document_id} onChange={e => setForm(f => ({ ...f, document_id: e.target.value }))}
           className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F] text-foreground">
@@ -596,6 +629,7 @@ export default function Business({ switcher = null }) {
               {withPicker}
               <input value={form.description} onChange={e => setForm(f => ({ ...f, description: e.target.value }))} placeholder="Description"
                 className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-foreground text-sm outline-none focus:border-[#A7773F]" />
+              {form.category === "Event" && <EventTodos eventName={form.name} draft={draftTodos} setDraft={setDraftTodos} />}
               {docs.length > 0 && (
                 <select value={form.document_id} onChange={e => setForm(f => ({ ...f, document_id: e.target.value }))}
                   className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F] text-foreground">
@@ -785,6 +819,7 @@ export default function Business({ switcher = null }) {
       {tab === "log" && (
         <BusinessLog
           entries={entries}
+          eventTodos={eventTodos}
           docs={docs}
           categories={BUSINESS_CATEGORIES}
           editingEntry={editingEntry}
