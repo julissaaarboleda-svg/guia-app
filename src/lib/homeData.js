@@ -143,7 +143,7 @@ export function buildComingUp({ plans = [] }, now = new Date(), limit = 4) {
   return out.slice(0, limit).map((x) => ({ ...x, when: x._days === 0 ? "Today" : x._days === 1 ? "Tomorrow" : x._days <= 6 ? format(parseISO(String(x.due).slice(0, 10)), "EEE · MMM d") : format(parseISO(String(x.due).slice(0, 10)), "MMM d") }));
 }
 
-export function buildUpNext({ trips = [], projects = [], bizEntries = [] }) {
+export function buildUpNext({ trips = [], projects = [], bizEntries = [], bizTodos = {} }) {
   const now = new Date();
   const items = [];
   trips.forEach((t) => {
@@ -176,10 +176,14 @@ export function buildUpNext({ trips = [], projects = [], bizEntries = [] }) {
     if (b.category !== "Event" || !b.date) return;
     const days = differenceInCalendarDays(parseISO(b.date), now);
     if (days < 0) return;
+    // How ready the event is: its to-dos, and the next one to do.
+    const td = bizTodos[b.id] || [];
+    const open = td.filter((t) => !t.completed).sort((x, y) => String(x.due_date || "9").localeCompare(String(y.due_date || "9")));
     items.push({
       id: `biz-${b.id}`, title: b.name, module: "business",
-      dateLabel: format(parseISO(b.date), "MMM d"), countdown: daysLabel(days) || `${days} days`,
-      path: "/business", _days: days,
+      dateLabel: `${format(parseISO(b.date), "EEE, MMM d")}${b.location ? ` · ${b.location}` : ""}`, countdown: daysLabel(days) || `${days} days`,
+      path: "/business", _days: days, status: "Event",
+      todos: td.length ? { done: td.length - open.length, total: td.length, next: open[0] ? `${open[0].title}${open[0].due_date ? ` · ${format(parseISO(open[0].due_date), "MMM d")}` : ""}` : null } : null,
     });
   });
   items.sort((a, b) => (a._days - b._days));

@@ -7,6 +7,14 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-13.1",
+    date: "Dec 13",
+    items: [
+      { icon: "home", title: "Home upkeep", body: "Plan › Routines has a Home upkeep group for things that repeat every few weeks, months or a year, like the AC filter or bed sheets. Pick from a starter list, keep notes like a filter size, and mark done, snooze or skip. What's due shows on Home. New routines can also repeat \"Every…\", like a haircut every 6 weeks." },
+      { icon: "list", title: "To-dos for business events", body: "Add a to-do list to any Business event, with deadlines and costs. Costs add to the event's expense, and Up Next on Home shows how ready you are and what's next." },
+    ],
+  },
+  {
     id: "2026-12-11.1",
     date: "Dec 11",
     items: [

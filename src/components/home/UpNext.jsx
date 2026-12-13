@@ -82,10 +82,24 @@ export default function UpNext({ items, comingUp = [] }) {
                         })}
                       </span>
                     )}
+                    {it.todos && (() => {
+                      const C = 2 * Math.PI * 15; const { done: a, total: b } = it.todos; const f = b ? Math.min(1, a / b) : 0;
+                      return (
+                        <span className="flex flex-col items-center text-[10.5px] text-muted-foreground font-body flex-shrink-0" aria-label={`To-dos: ${a} of ${b} done`}>
+                          <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+                            <circle cx="19" cy="19" r="15" fill="none" stroke="#EFE9DF" strokeWidth="3.5" />
+                            {f > 0 && <circle cx="19" cy="19" r="15" fill="none" stroke="#A77C81" strokeWidth="3.5" strokeLinecap="round" strokeDasharray={`${f * C} ${C}`} transform="rotate(-90 19 19)" />}
+                            <text x="19" y="22.5" textAnchor="middle" className="fill-foreground" style={{ fontSize: 10.5 }}>{a}/{b}</text>
+                          </svg>
+                          <span className="mt-0.5">To-dos</span>
+                        </span>
+                      );
+                    })()}
                     {it.amount != null && (
                       <span className="text-[11px] font-body text-muted-foreground">${Number(it.amount).toLocaleString()}</span>
                     )}
                   </div>
+                  {it.todos?.next && <p className="font-body text-[11px] text-muted-foreground mt-1.5 truncate">Next: {it.todos.next}</p>}
                 </div>
               </Link>
             );

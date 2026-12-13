@@ -8,6 +8,8 @@ import EditorialHero from "@/components/home/EditorialHero";
 import Greeting from "@/components/home/Greeting";
 import QuickCapture from "@/components/capture/QuickCapture";
 import SpotlightTour from "@/components/tour/SpotlightTour";
+import WeekWins from "@/components/home/WeekWins";
+import { markDone as upkeepDone, daysUntil as upDays } from "@/lib/upkeep";
 import TodaysFocus from "@/components/home/TodaysFocus";
 import UpNext from "@/components/home/UpNext";
 import LifeProgress from "@/components/home/LifeProgress";
@@ -120,6 +122,8 @@ export default function Dashboard() {
         ent.CreditCase.list().catch(() => []),
       ]);
       ent.Routine.list().then(setRoutines).catch(() => {}).finally(() => setRoutinesIn(true));
+      ent.Upkeep.list().then((l) => setUpkeep(l || [])).catch(() => {});
+      ent.Task.list("-created_date", 500).then((l) => setAllTasks(l || [])).catch(() => {});
       const [p, g, tr, bizAll, finAll, tsk, proj, bg, career] = await Promise.all([
         ent.UserPreferences.filter({ user_email: u.email }),
         ent.Goal.list("-created_date", 20),
@@ -210,7 +214,25 @@ export default function Dashboard() {
     () => buildFocusItems({ tasks, goals, projects, finItems, trips, businessGoals, careerEntries }),
     [tasks, goals, projects, finItems, trips, businessGoals, careerEntries]
   );
-  const upNext = useMemo(() => buildUpNext({ trips, projects, bizEntries }), [trips, projects, bizEntries]);
+  const [upkeep, setUpkeep] = useState([]);
+  const [allTasks, setAllTasks] = useState([]);
+  const bizTodos = useMemo(() => {
+    const m = {};
+    allTasks.forEach((t) => { if (t.business_entry_id) (m[t.business_entry_id] = m[t.business_entry_id] || []).push(t); });
+    return m;
+  }, [allTasks]);
+  const upNext = useMemo(() => buildUpNext({ trips, projects, bizEntries, bizTodos }), [trips, projects, bizEntries, bizTodos]);
+  const upkeepDueCount = useMemo(() => upkeep.filter((u) => upDays(u.next_due) <= 0).length, [upkeep]);
+  const finishUpkeep = (u) => {
+    const patch = upkeepDone(u);
+    setUpkeep((l) => l.map((x) => (x.id === u.id ? { ...x, ...patch } : x)));
+    ent.Upkeep.update(u.id, patch).catch(() => {});
+  };
+  const moveTask = async (t, to) => {
+    setTasks((l) => l.map((x) => (x.id === t.id ? { ...x, due_date: to } : x)));
+    setAllTasks((l) => l.map((x) => (x.id === t.id ? { ...x, due_date: to } : x)));
+    try { await ent.Task.update(t.id, { due_date: to }); } catch { /* shows again next visit */ }
+  };
   const undated = useMemo(() => countUndated({ tasks, finItems }), [tasks, finItems]);
   // "New in Guía" on Home, for when the welcome screen didn't show it.
   const newRelease = whatsNewUnseen(prefs);
@@ -391,13 +413,13 @@ export default function Dashboard() {
         onCustomize={() => setRingsOpen(true)}
       />
       {loaded && <WeekFocus prefs={prefs} isDone={isPickDone} onToggle={toggleWeekPick} />}
-      {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} focusAll={focus.all} onComplete={completeFocus} starIds={starIds} />}
+      {loaded && <WeekStrip events={calEvents} tasks={tasks} goals={goals} fin={allFin} trips={trips} plans={social?.plans || []} meId={social?.me?.id} focusAll={focus.all} onComplete={completeFocus} starIds={starIds} upkeep={upkeep} onUpkeepDone={finishUpkeep} />}
 
 
       <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-x-8 lg:gap-y-6 lg:items-start">
       <Reveal delay={0.06} className="lg:col-start-1 lg:row-start-1 min-w-0">
         {loaded ? (
-          <TodaysFocus routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} undated={undated} />
+          <TodaysFocus routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} undated={undated} upkeepDue={upkeepDueCount} />
         ) : (
           <section>
             <div className="flex items-end justify-between mb-2.5">
@@ -426,6 +448,12 @@ export default function Dashboard() {
       {progress.length > 0 && !ringsInHero && (
         <Reveal delay={0.1} className="lg:col-start-2 lg:row-start-2 min-w-0">
           <LifeProgress circles={progress} onCustomize={() => setRingsOpen(true)} />
+        </Reveal>
+      )}
+
+      {loaded && (
+        <Reveal delay={0.12} className="lg:col-start-1 lg:row-start-2 min-w-0">
+          <WeekWins tasks={allTasks} routines={routines} upkeep={upkeep} onMove={moveTask} />
         </Reveal>
       )}
 

@@ -4,6 +4,7 @@ import { ChevronRight, ChevronDown, ChevronUp, AlertCircle, Check, Star, Calenda
 import { iso, addDays, clock, occurrences, possessive } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 import { getModule } from "@/lib/homeModules";
+import { daysUntil, dueLabel } from "@/lib/upkeep";
 
 const fmtShort = (d) => { try { return new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }); } catch { return ""; } };
 // Kinds that come from the to-do side (checked off here), not the calendar side.
@@ -13,12 +14,14 @@ const TAG_STYLE = {
   personal: "bg-[#F4E6E7] text-[#8F5F65]", health: "bg-[#F4E6E7] text-[#8F5F65]", family: "bg-[#F4E6E7] text-[#8F5F65]",
   school: "bg-[#EEF0E4] text-[#566033]", education: "bg-[#EEF0E4] text-[#566033]", work: "bg-[#EEF0E4] text-[#566033]", career: "bg-[#EEF0E4] text-[#566033]", business: "bg-[#EEF0E4] text-[#566033]",
   finance: "bg-[#F3E8D6] text-[#8A5F27]", money: "bg-[#F3E8D6] text-[#8A5F27]", home: "bg-[#F3E8D6] text-[#8A5F27]",
+  upkeep: "bg-[#E9EDDC] text-[#4F5835]",
 };
+const UPKEEP_COLOR = "#7D8A53";
 const tagStyle = (t) => TAG_STYLE[String(t || "").toLowerCase()] || "bg-[#EFE9DF] text-[#6F6760]";
 
 // Home's day view: the next 7 days starting today. Tap a day to see what's on it.
 // Overdue sits on one line above, opening to the list.
-export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meId, focusAll = [], onComplete, starIds }) {
+export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meId, focusAll = [], onComplete, starIds, upkeep = [], onUpkeepDone }) {
   const navigate = useNavigate();
   const now = new Date();
   const todayIso = iso(now);
@@ -34,15 +37,20 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
   // The chosen day: calendar items, plus (today) the to-dos due today from every tab.
   const dayList = useMemo(() => {
     const cal = items.filter((x) => x.date === selIso);
-    if (selIso !== todayIso) return cal.map((x) => ({ ...x, todo: x.ref || null }));
+    // Upkeep: on its day; today also picks up anything late, with a check to mark it done.
+    const up = upkeep.filter((u) => (selIso === todayIso ? daysUntil(u.next_due) <= 0 : u.next_due === selIso)).map((u) => ({
+      key: `up-${u.id}`, kind: "upkeep", title: u.name, sub: selIso === todayIso && daysUntil(u.next_due) < 0 ? dueLabel(u) : "", tag: "Upkeep",
+      to: "/goals?view=routines", upkeep: selIso === todayIso ? u : null,
+    }));
+    if (selIso !== todayIso) return [...cal.map((x) => ({ ...x, todo: x.ref || null })), ...up];
     const todos = focusAll.filter((it) => it.dueIn === 0).map((it) => ({ key: it.id, kind: it.kind === "bill" ? "bill" : "task", title: it.title, sub: it.kind === "goal" && it.sub ? it.sub : "", tag: it.tag || getModule(it.module).label, to: it.path, todo: it }));
-    return [...cal.filter((x) => !TODO_KINDS.has(x.kind)), ...todos];
-  }, [items, focusAll, selIso, todayIso]);
+    return [...cal.filter((x) => !TODO_KINDS.has(x.kind)), ...todos, ...up];
+  }, [items, focusAll, selIso, todayIso, upkeep]);
 
-  const check = (key, todo) => {
+  const check = (key, todo, up) => {
     if (done.has(key)) return;
     setDone((s) => new Set(s).add(key));
-    setTimeout(() => { onComplete?.(todo); setDone((s) => { const n = new Set(s); n.delete(key); return n; }); }, 320);
+    setTimeout(() => { if (up) onUpkeepDone?.(up); else onComplete?.(todo); setDone((s) => { const n = new Set(s); n.delete(key); return n; }); }, 320);
   };
 
   // Birthdays: today, or coming up within a week (when asked to be reminded early).
@@ -58,8 +66,8 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
   const first = days[0], last = days[6];
   const sameMonth = first.getMonth() === last.getMonth();
 
-  const Circle = ({ k, todo }) => (
-    <button type="button" onClick={() => check(k, todo)} aria-label="Mark complete"
+  const Circle = ({ k, todo, up }) => (
+    <button type="button" onClick={() => check(k, todo, up)} aria-label="Mark complete"
       className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center flex-shrink-0 transition-colors ${done.has(k) ? "border-forest bg-forest/10" : "border-muted-foreground/30"}`}>
       <Check className={`w-2.5 h-2.5 text-forest ${done.has(k) ? "opacity-100" : "opacity-0"}`} />
     </button>
@@ -84,7 +92,7 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
         <div className="grid grid-cols-7 gap-1">
           {days.map((d) => {
             const ds = iso(d);
-            const dots = [...new Set(items.filter((x) => x.date === ds).map((x) => KIND_COLOR[x.kind]))].slice(0, 3);
+            const dots = [...new Set([...items.filter((x) => x.date === ds).map((x) => KIND_COLOR[x.kind]), ...(upkeep.some((u) => u.next_due === ds) ? [UPKEEP_COLOR] : [])])].slice(0, 3);
             const on = ds === selIso;
             return (
               <button key={ds} type="button" onClick={() => setSel(ds)} aria-pressed={on} aria-label={d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
@@ -133,11 +141,11 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
         <div className="pb-1">
           {dayList.map((x) => (
             <div key={x.key} className={`flex items-center gap-3 px-4 transition-opacity duration-300 ${done.has(x.key) ? "opacity-40" : ""}`}>
-              {x.todo ? <Circle k={x.key} todo={x.todo} /> : <span className="w-[3px] h-6 rounded-full flex-shrink-0 mx-[7.5px]" style={{ background: KIND_COLOR[x.kind] }} />}
+              {x.upkeep ? <Circle k={x.key} up={x.upkeep} /> : x.todo ? <Circle k={x.key} todo={x.todo} /> : <span className="w-[3px] h-6 rounded-full flex-shrink-0 mx-[7.5px]" style={{ background: KIND_COLOR[x.kind] || UPKEEP_COLOR }} />}
               <button type="button" onClick={() => (x.to ? navigate(x.to) : navigate(`/calendar?date=${selIso}`))} className="flex-1 min-w-0 flex items-center gap-2 text-left py-2 border-b border-border/40">
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13.5px] text-foreground leading-snug truncate">{x.title}</span>
-                  {(x.sub || x.time) && <span className="block text-[11px] text-muted-foreground truncate">{x.kind === "event" ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
+                  {(x.sub || x.time) && <span className={`block text-[11px] truncate ${x.kind === "upkeep" ? "text-[#A0504A]" : "text-muted-foreground"}`}>{x.kind === "event" ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
                 </span>
                 {x.tag && <span className={`flex-shrink-0 text-[10.5px] px-2 py-0.5 rounded-full ${tagStyle(x.tag)}`}>{x.tag}</span>}
                 <ChevronRight className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />

@@ -6,6 +6,10 @@ import {
   ROUTINE_COLORS, SLOTS, DAY_LETTERS, colorOf, dayKey, isScheduled, doneOn, completeOn,
   scheduleLabel, streaks, completionRate, weekDays, toggleStep, stepsFor, stepOn, daysLabel, setAllToday, combineRoutines,
 } from "@/lib/routines";
+import UpkeepSection from "@/components/routines/UpkeepSection";
+import { EveryPicker } from "@/components/routines/UpkeepSheet";
+import DateInput from "@/components/DateInput";
+import { firstDue } from "@/lib/upkeep";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const fmtTime = (t) => { const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -27,6 +31,7 @@ function Tick({ on, color }) {
 
 export default function RoutinesView({ addSignal = 0 }) {
   const [routines, setRoutines] = useState([]);
+  const [upkeep, setUpkeep] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [openId, setOpenId] = useState(null);
   const [form, setForm] = useState(null); // { ...routine } while adding/editing
@@ -93,7 +98,9 @@ export default function RoutinesView({ addSignal = 0 }) {
   );
 
   // A failed refresh keeps what's on screen and tries once more, instead of emptying the list.
+  const loadUpkeep = () => ent.Upkeep.list("created_date").then((l) => setUpkeep(l || [])).catch(() => {});
   const load = async (tries = 2) => {
+    loadUpkeep();
     try {
       const list = await ent.Routine.list("created_date");
       setRoutines(list);
@@ -134,6 +141,12 @@ export default function RoutinesView({ addSignal = 0 }) {
   };
 
   const submit = async () => {
+    if (form.every_mode) {
+      if (!form.name.trim()) return;
+      const c = await ent.Upkeep.create({ name: form.name.trim(), area: form.slot === "home" ? "home" : "me", every: Number(form.every) || 1, unit: form.unit || "month", next_due: form.next_due || firstDue(), last_done: null, notes: (form.hint || "").trim(), history: [] });
+      if (c?.id) setUpkeep((l) => [...l.filter((x) => x.id !== c.id), c]);
+      setForm(null); loadUpkeep(); return;
+    }
     let steps = (form.steps || []).filter((s) => s.text.trim()).map((s) => ({ id: s.id, text: s.text.trim(), note: (s.note || "").trim(), days: s.days && s.days.length && s.days.length < 7 ? s.days : null }));
     if (!form.name.trim()) return;
     if (!steps.length) steps = [{ id: form._implicitId || newId(), text: form.name.trim(), note: "", days: null, implicit: true }];
@@ -171,8 +184,9 @@ export default function RoutinesView({ addSignal = 0 }) {
           <button onClick={() => setForm(null)} aria-label="Close" className="p-1 text-muted-foreground"><X className="w-5 h-5" strokeWidth={1.5} /></button>
         </div>
         <input value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="Name, e.g. Facial routine" className={FIELD} />
-        <input value={form.hint || ""} onChange={(e) => set({ hint: e.target.value })} placeholder="Short reminder (optional), e.g. With breakfast" className={`${FIELD} text-[13px] py-2 mt-2`} />
+        <input value={form.hint || ""} onChange={(e) => set({ hint: e.target.value })} placeholder={form.every_mode ? "Notes (optional), e.g. filter size 20x25x1" : "Short reminder (optional), e.g. With breakfast"} className={`${FIELD} text-[13px] py-2 mt-2`} />
 
+        {!form.every_mode && <>
         <p className={`${label} mt-4 mb-2`}>Color</p>
         <div className="flex gap-2 flex-wrap">
           {ROUTINE_COLORS.map((c) => (
@@ -183,20 +197,33 @@ export default function RoutinesView({ addSignal = 0 }) {
           ))}
         </div>
 
+        </>}
         <p className={`${label} mt-4 mb-2`}>When</p>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           {SLOTS.map(([k, l]) => (
-            <button key={k} type="button" onClick={() => set({ slot: k })}
+            <button key={k} type="button" onClick={() => set({ slot: k, ...(form.slot === "home" ? { every_mode: false } : {}) })}
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.slot === k ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>{l}</button>
           ))}
+          {!form.id && (
+            <button type="button" onClick={() => set({ slot: "home", every_mode: true, every: form.every || 1, unit: form.unit || "month", next_due: form.next_due || firstDue() })}
+              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.slot === "home" ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Home upkeep</button>
+          )}
         </div>
 
-        <p className={`${label} mt-4 mb-2`}>Days</p>
-        <div className="flex gap-2 mb-2">
-          <button type="button" onClick={() => set({ days: null })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!picking ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every day</button>
-          <button type="button" onClick={() => set({ days: picking ? form.days : [1, 3, 5] })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${picking ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Pick days</button>
+        <p className={`${label} mt-4 mb-2`}>Repeats</p>
+        <div className="flex gap-2 mb-2 flex-wrap">
+          <button type="button" onClick={() => set({ days: null, every_mode: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!picking && !form.every_mode ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every day</button>
+          <button type="button" onClick={() => set({ days: picking ? form.days : [1, 3, 5], every_mode: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${picking && !form.every_mode ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Pick days</button>
+          {!form.id && <button type="button" onClick={() => set({ every_mode: true, every: form.every || 1, unit: form.unit || "month", next_due: form.next_due || firstDue() })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.every_mode ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every…</button>}
         </div>
-        {picking && (
+        {form.every_mode && (
+          <div className="space-y-3">
+            <EveryPicker every={form.every} unit={form.unit} onChange={(p) => set(p)} />
+            <div><p className="text-[12px] text-muted-foreground mb-1.5">Next on</p><DateInput value={form.next_due || ""} onChange={(e) => set({ next_due: e.target.value })} /></div>
+            <p className="text-[11.5px] text-muted-foreground">{form.slot === "home" ? "Shows in Home upkeep when it's due." : "Shows in Every so often when it's due."} It won't count toward today's steps or streaks.</p>
+          </div>
+        )}
+        {picking && !form.every_mode && (
           <div className="flex gap-1.5">
             {[1, 2, 3, 4, 5, 6, 0].map((d) => {
               const on = form.days.includes(d);
@@ -208,6 +235,7 @@ export default function RoutinesView({ addSignal = 0 }) {
           </div>
         )}
 
+        {!form.every_mode && <>
         <p className={`${label} mt-4 mb-2`}>Reminder</p>
         <div className="flex items-center gap-2 flex-wrap">
           <button type="button" onClick={() => set({ remind_at: null })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!form.remind_at ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Off</button>
@@ -289,10 +317,11 @@ export default function RoutinesView({ addSignal = 0 }) {
           </div>
         )}
         {form._mergeFrom && <p className="mt-4 text-[12.5px] text-[#8A5F27] bg-[#F3E8D6] rounded-lg px-3 py-2">Combined. Check the steps above, then Save. "{routines.find((r) => r.id === form._mergeFrom)?.name}" will be removed when you save.</p>}
+        </>}
 
         <div className="flex items-center gap-4 mt-6">
           <button onClick={submit} disabled={!form.name.trim()}
-            className="bg-[#A7773F] text-[#F7F3EC] px-6 py-2.5 rounded-full text-sm font-medium disabled:opacity-40">Save routine</button>
+            className="bg-[#A7773F] text-[#F7F3EC] px-6 py-2.5 rounded-full text-sm font-medium disabled:opacity-40">{form.every_mode ? "Save" : "Save routine"}</button>
           {form.id && <button onClick={() => remove(form.id)} className="inline-flex items-center gap-1 text-sm text-[#8F5F65]"><Trash2 className="w-4 h-4" strokeWidth={1.5} /> Delete</button>}
         </div>
       </div>
@@ -416,6 +445,7 @@ export default function RoutinesView({ addSignal = 0 }) {
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
         </div>
       )}
+      {loaded && routines.length === 0 && <div className="text-left"><UpkeepSection items={upkeep} setItems={setUpkeep} reload={loadUpkeep} /></div>}
       {routines.length > 0 && (
         <>
           {/* Today's progress, slim, with New beside it. */}
@@ -469,7 +499,8 @@ export default function RoutinesView({ addSignal = 0 }) {
               </div>
             );
           })}
-          <div className="mt-2 flex items-center gap-5 flex-wrap">
+          <UpkeepSection items={upkeep} setItems={setUpkeep} reload={loadUpkeep} />
+          <div className="mt-4 flex items-center gap-5 flex-wrap">
             {importBtn}
           </div>
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
