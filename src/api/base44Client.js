@@ -10,8 +10,10 @@
 // Requires: `npm install netlify-identity-widget`
 
 import netlifyIdentity from "netlify-identity-widget";
+import { watchIdentityPasswords } from "@/lib/identityEye";
 
 netlifyIdentity.init();
+watchIdentityPasswords(netlifyIdentity);
 
 export const API_BASE = "/.netlify/functions";
 
