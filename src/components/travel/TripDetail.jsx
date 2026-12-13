@@ -46,7 +46,10 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
   const [countrySuggestions, setCountrySuggestions] = useState([]);
   const [countryInput, setCountryInput] = useState("");
   const [cityInput, setCityInput] = useState("");
-  const [form, setForm] = useState({
+  // The edit form is filled from the trip as it is when Edit opens, so changes
+  // made elsewhere in the meantime (the cover photo, the budget) aren't undone
+  // by saving older copies of them. The cover photo isn't part of this form at all.
+  const formFromTrip = (trip) => ({
     title: trip.title,
     description: trip.description || "",
     country: trip.country || "",
@@ -57,8 +60,9 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
     status: trip.status || "planning",
     notes: typeof trip.notes === 'string' ? trip.notes : (trip.notes?.content || ""),
     budget_target: trip.budget_target || "",
-    hero_image_url: trip.hero_image_url || "",
   });
+  const [form, setForm] = useState(() => formFromTrip(trip));
+  const openEdit = () => { setForm(formFromTrip(trip)); setCountryInput(""); setCityInput(""); setEditing(true); };
   const [uploading, setUploading] = useState(false);
   const [deletingTrip, setDeletingTrip] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
@@ -93,7 +97,6 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
       country: finalCountries.join(", "),
       cities: finalCities,
       budget_target: form.budget_target ? Number(form.budget_target) : null,
-      hero_image_url: form.hero_image_url || "",
       notes: typeof form.notes === 'string'
         ? { format: "rich_text", content: form.notes, list_items: [] }
         : (form.notes || { format: "rich_text", content: "", list_items: [] }),
@@ -183,7 +186,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
                 <DropdownMenuItem onClick={() => setShowGroup(true)} className="gap-2 cursor-pointer">
                   <Users className="w-4 h-4" /> {isGuest || trip.shared_with?.length ? "Trip group" : "Share with friends"}
                 </DropdownMenuItem>
-                {!isGuest && <DropdownMenuItem onClick={() => setEditing(true)} className="gap-2 cursor-pointer">
+                {!isGuest && <DropdownMenuItem onClick={openEdit} className="gap-2 cursor-pointer">
                   <Edit2 className="w-4 h-4" /> Edit trip
                 </DropdownMenuItem>}
                 <DropdownMenuItem onClick={exportPdf} className="gap-2 cursor-pointer">
