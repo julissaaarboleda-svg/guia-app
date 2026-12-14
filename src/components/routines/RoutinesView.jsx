@@ -12,6 +12,7 @@ import DateInput from "@/components/DateInput";
 import { firstDue } from "@/lib/upkeep";
 import LogSheet, { MedFields, CheckinFields, Switch } from "@/components/routines/HealthParts";
 import HealthExport from "@/components/routines/HealthExport";
+import { useAuth } from "@/lib/AuthContext";
 import { medLabel, setOf, weekCount, countSince, countOn, topOf, usualTime, whenLabel, levelLabel, levelTone, entryDay } from "@/lib/health";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -45,6 +46,7 @@ export default function RoutinesView({ addSignal = 0 }) {
   const [found, setFound] = useState(null); // routines read from a file, waiting for review
   const [logFor, setLogFor] = useState(null); // { id, checkinOnly } while the log sheet is open
   const [exportOpen, setExportOpen] = useState(false);
+  const { user } = useAuth() || {};
 
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -172,7 +174,7 @@ export default function RoutinesView({ addSignal = 0 }) {
       name: form.name.trim(), hint: (form.hint || "").trim() || null, color: form.color, slot: form.slot,
       days: !form.as_needed && form.days && form.days.length && form.days.length < 7 ? form.days : null, steps,
       remind_at: form.as_needed ? null : form.remind_at || null, hide_home: !!form.hide_home,
-      as_needed: !!form.as_needed, med: form._isMed ? { ...(form.med || {}) } : null,
+      as_needed: !!form.as_needed, med: form._isMed ? { strength_unit: "mg", ...(form.med || {}), dose_unit: form.med?.dose_unit || ({ pill: "tablets", capsule: "capsules", inhaler: "puffs", injection: "doses", liquid: "mL", drops: "drops", spray: "sprays", cream: "applications", powder: "scoops", gummy: "gummies" }[form.med?.form] || "doses") } : null,
       checkin: form._ask ? { set: "blank", scale: "level", symptoms: [], triggers: [], ...(form.checkin || {}) } : null,
     };
     if (form.id) {
@@ -227,7 +229,7 @@ export default function RoutinesView({ addSignal = 0 }) {
     const r = routines.find((x) => x.id === logFor.id);
     return r ? <LogSheet key={`${r.id}-${logFor.checkinOnly}`} routine={r} checkinOnly={logFor.checkinOnly} onSave={(e) => addEntry(r, e)} onClose={() => setLogFor(null)} /> : null;
   })();
-  const exportSheet = exportOpen && <HealthExport routines={routines.filter((r) => (r.entries || []).length || r.as_needed)} preselect={typeof exportOpen === "string" ? exportOpen : null} onClose={() => setExportOpen(false)} />;
+  const exportSheet = exportOpen && <HealthExport who={user?.full_name || ""} routines={routines.filter((r) => (r.entries || []).length || r.as_needed || r.med || r.checkin)} preselect={typeof exportOpen === "string" ? exportOpen : null} onClose={() => setExportOpen(false)} />;
 
   // ---------- form ----------
   if (form) {
@@ -535,6 +537,9 @@ export default function RoutinesView({ addSignal = 0 }) {
           </div>
         )}
         {completeOn(open, today) && <p className="text-[13px] text-[#566033] mt-3">All done for today.</p>}
+        {open.med && !open.checkin && (
+          <button type="button" onClick={() => setExportOpen(open.id)} className="mt-5 w-full h-11 rounded-xl border border-border text-[14px] text-foreground inline-flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" strokeWidth={1.6} />Report for your doctor</button>
+        )}
         {open.checkin && (
           <div className="mt-5">
             <div className="flex items-center justify-between mb-1.5">
