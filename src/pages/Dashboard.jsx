@@ -9,6 +9,8 @@ import Greeting from "@/components/home/Greeting";
 import QuickCapture from "@/components/capture/QuickCapture";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import WeekWins from "@/components/home/WeekWins";
+import LogSheet from "@/components/routines/HealthParts";
+import { whenLabel } from "@/lib/health";
 import { markDone as upkeepDone, daysUntil as upDays } from "@/lib/upkeep";
 import TodaysFocus from "@/components/home/TodaysFocus";
 import UpNext from "@/components/home/UpNext";
@@ -215,6 +217,13 @@ export default function Dashboard() {
     [tasks, goals, projects, finItems, trips, businessGoals, careerEntries]
   );
   const [upkeep, setUpkeep] = useState([]);
+  const [logId, setLogId] = useState(null);
+  const asNeeded = useMemo(() => routines.filter((r) => r.as_needed && !r.hide_home), [routines]);
+  const logAsNeeded = (r, e) => {
+    const entries = [e, ...(r.entries || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 500);
+    setRoutines((l) => l.map((x) => (x.id === r.id ? { ...x, entries } : x)));
+    ent.Routine.update(r.id, { entries }).catch(() => {});
+  };
   const [allTasks, setAllTasks] = useState([]);
   const bizTodos = useMemo(() => {
     const m = {};
@@ -257,7 +266,7 @@ export default function Dashboard() {
   }, [routines, prefs, trips, projects, goals, allFin, bizProgress, spendingProgress, creditProg, ringsReady, routinesIn]);
 
   // Routines switched off "Show on Home" stay in the Routines tab only.
-  const homeRoutines = useMemo(() => routines.filter((r) => !r.hide_home), [routines]);
+  const homeRoutines = useMemo(() => routines.filter((r) => !r.hide_home && !r.as_needed), [routines]);
   const routinesLeft = useMemo(() => homeRoutines.filter((r) => isScheduled(r) && stepsFor(r).length && !completeOn(r, dayKey())).length, [homeRoutines]);
   const dailyStatus = useMemo(() => {
     const base = buildDailyStatus({ tasks, trips, finItems, goals });
@@ -419,7 +428,21 @@ export default function Dashboard() {
       <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_460px] lg:gap-x-8 lg:gap-y-6 lg:items-start">
       <Reveal delay={0.06} className="lg:col-start-1 lg:row-start-1 min-w-0">
         {loaded ? (
+          <>
           <TodaysFocus routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} undated={undated} upkeepDue={upkeepDueCount} />
+          {asNeeded.length > 0 && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar mt-2 px-0.5" aria-label="Log as needed">
+              <span className="text-[11.5px] text-muted-foreground flex-shrink-0">Log</span>
+              {asNeeded.map((r) => (
+                <button key={r.id} type="button" onClick={() => setLogId(r.id)}
+                  className="flex-shrink-0 text-[12.5px] px-3 py-1.5 rounded-full border border-border bg-card text-foreground hover:border-[#A7773F]/50">
+                  {r.name}{r.entries?.[0] ? <span className="text-muted-foreground"> · {whenLabel(r.entries[0].at).toLowerCase()}</span> : null}
+                </button>
+              ))}
+            </div>
+          )}
+          {logId && (() => { const r = routines.find((x) => x.id === logId); return r ? <LogSheet routine={r} onSave={(e) => logAsNeeded(r, e)} onClose={() => setLogId(null)} /> : null; })()}
+          </>
         ) : (
           <section>
             <div className="flex items-end justify-between mb-2.5">

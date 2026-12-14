@@ -16,7 +16,8 @@ export const dayKey = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
-export const isScheduled = (r, d = new Date()) => !r.days || r.days.length === 0 || r.days.includes(d.getDay());
+// "As needed" routines are logged when used, so they are never due (no steps count, no streak).
+export const isScheduled = (r, d = new Date()) => !r.as_needed && (!r.days || r.days.length === 0 || r.days.includes(d.getDay()));
 const dateOfKey = (key) => new Date(`${key}T12:00:00`);
 // A step can be limited to certain weekdays (e.g. exfoliate Tue · Fri). These are the steps for one day.
 export const stepOn = (st, d) => !st.days || st.days.length === 0 || st.days.includes(d.getDay());

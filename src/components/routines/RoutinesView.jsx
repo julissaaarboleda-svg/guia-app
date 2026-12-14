@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff } from "lucide-react";
+import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff, FileText, HeartPulse } from "lucide-react";
 import {
   ROUTINE_COLORS, SLOTS, DAY_LETTERS, colorOf, dayKey, isScheduled, doneOn, completeOn,
   scheduleLabel, streaks, completionRate, weekDays, toggleStep, stepsFor, stepOn, daysLabel, setAllToday, combineRoutines,
@@ -10,13 +10,16 @@ import UpkeepSection from "@/components/routines/UpkeepSection";
 import { EveryPicker } from "@/components/routines/UpkeepSheet";
 import DateInput from "@/components/DateInput";
 import { firstDue } from "@/lib/upkeep";
+import LogSheet, { MedFields, CheckinFields, Switch } from "@/components/routines/HealthParts";
+import HealthExport from "@/components/routines/HealthExport";
+import { medLabel, setOf, weekCount, countSince, countOn, topOf, usualTime, whenLabel, levelLabel, levelTone, entryDay } from "@/lib/health";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const fmtTime = (t) => { const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const blank = () => ({ name: "", color: "cognac", slot: "morning", days: null, steps: [] });
 // A routine saved without steps gets one hidden step, so it works as a single check everywhere.
 const isSimple = (r) => (r.steps || []).length === 1 && !!r.steps[0].implicit;
-const toForm = (r) => ({ ...r, steps: (r.steps || []).filter((st) => !st.implicit), _implicitId: (r.steps || []).find((st) => st.implicit)?.id });
+const toForm = (r) => ({ ...r, steps: (r.steps || []).filter((st) => !st.implicit), _implicitId: (r.steps || []).find((st) => st.implicit)?.id, _isMed: !!r.med, _ask: !!r.checkin });
 const label = "text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground";
 const FIELD = "w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]";
 
@@ -40,6 +43,8 @@ export default function RoutinesView({ addSignal = 0 }) {
   const [reading, setReading] = useState(false);
   const [importErr, setImportErr] = useState("");
   const [found, setFound] = useState(null); // routines read from a file, waiting for review
+  const [logFor, setLogFor] = useState(null); // { id, checkinOnly } while the log sheet is open
+  const [exportOpen, setExportOpen] = useState(false);
 
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -127,10 +132,22 @@ export default function RoutinesView({ addSignal = 0 }) {
     setRoutines((list) => list.map((x) => (x.id === r.id ? { ...x, ...patch } : x)));
     try { await ent.Routine.update(r.id, patch); } catch { load(); }
   };
+  const addEntry = (r, e) => {
+    const fresh = routines.find((x) => x.id === r.id) || r;
+    save(fresh, { entries: [e, ...(fresh.entries || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 500) });
+  };
+  const removeEntry = (r, id) => { if (confirm("Delete this entry?")) save(r, { entries: (r.entries || []).filter((e) => e.id !== id) }); };
+  // A routine that asks how you feel: finishing it today opens a quick check-in (once a day).
+  const maybeAsk = (r, log) => {
+    if (!r.checkin || r.as_needed) return;
+    if (!completeOn({ ...r, log }, today) || countOn(r, today) > 0) return;
+    setTimeout(() => setLogFor({ id: r.id, checkinOnly: true }), 350);
+  };
   const tick = (r, stepId) => {
     const next = { ...r, log: toggleStep(r, stepId, today) };
     const s = streaks(next);
     save(r, { log: next.log, best_streak: Math.max(Number(r.best_streak) || 0, s.longest) });
+    maybeAsk(r, next.log);
   };
 
   // Tick every step at once (or clear them all if the routine is already done today).
@@ -138,6 +155,7 @@ export default function RoutinesView({ addSignal = 0 }) {
     const log = setAllToday(r, done, today);
     const s = streaks({ ...r, log });
     save(r, { log, best_streak: Math.max(Number(r.best_streak) || 0, s.longest) });
+    if (done) maybeAsk(r, log);
   };
 
   const submit = async () => {
@@ -150,7 +168,13 @@ export default function RoutinesView({ addSignal = 0 }) {
     let steps = (form.steps || []).filter((s) => s.text.trim()).map((s) => ({ id: s.id, text: s.text.trim(), note: (s.note || "").trim(), days: s.days && s.days.length && s.days.length < 7 ? s.days : null }));
     if (!form.name.trim()) return;
     if (!steps.length) steps = [{ id: form._implicitId || newId(), text: form.name.trim(), note: "", days: null, implicit: true }];
-    const data = { name: form.name.trim(), hint: (form.hint || "").trim() || null, color: form.color, slot: form.slot, days: form.days && form.days.length && form.days.length < 7 ? form.days : null, steps, remind_at: form.remind_at || null, hide_home: !!form.hide_home };
+    const data = {
+      name: form.name.trim(), hint: (form.hint || "").trim() || null, color: form.color, slot: form.slot,
+      days: !form.as_needed && form.days && form.days.length && form.days.length < 7 ? form.days : null, steps,
+      remind_at: form.as_needed ? null : form.remind_at || null, hide_home: !!form.hide_home,
+      as_needed: !!form.as_needed, med: form._isMed ? { ...(form.med || {}) } : null,
+      checkin: form._ask ? { set: "blank", scale: "level", symptoms: [], triggers: [], ...(form.checkin || {}) } : null,
+    };
     if (form.id) {
       await ent.Routine.update(form.id, data);
       setRoutines((list) => list.map((x) => (x.id === form.id ? { ...x, ...data } : x)));
@@ -171,6 +195,39 @@ export default function RoutinesView({ addSignal = 0 }) {
     setRoutines((list) => list.filter((x) => x.id !== id));
     setForm(null); setOpenId(null); load();
   };
+
+  // History of logs and check-ins, newest first.
+  const history = (r) => {
+    const es = r.entries || [];
+    if (!es.length) return null;
+    const scale = r.checkin?.scale || "level";
+    return (
+      <div className="bg-card border border-border rounded-2xl px-4">
+        {es.slice(0, 40).map((e) => {
+          const tone = e.level != null ? levelTone(scale, e.level) : null;
+          const bits = [(e.symptoms || []).join(", "), (e.triggers || []).join(", ").toLowerCase(), e.wx].filter(Boolean).join(" · ");
+          return (
+            <div key={e.id} className="py-2.5 border-b border-border/60 last:border-0 flex gap-2">
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-[13.5px] text-foreground">{whenLabel(e.at)}{e.dose ? ` · ${e.dose} ${r.med?.dose_unit || ""}` : ""}</span>
+                  {tone && <span className="text-[10.5px] px-2 py-0.5 rounded-full" style={{ background: tone.bg, color: tone.fg }}>{levelLabel(scale, e.level)}</span>}
+                </div>
+                {bits && <p className="text-[11.5px] text-muted-foreground mt-0.5">{bits}</p>}
+                {e.note && <p className="text-[12px] text-foreground/80 mt-0.5 italic">“{e.note}”</p>}
+              </div>
+              <button type="button" onClick={() => removeEntry(r, e.id)} aria-label="Delete entry" className="p-1 text-muted-foreground/60 self-start"><Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} /></button>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+  const logSheet = logFor && (() => {
+    const r = routines.find((x) => x.id === logFor.id);
+    return r ? <LogSheet key={`${r.id}-${logFor.checkinOnly}`} routine={r} checkinOnly={logFor.checkinOnly} onSave={(e) => addEntry(r, e)} onClose={() => setLogFor(null)} /> : null;
+  })();
+  const exportSheet = exportOpen && <HealthExport routines={routines.filter((r) => (r.entries || []).length || r.as_needed)} preselect={typeof exportOpen === "string" ? exportOpen : null} onClose={() => setExportOpen(false)} />;
 
   // ---------- form ----------
   if (form) {
@@ -212,9 +269,10 @@ export default function RoutinesView({ addSignal = 0 }) {
 
         <p className={`${label} mt-4 mb-2`}>Repeats</p>
         <div className="flex gap-2 mb-2 flex-wrap">
-          <button type="button" onClick={() => set({ days: null, every_mode: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!picking && !form.every_mode ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every day</button>
-          <button type="button" onClick={() => set({ days: picking ? form.days : [1, 3, 5], every_mode: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${picking && !form.every_mode ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Pick days</button>
-          {!form.id && <button type="button" onClick={() => set({ every_mode: true, every: form.every || 1, unit: form.unit || "month", next_due: form.next_due || firstDue() })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.every_mode ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every…</button>}
+          <button type="button" onClick={() => set({ days: null, every_mode: false, as_needed: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!picking && !form.every_mode && !form.as_needed ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every day</button>
+          <button type="button" onClick={() => set({ days: picking ? form.days : [1, 3, 5], every_mode: false, as_needed: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${picking && !form.every_mode && !form.as_needed ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Pick days</button>
+          {!form.id && <button type="button" onClick={() => set({ every_mode: true, as_needed: false, every: form.every || 1, unit: form.unit || "month", next_due: form.next_due || firstDue() })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.every_mode ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every…</button>}
+          <button type="button" onClick={() => set({ as_needed: true, every_mode: false, days: null, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.as_needed ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>As needed</button>
         </div>
         {form.every_mode && (
           <div className="space-y-3">
@@ -223,7 +281,8 @@ export default function RoutinesView({ addSignal = 0 }) {
             <p className="text-[11.5px] text-muted-foreground">{form.slot === "home" ? "Shows in Home upkeep when it's due." : "Shows in Every so often when it's due."} It won't count toward today's steps or streaks.</p>
           </div>
         )}
-        {picking && !form.every_mode && (
+        {form.as_needed && <p className="text-[11.5px] text-muted-foreground">Log it whenever you use it. It won't count toward today's steps or streaks.</p>}
+        {picking && !form.every_mode && !form.as_needed && (
           <div className="flex gap-1.5">
             {[1, 2, 3, 4, 5, 6, 0].map((d) => {
               const on = form.days.includes(d);
@@ -235,7 +294,20 @@ export default function RoutinesView({ addSignal = 0 }) {
           </div>
         )}
 
-        {!form.every_mode && <>
+        {!form.every_mode && (
+          <div className="mt-4 pt-4 border-t border-border/60 space-y-3">
+            <div>
+              <Switch on={!!form._isMed} onToggle={() => set({ _isMed: !form._isMed })} title="It's a medication or supplement" sub="Form, strength and dose, so it reads clearly and exports cleanly." />
+              {form._isMed && <MedFields med={form.med} onChange={(m) => set({ med: m })} />}
+            </div>
+            <div>
+              <Switch on={!!form._ask} onToggle={() => set({ _ask: !form._ask, checkin: form.checkin || (() => { const st = setOf("blank"); return { set: st.key, scale: st.scale, symptoms: [], triggers: [] }; })() })}
+                title="Ask how I feel" sub={form.as_needed ? "When you log it: how bad, symptoms, triggers and a note. All optional." : "When you check it off: a quick rating, with Skip."} />
+              {form._ask && <CheckinFields checkin={form.checkin} onChange={(c) => set({ checkin: c })} />}
+            </div>
+          </div>
+        )}
+        {!form.every_mode && !form.as_needed && <>
         <p className={`${label} mt-4 mb-2`}>Reminder</p>
         <div className="flex items-center gap-2 flex-wrap">
           <button type="button" onClick={() => set({ remind_at: null })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!form.remind_at ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Off</button>
@@ -357,6 +429,46 @@ export default function RoutinesView({ addSignal = 0 }) {
 
   // ---------- one routine ----------
   const open = routines.find((r) => r.id === openId);
+  if (open && open.as_needed) {
+    const c = colorOf(open);
+    const es = open.entries || [];
+    const recent = es.filter((e) => entryDay(e) >= dayKey(new Date(Date.now() - 29 * 864e5)));
+    const trig = topOf(recent, "triggers"); const when = usualTime(recent);
+    return (
+      <div className="px-4 py-4 max-w-xl">
+        <button onClick={() => setOpenId(null)} className="inline-flex items-center gap-1 text-[13px] text-muted-foreground mb-3"><ArrowLeft className="w-4 h-4" strokeWidth={1.5} /> Routines</button>
+        <div className="flex items-baseline justify-between">
+          <h2 className="font-heading text-[26px] text-foreground leading-tight">{open.name}</h2>
+          <button onClick={() => setForm(toForm(open))} className="text-[13px] font-medium text-[#A7773F]">Edit</button>
+        </div>
+        <p className="font-heading italic text-[14px] text-muted-foreground mb-4">{SLOTS.find(([k]) => k === open.slot)?.[1] || "Anytime"} · as needed{open.med ? ` · ${medLabel(open.med)}` : ""}</p>
+        <div className="grid grid-cols-3 gap-2 mb-4">
+          <div className="rounded-2xl p-3 text-white" style={{ background: c }}><p className="font-heading text-[22px] leading-none">{weekCount(open)}</p><p className="text-[11px] opacity-85 mt-1">this week</p></div>
+          <div className="rounded-2xl p-3 bg-card border border-border"><p className="font-heading text-[22px] leading-none">{countSince(open, 30)}</p><p className="text-[11px] text-muted-foreground mt-1">last 30 days</p></div>
+          <div className="rounded-2xl p-3 bg-card border border-border min-w-0"><p className="text-[14px] leading-tight text-foreground truncate">{trig || when || "–"}</p><p className="text-[11px] text-muted-foreground mt-1">{trig ? "top trigger" : when ? "usually" : "pattern"}</p></div>
+        </div>
+        <div className="flex gap-2 mb-5">
+          {weekDays().map((d) => {
+            const k = dayKey(d); const n = countOn(open, k); const isToday = k === today;
+            return (
+              <div key={k} className="flex-1 text-center">
+                <p className="text-[10.5px] text-muted-foreground">{DAY_LETTERS[d.getDay()]}</p>
+                <span className="mx-auto mt-1 rounded-full w-8 h-8 max-w-full flex items-center justify-center text-[11.5px]"
+                  style={n ? { background: c, color: "#fff" } : { border: `1.5px solid ${isToday ? "#2E2A27" : "#E4DACB"}` }}>{n || ""}</span>
+              </div>
+            );
+          })}
+        </div>
+        <div className="flex gap-2 mb-4">
+          <button type="button" onClick={() => setExportOpen(open.id)} className="flex-1 h-11 rounded-xl border border-border text-[14px] text-foreground inline-flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" strokeWidth={1.6} />Export</button>
+          <button type="button" onClick={() => setLogFor({ id: open.id })} className="flex-1 h-11 rounded-xl text-white text-[14px]" style={{ background: c }}>Log</button>
+        </div>
+        <p className={`${label} mb-1.5`}>History</p>
+        {history(open) || <p className="text-[13px] text-muted-foreground">Nothing logged yet. Tap Log when you use it.</p>}
+        {logSheet}{exportSheet}
+      </div>
+    );
+  }
   if (open) {
     const c = colorOf(open);
     const s = streaks(open);
@@ -423,6 +535,19 @@ export default function RoutinesView({ addSignal = 0 }) {
           </div>
         )}
         {completeOn(open, today) && <p className="text-[13px] text-[#566033] mt-3">All done for today.</p>}
+        {open.checkin && (
+          <div className="mt-5">
+            <div className="flex items-center justify-between mb-1.5">
+              <p className={label}>How you felt</p>
+              <span className="flex items-center gap-3">
+                {(open.entries || []).length > 0 && <button type="button" onClick={() => setExportOpen(open.id)} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" />Export</button>}
+                <button type="button" onClick={() => setLogFor({ id: open.id, checkinOnly: true })} className="text-[12.5px] font-medium text-[#A7773F]">+ Check in</button>
+              </span>
+            </div>
+            {history(open) || <p className="text-[13px] text-muted-foreground">When you finish this routine, you'll be asked how you feel.</p>}
+          </div>
+        )}
+        {logSheet}{exportSheet}
       </div>
     );
   }
@@ -470,6 +595,20 @@ export default function RoutinesView({ addSignal = 0 }) {
               <div key={slot} className="mb-3">
                 <h3 className="font-heading text-[16px] text-foreground mb-1.5 px-0.5">{slotLabel}</h3>
                 {list.map((r) => {
+                  if (r.as_needed) {
+                    const c = colorOf(r); const last = (r.entries || [])[0]; const wk = weekCount(r);
+                    return (
+                      <div key={r.id} className="flex items-stretch bg-card border border-border/70 rounded-2xl mb-1.5 hover:border-[#A7773F]/40 transition-colors overflow-hidden" style={{ borderLeft: `3px solid ${c}` }}>
+                        <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 text-left pl-3.5 pr-2 py-2.5">
+                          <span className="block font-heading text-[15px] text-foreground truncate">{r.name}</span>
+                          <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{["As needed", r.med?.strength ? `${r.med.strength} ${r.med.strength_unit || ""}` : "", last ? `last ${whenLabel(last.at).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")}` : "not logged yet", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</p>
+                        </button>
+                        <button type="button" onClick={() => setLogFor({ id: r.id })} aria-label={`Log ${r.name}`} className="px-3 flex items-center">
+                          <span className="text-[12.5px] px-3 py-1.5 rounded-full border" style={{ color: c, borderColor: c }}>Log</span>
+                        </button>
+                      </div>
+                    );
+                  }
                   const c = colorOf(r); const s = streaks(r); const sched = isScheduled(r);
                   const n = stepsFor(r).length; const d = doneOn(r, today);
                   return (
@@ -480,7 +619,7 @@ export default function RoutinesView({ addSignal = 0 }) {
                           <span className="font-heading text-[15px] text-foreground truncate">{r.name}</span>
                           {s.current > 0 && <span className="text-[11.5px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-1" style={{ color: c, background: `${c}1F` }}><Flame className="w-3 h-3" strokeWidth={2} />{s.current}</span>}
                         </div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{scheduleLabel(r)} · {sched ? (d >= n && n ? "done today" : isSimple(r) ? "to do today" : `${d} of ${n} steps today`) : "rest day"}</p>
+                        <p className="text-[11px] text-muted-foreground mt-0.5">{scheduleLabel(r)}{r.med && medLabel(r.med) ? ` · ${r.med.dose ? `${r.med.dose} ${r.med.dose_unit || ""}`.trim() : medLabel(r.med)}` : ""} · {sched ? (d >= n && n ? "done today" : isSimple(r) ? "to do today" : `${d} of ${n} steps today`) : "rest day"}{r.checkin && <HeartPulse className="inline w-3 h-3 ml-1 -mt-0.5 text-[#A77C81]" aria-label="Asks how you feel" />}</p>
                         {r.hide_home && <span className="inline-flex items-center gap-1 mt-1 text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE8DC] text-[#6B635C]"><EyeOff className="w-3 h-3" />Hidden from Home</span>}
                         <div className="h-1 rounded-full bg-[#EFE8DC] mt-1.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: sched && n ? `${Math.round((d / n) * 100)}%` : 0, background: c }} /></div>
                       </button>
@@ -506,6 +645,7 @@ export default function RoutinesView({ addSignal = 0 }) {
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
         </>
       )}
+      {logSheet}{exportSheet}
     </div>
   );
 }
