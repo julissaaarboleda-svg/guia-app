@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff, FileText, HeartPulse } from "lucide-react";
+import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff, FileText, HeartPulse, ChevronDown, Home as HomeIcon } from "lucide-react";
 import {
   ROUTINE_COLORS, SLOTS, DAY_LETTERS, colorOf, dayKey, isScheduled, doneOn, completeOn,
   scheduleLabel, streaks, completionRate, weekDays, toggleStep, stepsFor, stepOn, daysLabel, setAllToday, combineRoutines,
@@ -13,6 +13,8 @@ import { firstDue } from "@/lib/upkeep";
 import LogSheet, { MedFields, CheckinFields, Switch } from "@/components/routines/HealthParts";
 import HealthExport from "@/components/routines/HealthExport";
 import { useAuth } from "@/lib/AuthContext";
+import { TYPES, typeOf, iconFor, byDayOrder } from "@/lib/routineTypes";
+import { dueLabel } from "@/lib/upkeep";
 import { medLabel, setOf, weekCount, countSince, countOn, topOf, usualTime, whenLabel, levelLabel, levelTone, entryDay } from "@/lib/health";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -47,6 +49,7 @@ export default function RoutinesView({ addSignal = 0 }) {
   const [logFor, setLogFor] = useState(null); // { id, checkinOnly } while the log sheet is open
   const [exportOpen, setExportOpen] = useState(false);
   const { user } = useAuth() || {};
+  const [openGroups, setOpenGroups] = useState(null); // which type groups are open; null = the busiest one
 
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -174,6 +177,7 @@ export default function RoutinesView({ addSignal = 0 }) {
       name: form.name.trim(), hint: (form.hint || "").trim() || null, color: form.color, slot: form.slot,
       days: !form.as_needed && form.days && form.days.length && form.days.length < 7 ? form.days : null, steps,
       remind_at: form.as_needed ? null : form.remind_at || null, hide_home: !!form.hide_home,
+      type: form.type || null,
       as_needed: !!form.as_needed, med: form._isMed ? { strength_unit: "mg", ...(form.med || {}), dose_unit: form.med?.dose_unit || ({ pill: "tablets", capsule: "capsules", inhaler: "puffs", injection: "doses", liquid: "mL", drops: "drops", spray: "sprays", cream: "applications", powder: "scoops", gummy: "gummies" }[form.med?.form] || "doses") } : null,
       checkin: form._ask ? { set: "blank", scale: "level", symptoms: [], triggers: [], ...(form.checkin || {}) } : null,
     };
@@ -256,6 +260,20 @@ export default function RoutinesView({ addSignal = 0 }) {
           ))}
         </div>
 
+        </>}
+        {!form.every_mode && <>
+          <p className={`${label} mt-4 mb-2`}>Type</p>
+          <div className="flex gap-2 flex-wrap">
+            {TYPES.map((t) => {
+              const on = (form.type || typeOf({ ...form, med: form._isMed ? form.med || {} : null })) === t.key;
+              return (
+                <button key={t.key} type="button" onClick={() => set({ type: t.key })}
+                  className={`px-3.5 py-1.5 rounded-full text-[12.5px] border inline-flex items-center gap-1.5 ${on ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>
+                  <t.icon className="w-3.5 h-3.5" strokeWidth={1.8} />{t.label}
+                </button>
+              );
+            })}
+          </div>
         </>}
         <p className={`${label} mt-4 mb-2`}>When</p>
         <div className="flex gap-2 flex-wrap">
@@ -593,57 +611,112 @@ export default function RoutinesView({ addSignal = 0 }) {
             <button type="button" data-tour="plan-new" onClick={() => setForm(blank())} aria-label="New routine"
               className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
           </div>
-          {SLOTS.map(([slot, slotLabel]) => {
-            const list = routines.filter((r) => (r.slot || "anytime") === slot).sort((a, b) => String(a.remind_at || "99").localeCompare(String(b.remind_at || "99")) || String(a.name).localeCompare(String(b.name)));
-            if (!list.length) return null;
-            return (
-              <div key={slot} className="mb-3">
-                <h3 className="font-heading text-[16px] text-foreground mb-1.5 px-0.5">{slotLabel}</h3>
-                {list.map((r) => {
-                  if (r.as_needed) {
-                    const c = colorOf(r); const last = (r.entries || [])[0]; const wk = weekCount(r);
-                    return (
-                      <div key={r.id} className="flex items-stretch bg-card border border-border/70 rounded-2xl mb-1.5 hover:border-[#A7773F]/40 transition-colors overflow-hidden" style={{ borderLeft: `3px solid ${c}` }}>
-                        <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 text-left pl-3.5 pr-2 py-2.5">
-                          <span className="block font-heading text-[15px] text-foreground truncate">{r.name}</span>
-                          <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{["As needed", r.med?.strength ? `${r.med.strength} ${r.med.strength_unit || ""}` : "", last ? `last ${whenLabel(last.at).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")}` : "not logged yet", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</p>
-                        </button>
-                        <button type="button" onClick={() => setLogFor({ id: r.id })} aria-label={`Log ${r.name}`} className="px-3 flex items-center">
-                          <span className="text-[12.5px] px-3 py-1.5 rounded-full border" style={{ color: c, borderColor: c }}>Log</span>
-                        </button>
-                      </div>
-                    );
-                  }
-                  const c = colorOf(r); const s = streaks(r); const sched = isScheduled(r);
-                  const n = stepsFor(r).length; const d = doneOn(r, today);
-                  return (
-                    <div key={r.id} className="flex items-stretch bg-card border border-border/70 rounded-2xl mb-1.5 hover:border-[#A7773F]/40 transition-colors overflow-hidden"
-                      style={{ borderLeft: `3px solid ${c}` }}>
-                      <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 text-left pl-3.5 pr-2 py-2.5">
-                        <div className="flex items-center gap-2">
-                          <span className="font-heading text-[15px] text-foreground truncate">{r.name}</span>
-                          {s.current > 0 && <span className="text-[11.5px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-1" style={{ color: c, background: `${c}1F` }}><Flame className="w-3 h-3" strokeWidth={2} />{s.current}</span>}
-                        </div>
-                        <p className="text-[11px] text-muted-foreground mt-0.5">{scheduleLabel(r)}{r.med && medLabel(r.med) ? ` · ${r.med.dose ? `${r.med.dose} ${r.med.dose_unit || ""}`.trim() : medLabel(r.med)}` : ""} · {sched ? (d >= n && n ? "done today" : isSimple(r) ? "to do today" : `${d} of ${n} steps today`) : "rest day"}{r.checkin && <HeartPulse className="inline w-3 h-3 ml-1 -mt-0.5 text-[#A77C81]" aria-label="Asks how you feel" />}</p>
-                        {r.hide_home && <span className="inline-flex items-center gap-1 mt-1 text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE8DC] text-[#6B635C]"><EyeOff className="w-3 h-3" />Hidden from Home</span>}
-                        <div className="h-1 rounded-full bg-[#EFE8DC] mt-1.5 overflow-hidden"><div className="h-full rounded-full" style={{ width: sched && n ? `${Math.round((d / n) * 100)}%` : 0, background: c }} /></div>
-                      </button>
-                      {n > 0 && (
-                        <button onClick={() => setAll(r, !(d >= n))} aria-label={d >= n ? `Undo ${r.name}` : `Complete ${r.name}`} title={d >= n ? "Undo" : "Complete all steps"}
-                          className="px-3.5 flex items-center justify-center">
-                          <span className="w-8 h-8 rounded-full flex items-center justify-center transition-colors"
-                            style={d >= n ? { background: c } : { border: `1.5px solid ${c}` }}>
-                            <Check className="w-4 h-4" strokeWidth={2.2} style={{ color: d >= n ? "#fff" : c }} />
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
+          {(() => {
+            const daily = routines.filter((r) => !r.as_needed);
+            const needed = routines.filter((r) => r.as_needed);
+            const groups = TYPES.map((t) => {
+              const list = daily.filter((r) => typeOf(r) === t.key);
+              const due = list.filter((r) => isScheduled(r) && stepsFor(r).length);
+              const done = due.filter((r) => completeOn(r, today));
+              // What's left first, in the order of the day; finished and off-day ones sink.
+              const rank = (r) => (isScheduled(r) && stepsFor(r).length ? (completeOn(r, today) ? 1 : 0) : 2);
+              return { ...t, list: [...list].sort((a, b) => rank(a) - rank(b) || byDayOrder(a, b)), due, done };
+            }).filter((g) => g.list.length);
+            const openSet = openGroups || (() => { const g = [...groups].sort((a, b) => (b.due.length - b.done.length) - (a.due.length - a.done.length))[0]; return g ? [g.key] : []; })();
+            const flip = (k) => setOpenGroups(openSet.includes(k) ? openSet.filter((x) => x !== k) : [...openSet, k]);
+            const Head = ({ k, icon: I, bg, fg, title, sub, right }) => (
+              <div className="flex items-center gap-3 pl-3.5 pr-2 py-3">
+                <button type="button" onClick={() => flip(k)} aria-expanded={openSet.includes(k)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+                  <span className="w-8 h-8 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: bg, color: fg }}><I className="w-[17px] h-[17px]" strokeWidth={1.7} /></span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-heading text-[16.5px] text-foreground leading-tight">{title}</span>
+                    {sub && <span className="block text-[11.5px] text-muted-foreground truncate mt-0.5">{sub}</span>}
+                  </span>
+                </button>
+                {right}
+                <button type="button" onClick={() => flip(k)} aria-label={openSet.includes(k) ? `Close ${title}` : `Open ${title}`} className="p-1.5 text-muted-foreground">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${openSet.includes(k) ? "rotate-180" : ""}`} />
+                </button>
               </div>
             );
-          })}
-          <UpkeepSection items={upkeep} setItems={setUpkeep} reload={loadUpkeep} />
+            const card = (r) => {
+              const c = colorOf(r); const s = streaks(r); const sched = isScheduled(r);
+              const n = stepsFor(r).length; const d = doneOn(r, today); const fin = sched && n > 0 && d >= n;
+              const I = iconFor(r);
+              const slotL = SLOTS.find(([k]) => k === r.slot)?.[1] || "Anytime";
+              const dose = r.med?.dose ? `${r.med.dose} ${r.med.dose_unit || ""}`.trim() : "";
+              const state = !sched ? "rest day" : fin ? "done today" : isSimple(r) ? "" : `${d} of ${n} steps`;
+              return (
+                <div key={r.id} className={`flex items-center gap-3 rounded-[14px] border pl-2.5 pr-1.5 py-2 transition-colors ${fin ? "bg-[#F6F3EC] border-border/50" : "bg-card border-border/70 hover:border-[#A7773F]/40"}`}>
+                  <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+                    <span className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={{ background: `${c}1A`, color: c }}><I className="w-[18px] h-[18px]" strokeWidth={1.6} /></span>
+                    <span className="flex-1 min-w-0">
+                      <span className="flex items-center gap-2">
+                        <span className={`font-heading text-[15px] truncate ${fin ? "text-muted-foreground" : "text-foreground"}`}>{r.name}</span>
+                        {s.current > 0 && <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5" style={{ color: c, background: `${c}1F` }}><Flame className="w-3 h-3" strokeWidth={2} />{s.current}</span>}
+                      </span>
+                      <span className="block text-[11px] text-muted-foreground mt-0.5 truncate">
+                        {[r.remind_at ? fmtTime(r.remind_at) : slotL, dose || (r.med ? medLabel(r.med) : ""), r.days?.length ? scheduleLabel(r) : "", state].filter(Boolean).join(" · ")}
+                        {r.checkin && <HeartPulse className="inline w-3 h-3 ml-1 -mt-0.5 text-[#A77C81]" aria-label="Asks how you feel" />}
+                      </span>
+                      {r.hide_home && <span className="inline-flex items-center gap-1 mt-1 text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE8DC] text-[#6B635C]"><EyeOff className="w-3 h-3" />Hidden from Home</span>}
+                    </span>
+                  </button>
+                  {n > 0 && sched && (
+                    <button onClick={() => setAll(r, !fin)} aria-label={fin ? `Undo ${r.name}` : `Complete ${r.name}`} title={fin ? "Undo" : "Complete all steps"} className="p-1.5 flex-shrink-0">
+                      <span className="w-8 h-8 rounded-full flex items-center justify-center transition-colors" style={fin ? { background: "#7D8A53" } : { border: `1.5px solid ${c}` }}>
+                        <Check className="w-4 h-4" strokeWidth={2.2} style={{ color: fin ? "#fff" : c }} />
+                      </span>
+                    </button>
+                  )}
+                </div>
+              );
+            };
+            const lastNeed = needed.map((r) => ({ r, e: (r.entries || [])[0] })).filter((x) => x.e).sort((a, b) => String(b.e.at).localeCompare(String(a.e.at)))[0];
+            const upSoon = [...upkeep].sort((a, b) => String(a.next_due).localeCompare(String(b.next_due)));
+            return (
+              <div className="space-y-2.5">
+                {groups.map((g) => (
+                  <div key={g.key} className="bg-card/60 border border-border/70 rounded-2xl">
+                    <Head k={g.key} icon={g.icon} bg={g.bg} fg={g.fg} title={g.label}
+                      right={<span className="text-[12px] text-muted-foreground whitespace-nowrap">{g.due.length ? `${g.done.length} of ${g.due.length}` : `${g.list.length}`}</span>} />
+                    {openSet.includes(g.key) && <div className="px-2.5 pb-2.5 space-y-1.5">{g.list.map(card)}</div>}
+                  </div>
+                ))}
+                {needed.length > 0 && (
+                  <div className="bg-card/60 border border-border/70 rounded-2xl">
+                    <Head k="needed" icon={HeartPulse} bg="#EEF0E4" fg="#566033" title="As needed"
+                      sub={lastNeed ? `${lastNeed.r.name} · ${whenLabel(lastNeed.e.at).toLowerCase()}${weekCount(lastNeed.r) ? ` · ${weekCount(lastNeed.r)} this week` : ""}` : needed.map((r) => r.name).join(", ")}
+                      right={needed.length === 1 ? <button type="button" onClick={() => setLogFor({ id: needed[0].id })} aria-label={`Log ${needed[0].name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border border-[#7D8A53] text-[#566033]">Log</button> : null} />
+                    {openSet.includes("needed") && (
+                      <div className="px-2.5 pb-2.5 space-y-1.5">
+                        {needed.map((r) => {
+                          const c = colorOf(r); const last = (r.entries || [])[0]; const wk = weekCount(r); const I = iconFor(r);
+                          return (
+                            <div key={r.id} className="flex items-center gap-3 rounded-[14px] border bg-card border-border/70 pl-2.5 pr-2 py-2">
+                              <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+                                <span className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={{ background: `${c}1A`, color: c }}><I className="w-[18px] h-[18px]" strokeWidth={1.6} /></span>
+                                <span className="flex-1 min-w-0">
+                                  <span className="block font-heading text-[15px] text-foreground truncate">{r.name}</span>
+                                  <span className="block text-[11px] text-muted-foreground mt-0.5 truncate">{[r.med?.strength ? `${r.med.strength} ${r.med.strength_unit || ""}`.trim() : "", last ? `last ${whenLabel(last.at).toLowerCase()}` : "not logged yet", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</span>
+                                </span>
+                              </button>
+                              <button type="button" onClick={() => setLogFor({ id: r.id })} aria-label={`Log ${r.name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border flex-shrink-0" style={{ color: c, borderColor: c }}>Log</button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+                <div className="bg-card/60 border border-border/70 rounded-2xl">
+                  <Head k="upkeep" icon={HomeIcon} bg="#EEF0E4" fg="#566033" title="Home upkeep"
+                    sub={upSoon.length ? `${upSoon[0].name} ${dueLabel(upSoon[0])}${upSoon.length > 1 ? ` · ${upSoon.length - 1} more` : ""}` : "AC filter, sheets, dryer vent… pick from a starter list"} />
+                  {openSet.includes("upkeep") && <div className="px-3 pb-3"><UpkeepSection items={upkeep} setItems={setUpkeep} reload={loadUpkeep} bare /></div>}
+                </div>
+              </div>
+            );
+          })()}
           <div className="mt-4 flex items-center gap-5 flex-wrap">
             {importBtn}
           </div>

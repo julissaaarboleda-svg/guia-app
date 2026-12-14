@@ -8,7 +8,7 @@ const GROUPS = [["home", "Home upkeep", "#7D8A53"], ["me", "Every so often", "#A
 
 // Things that repeat every few weeks, months or a year. Only what's due within a week shows;
 // the rest folds into "Later". None of it counts toward today's steps or streaks.
-export default function UpkeepSection({ items, setItems, reload }) {
+export default function UpkeepSection({ items, setItems, reload, bare = false }) {
   const [openId, setOpenId] = useState(null);
   const [later, setLater] = useState({});
   const [starter, setStarter] = useState(false);
@@ -52,7 +52,7 @@ export default function UpkeepSection({ items, setItems, reload }) {
         const rest = all.filter((x) => !soon.includes(x));
         return (
           <div key={area} className="mb-3">
-            <div className="flex items-baseline justify-between mb-1.5 px-0.5">
+            <div className={`flex items-baseline justify-between mb-1.5 px-0.5 ${bare && area === "home" ? "hidden" : ""}`}>
               <h3 className="font-heading text-[16px] text-foreground">{title}</h3>
               {soon.length > 0 && <span className="text-[11.5px] text-[#A7773F]">Due soon · {soon.length}</span>}
             </div>

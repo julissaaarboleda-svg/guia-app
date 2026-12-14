@@ -10,7 +10,6 @@ import QuickCapture from "@/components/capture/QuickCapture";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import WeekWins from "@/components/home/WeekWins";
 import LogSheet from "@/components/routines/HealthParts";
-import { whenLabel } from "@/lib/health";
 import { markDone as upkeepDone, daysUntil as upDays } from "@/lib/upkeep";
 import TodaysFocus from "@/components/home/TodaysFocus";
 import UpNext from "@/components/home/UpNext";
@@ -429,18 +428,7 @@ export default function Dashboard() {
       <Reveal delay={0.06} className="lg:col-start-1 lg:row-start-1 min-w-0">
         {loaded ? (
           <>
-          <TodaysFocus routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} undated={undated} upkeepDue={upkeepDueCount} />
-          {asNeeded.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar mt-2 px-0.5" aria-label="Log as needed">
-              <span className="text-[11.5px] text-muted-foreground flex-shrink-0">Log</span>
-              {asNeeded.map((r) => (
-                <button key={r.id} type="button" onClick={() => setLogId(r.id)}
-                  className="flex-shrink-0 text-[12.5px] px-3 py-1.5 rounded-full border border-border bg-card text-foreground hover:border-[#A7773F]/50">
-                  {r.name}{r.entries?.[0] ? <span className="text-muted-foreground"> · {whenLabel(r.entries[0].at).toLowerCase()}</span> : null}
-                </button>
-              ))}
-            </div>
-          )}
+          <TodaysFocus routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} undated={undated} upkeepDue={upkeepDueCount} asNeeded={asNeeded} onLog={(r) => setLogId(r.id)} />
           {logId && (() => { const r = routines.find((x) => x.id === logId); return r ? <LogSheet routine={r} onSave={(e) => logAsNeeded(r, e)} onClose={() => setLogId(null)} /> : null; })()}
           </>
         ) : (
