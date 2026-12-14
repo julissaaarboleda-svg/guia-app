@@ -184,7 +184,7 @@ export default function HealthExport({ routines, preselect, onClose, who = "" })
           <div className="grid grid-cols-3 bg-[#EFE8DC] rounded-xl p-1 text-[13px]" role="tablist" aria-label="Period">
             {[["week", "Week"], ["month", "Month"], ["year", "Year"]].map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setOffset(0); }}
-                className={`py-1.5 rounded-lg ${kind === k ? "bg-[#FFFDF9] text-foreground shadow-sm" : "text-muted-foreground"}`}>{l}</button>
+                className={`py-1.5 rounded-lg ${kind === k ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>{l}</button>
             ))}
           </div>
           <div className="flex items-center justify-between mt-2.5 mb-3">

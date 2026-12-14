@@ -348,7 +348,7 @@ export default function Finance() {
         {TABS.map(t => (
           <button key={t} onClick={() => { setActiveTab(t); if (t === "budget") setBudgetView("budget"); setAdding(false); setEditingItemId(null); }}
             className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
-              activeTab === t ? "border border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              activeTab === t ? "border border-[#2E2A27] bg-[#2E2A27] text-[#F7F3EC]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
             }`}
           >
             {TAB_LABELS[t]}
@@ -367,7 +367,7 @@ export default function Finance() {
           <div className="flex p-1 rounded-full bg-[#ECE7DD] mb-5" role="tablist">
             {[["budget", "Plan"], ["spending", "Actual spending"]].map(([id, l]) => (
               <button key={id} role="tab" aria-selected={budgetView === id} onClick={() => setBudgetView(id)}
-                className={`flex-1 py-1.5 rounded-full text-[13px] transition-all ${budgetView === id ? "bg-card text-foreground shadow-sm font-medium" : "text-muted-foreground"}`}>{l}</button>
+                className={`flex-1 py-1.5 rounded-full text-[13px] transition-all ${budgetView === id ? "bg-[#2E2A27] text-[#F7F3EC] font-medium" : "text-muted-foreground"}`}>{l}</button>
             ))}
           </div>
           {budgetView === "budget" ? <BudgetTab key={`b${spendKey}`} /> : <SpendingTab key={`s${spendKey}`} items={items.filter(i => !isCanceled(i))} onImport={() => setImporting(true)} />}

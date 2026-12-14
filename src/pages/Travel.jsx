@@ -302,7 +302,7 @@ export default function Travel() {
                 <button
                   key={t}
                   onClick={() => setViewTab(t)}
-                  className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${viewTab === t ? "border border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
+                  className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${viewTab === t ? "border border-[#2E2A27] bg-[#2E2A27] text-[#F7F3EC]" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
                 >
                   {label}
                 </button>

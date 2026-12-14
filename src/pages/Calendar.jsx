@@ -768,7 +768,7 @@ export default function CalendarPage() {
         <button onClick={() => step(1)} aria-label={mode === "week" ? "Next week" : "Next month"} className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><ChevronRight className="w-4 h-4" /></button>
         {!postsMode && <div className="ml-auto inline-flex bg-secondary rounded-full p-0.5 flex-shrink-0">
           {[["month", "Month"], ["week", "Week"]].map(([v, l]) => (
-            <button key={v} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-full text-[12px] ${mode === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"}`}>{l}</button>
+            <button key={v} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-full text-[12px] ${mode === v ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>{l}</button>
           ))}
         </div>}
       </div>

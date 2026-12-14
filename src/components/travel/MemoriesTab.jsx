@@ -194,7 +194,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
           <button
             key={f.id}
             onClick={() => setFilter(f.id)}
-            className={`flex-shrink-0 text-[12px] px-3.5 py-1.5 rounded-full border transition-colors ${filter === f.id ? "border-[#A7773F]/30 bg-[#A7773F]/12 text-foreground" : "bg-card text-muted-foreground border-border"}`}
+            className={`flex-shrink-0 text-[12px] px-3.5 py-1.5 rounded-full border transition-colors ${filter === f.id ? "border-[#2E2A27] bg-[#2E2A27] text-[#F7F3EC]" : "bg-card text-muted-foreground border-border"}`}
           >
             {f.label}
           </button>
