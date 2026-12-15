@@ -1,6 +1,6 @@
 // Reports for the doctor export: one section per routine, for a week, a month or a year.
 import { isScheduled, completeOn, dayKey } from "@/lib/routines";
-import { entryDay, levelLabel, usualTime, medLabel, formOf } from "@/lib/health";
+import { entryDay, levelLabel, usualTime, medLabel, formOf, doseText } from "@/lib/health";
 
 const noon = (k) => new Date(`${k}T12:00:00`);
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -98,7 +98,7 @@ export function buildReport(r, p) {
       when: `${MONTHS[d.getMonth()]} ${d.getDate()}`, time: d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }),
       level: e.level != null ? levelLabel(scale, e.level) : "", levelValue: e.level, scale,
       detail: [(e.symptoms || []).join(", "), (e.triggers || []).join(", ").toLowerCase(), e.wx].filter(Boolean).join(" · "),
-      note: e.note || "", dose: e.dose ? `${e.dose} ${unit}`.trim() : "",
+      note: e.note || "", dose: e.dose ? doseText(e.dose, unit) : "",
     };
   });
   return rep;

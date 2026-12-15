@@ -15,7 +15,7 @@ import HealthExport from "@/components/routines/HealthExport";
 import { useAuth } from "@/lib/AuthContext";
 import { TYPES, typeOf, iconFor, byDayOrder } from "@/lib/routineTypes";
 import { dueLabel } from "@/lib/upkeep";
-import { medLabel, setOf, weekCount, countSince, countOn, topOf, usualTime, whenLabel, levelLabel, levelTone, entryDay } from "@/lib/health";
+import { doseText, medLabel, setOf, weekCount, countSince, countOn, topOf, usualTime, whenLabel, levelLabel, levelTone, entryDay } from "@/lib/health";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const fmtTime = (t) => { const [h, m] = String(t).split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -49,7 +49,7 @@ export default function RoutinesView({ addSignal = 0 }) {
   const [logFor, setLogFor] = useState(null); // { id, checkinOnly } while the log sheet is open
   const [exportOpen, setExportOpen] = useState(false);
   const { user } = useAuth() || {};
-  const [openGroups, setOpenGroups] = useState(null); // which type groups are open; null = the busiest one
+  const [openGroups, setOpenGroups] = useState(null); // which type groups are open (all closed at first)
 
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
@@ -216,7 +216,7 @@ export default function RoutinesView({ addSignal = 0 }) {
             <div key={e.id} className="py-2.5 border-b border-border/60 last:border-0 flex gap-2">
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[13.5px] text-foreground">{whenLabel(e.at)}{e.dose ? ` · ${e.dose} ${r.med?.dose_unit || ""}` : ""}</span>
+                  <span className="text-[13.5px] text-foreground">{whenLabel(e.at)}{e.dose ? ` · ${doseText(e.dose, r.med?.dose_unit)}` : ""}</span>
                   {tone && <span className="text-[10.5px] px-2 py-0.5 rounded-full" style={{ background: tone.bg, color: tone.fg }}>{levelLabel(scale, e.level)}</span>}
                 </div>
                 {bits && <p className="text-[11.5px] text-muted-foreground mt-0.5">{bits}</p>}
@@ -612,17 +612,16 @@ export default function RoutinesView({ addSignal = 0 }) {
               className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
           </div>
           {(() => {
-            const daily = routines.filter((r) => !r.as_needed);
-            const needed = routines.filter((r) => r.as_needed);
+            const daily = routines; // as-needed items sit in their type, with Log instead of a check
             const groups = TYPES.map((t) => {
               const list = daily.filter((r) => typeOf(r) === t.key);
               const due = list.filter((r) => isScheduled(r) && stepsFor(r).length);
               const done = due.filter((r) => completeOn(r, today));
               // What's left first, in the order of the day; finished and off-day ones sink.
-              const rank = (r) => (isScheduled(r) && stepsFor(r).length ? (completeOn(r, today) ? 1 : 0) : 2);
+              const rank = (r) => (r.as_needed ? 1 : isScheduled(r) && stepsFor(r).length ? (completeOn(r, today) ? 2 : 0) : 3);
               return { ...t, list: [...list].sort((a, b) => rank(a) - rank(b) || byDayOrder(a, b)), due, done };
             }).filter((g) => g.list.length);
-            const openSet = openGroups || (() => { const g = [...groups].sort((a, b) => (b.due.length - b.done.length) - (a.due.length - a.done.length))[0]; return g ? [g.key] : []; })();
+            const openSet = openGroups || []; // every group starts closed; tap one to open it
             const flip = (k) => setOpenGroups(openSet.includes(k) ? openSet.filter((x) => x !== k) : [...openSet, k]);
             const Head = ({ k, icon: I, bg, fg, title, sub, right }) => (
               <div className="flex items-center gap-3 pl-3.5 pr-2 py-3">
@@ -640,12 +639,27 @@ export default function RoutinesView({ addSignal = 0 }) {
               </div>
             );
             const card = (r) => {
+              if (r.as_needed) {
+                const c = colorOf(r); const last = (r.entries || [])[0]; const wk = weekCount(r); const I = iconFor(r);
+                return (
+                  <div key={r.id} className="flex items-center gap-3 rounded-[14px] border bg-card border-border/70 pl-2.5 pr-2 py-2">
+                    <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+                      <span className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={{ background: `${c}1A`, color: c }}><I className="w-[18px] h-[18px]" strokeWidth={1.6} /></span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block font-heading text-[15px] text-foreground truncate">{r.name}</span>
+                        <span className="block text-[11px] text-muted-foreground mt-0.5 truncate">{["As needed", r.med?.strength ? `${r.med.strength} ${r.med.strength_unit || ""}`.trim() : "", last ? `last ${whenLabel(last.at).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")}` : "not logged yet", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</span>
+                      </span>
+                    </button>
+                    <button type="button" onClick={() => setLogFor({ id: r.id })} aria-label={`Log ${r.name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border flex-shrink-0" style={{ color: c, borderColor: c }}>Log</button>
+                  </div>
+                );
+              }
               const c = colorOf(r); const s = streaks(r); const sched = isScheduled(r);
               const n = stepsFor(r).length; const d = doneOn(r, today); const fin = sched && n > 0 && d >= n;
               const I = iconFor(r);
               const slotL = SLOTS.find(([k]) => k === r.slot)?.[1] || "Anytime";
-              const dose = r.med?.dose ? `${r.med.dose} ${r.med.dose_unit || ""}`.trim() : "";
-              const state = !sched ? "rest day" : fin ? "done today" : isSimple(r) ? "" : `${d} of ${n} steps`;
+              const dose = r.med?.dose ? doseText(r.med.dose, r.med.dose_unit) : "";
+              const state = !sched ? "rest day" : fin ? "done today" : isSimple(r) ? "" : `${d} of ${n} ${n === 1 ? "step" : "steps"}`;
               return (
                 <div key={r.id} className={`flex items-center gap-3 rounded-[14px] border pl-2.5 pr-1.5 py-2 transition-colors ${fin ? "bg-[#F6F3EC] border-border/50" : "bg-card border-border/70 hover:border-[#A7773F]/40"}`}>
                   <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
@@ -672,7 +686,6 @@ export default function RoutinesView({ addSignal = 0 }) {
                 </div>
               );
             };
-            const lastNeed = needed.map((r) => ({ r, e: (r.entries || [])[0] })).filter((x) => x.e).sort((a, b) => String(b.e.at).localeCompare(String(a.e.at)))[0];
             const upSoon = [...upkeep].sort((a, b) => String(a.next_due).localeCompare(String(b.next_due)));
             return (
               <div className="space-y-2.5">
@@ -683,32 +696,6 @@ export default function RoutinesView({ addSignal = 0 }) {
                     {openSet.includes(g.key) && <div className="px-2.5 pb-2.5 space-y-1.5">{g.list.map(card)}</div>}
                   </div>
                 ))}
-                {needed.length > 0 && (
-                  <div className="bg-card/60 border border-border/70 rounded-2xl">
-                    <Head k="needed" icon={HeartPulse} bg="#EEF0E4" fg="#566033" title="As needed"
-                      sub={lastNeed ? `${lastNeed.r.name} · ${whenLabel(lastNeed.e.at).toLowerCase()}${weekCount(lastNeed.r) ? ` · ${weekCount(lastNeed.r)} this week` : ""}` : needed.map((r) => r.name).join(", ")}
-                      right={needed.length === 1 ? <button type="button" onClick={() => setLogFor({ id: needed[0].id })} aria-label={`Log ${needed[0].name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border border-[#7D8A53] text-[#566033]">Log</button> : null} />
-                    {openSet.includes("needed") && (
-                      <div className="px-2.5 pb-2.5 space-y-1.5">
-                        {needed.map((r) => {
-                          const c = colorOf(r); const last = (r.entries || [])[0]; const wk = weekCount(r); const I = iconFor(r);
-                          return (
-                            <div key={r.id} className="flex items-center gap-3 rounded-[14px] border bg-card border-border/70 pl-2.5 pr-2 py-2">
-                              <button onClick={() => setOpenId(r.id)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
-                                <span className="w-9 h-9 rounded-[11px] flex items-center justify-center flex-shrink-0" style={{ background: `${c}1A`, color: c }}><I className="w-[18px] h-[18px]" strokeWidth={1.6} /></span>
-                                <span className="flex-1 min-w-0">
-                                  <span className="block font-heading text-[15px] text-foreground truncate">{r.name}</span>
-                                  <span className="block text-[11px] text-muted-foreground mt-0.5 truncate">{[r.med?.strength ? `${r.med.strength} ${r.med.strength_unit || ""}`.trim() : "", last ? `last ${whenLabel(last.at).toLowerCase()}` : "not logged yet", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</span>
-                                </span>
-                              </button>
-                              <button type="button" onClick={() => setLogFor({ id: r.id })} aria-label={`Log ${r.name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border flex-shrink-0" style={{ color: c, borderColor: c }}>Log</button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
                 <div className="bg-card/60 border border-border/70 rounded-2xl">
                   <Head k="upkeep" icon={HomeIcon} bg="#EEF0E4" fg="#566033" title="Home upkeep"
                     sub={upSoon.length ? `${upSoon[0].name} ${dueLabel(upSoon[0])}${upSoon.length > 1 ? ` · ${upSoon.length - 1} more` : ""}` : "AC filter, sheets, dryer vent… pick from a starter list"} />

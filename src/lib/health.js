@@ -57,11 +57,18 @@ export function levelTone(scale, v) {
   return { bg: "#EEF0E4", fg: "#4F5835" };
 }
 
+// "1 capsule", "2 capsules", "1 puff"…
+const SINGULAR = { tablets: "tablet", capsules: "capsule", puffs: "puff", doses: "dose", drops: "drop", sprays: "spray", applications: "application", scoops: "scoop", gummies: "gummy" };
+export const doseText = (n, unit) => {
+  if (n === "" || n == null) return "";
+  const u = unit || "";
+  return `${n} ${Number(n) === 1 ? SINGULAR[u] || u : u}`.trim();
+};
 export const medLabel = (m) => {
   if (!m) return "";
   const parts = [];
   if (m.strength) parts.push(`${m.strength} ${m.strength_unit || ""}`.trim());
-  if (m.dose) parts.push(`${m.dose} ${m.dose_unit || ""}`.trim());
+  if (m.dose) parts.push(doseText(m.dose, m.dose_unit));
   return parts.join(" · ");
 };
 

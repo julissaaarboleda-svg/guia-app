@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Flame, CalendarOff, ChevronRight, ChevronDown, Leaf, HeartPulse } from "lucide-react";
+import { Check, Flame, CalendarOff, ChevronRight, ChevronDown, Leaf } from "lucide-react";
 import RoutineSheet from "@/components/home/RoutineSheet";
 import { TYPES, typeOf, iconFor } from "@/lib/routineTypes";
 import { whenLabel } from "@/lib/health";
@@ -48,7 +48,8 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
               {TYPES.map((t) => {
                 const gd = due.filter((r) => typeOf(r) === t.key).sort((x, y) => (completeOn(x, today) ? 1 : 0) - (completeOn(y, today) ? 1 : 0) || (SLOT_ORDER[x.slot] ?? 1) - (SLOT_ORDER[y.slot] ?? 1) || String(x.remind_at || "99").localeCompare(String(y.remind_at || "99")) || String(x.name).localeCompare(String(y.name)));
                 const go = off.filter((r) => typeOf(r) === t.key);
-                if (!gd.length && !go.length) return null;
+                const ga = asNeeded.filter((r) => typeOf(r) === t.key);
+                if (!gd.length && !go.length && !ga.length) return null;
                 const gdone = gd.filter((r) => completeOn(r, today)).length;
                 return (
                   <div key={t.key} className="pt-2 border-t border-border/50 first:border-t-0 first:pt-0.5">
@@ -84,6 +85,19 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
                   </div>
                 );
               })}
+              {ga.map((r) => {
+                const c = colorOf(r); const Icon = iconFor(r); const last = (r.entries || [])[0];
+                return (
+                  <div key={r.id} className="min-w-0 flex items-center gap-2 rounded-full border border-border/70 bg-background/60 pl-3 pr-1.5 py-1.5">
+                    <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: c }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[10.5px] leading-none text-muted-foreground truncate">{last ? whenLabel(last.at) : "As needed"}</span>
+                      <span className="block text-[13.5px] leading-tight mt-0.5 truncate text-foreground">{r.name}</span>
+                    </span>
+                    <button type="button" onClick={() => onLog?.(r)} aria-label={`Log ${r.name}`} className="text-[11.5px] px-2.5 py-1 rounded-full border flex-shrink-0" style={{ color: c, borderColor: c }}>Log</button>
+                  </div>
+                );
+              })}
               {go.map((r) => {
                 const Icon = iconFor(r);
                 const when = nextDue(r);
@@ -102,29 +116,6 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
                   </div>
                 );
               })}
-              {asNeeded.length > 0 && (
-                <div className="pt-2 border-t border-border/50 first:border-t-0 first:pt-0.5">
-                  <div className="flex items-center gap-2 mb-1.5 px-0.5">
-                    <span className="w-[22px] h-[22px] rounded-[7px] flex items-center justify-center bg-[#EEF0E4] text-[#566033]"><HeartPulse className="w-3.5 h-3.5" strokeWidth={1.8} /></span>
-                    <span className="flex-1 text-[12.5px] text-foreground">As needed</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {asNeeded.map((r) => {
-                      const c = colorOf(r); const Icon = iconFor(r); const last = (r.entries || [])[0];
-                      return (
-                        <div key={r.id} className={`min-w-0 flex items-center gap-2 rounded-full border border-border/70 bg-background/60 pl-3 pr-1.5 py-1.5 ${asNeeded.length === 1 ? "col-span-2" : ""}`}>
-                          <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={1.5} style={{ color: c }} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-[10.5px] leading-none text-muted-foreground truncate">{last ? whenLabel(last.at) : "Not logged yet"}</span>
-                            <span className="block text-[13.5px] leading-tight mt-0.5 truncate text-foreground">{r.name}</span>
-                          </span>
-                          <button type="button" onClick={() => onLog?.(r)} aria-label={`Log ${r.name}`} className="text-[11.5px] px-2.5 py-1 rounded-full border flex-shrink-0" style={{ color: c, borderColor: c }}>Log</button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
             <Link to="/goals?view=routines" className="flex items-center justify-end gap-0.5 px-4 pb-3 text-[12px] text-[#A7773F]">All routines<ChevronRight className="w-3.5 h-3.5" /></Link>
             </>}

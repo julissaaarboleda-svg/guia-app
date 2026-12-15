@@ -2,7 +2,7 @@ import { useState } from "react";
 import { X, Plus, Minus, ChevronDown } from "lucide-react";
 import { Sheet } from "@/components/routines/UpkeepSheet";
 import { describeWx } from "@/lib/welcome";
-import { FORMS, STRENGTH_UNITS, DOSE_UNITS, SETS, SCALES, formOf, setOf } from "@/lib/health";
+import { FORMS, STRENGTH_UNITS, DOSE_UNITS, SETS, SCALES, formOf, setOf, doseText } from "@/lib/health";
 
 const label = "text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground";
 const FIELD = "w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]";
@@ -204,7 +204,7 @@ export default function LogSheet({ routine: r, onSave, onClose, checkinOnly = fa
               <span className="text-[14px] text-foreground">Dose</span>
               <span className="flex items-center gap-3">
                 <button type="button" onClick={() => setDose((v) => Math.max(step, +(v - step).toFixed(2)))} aria-label="Less" className="w-8 h-8 rounded-full border border-border flex items-center justify-center"><Minus className="w-4 h-4" /></button>
-                <span className="text-[14px] min-w-[72px] text-center">{dose} {unit}</span>
+                <span className="text-[14px] min-w-[72px] text-center">{doseText(dose, unit)}</span>
                 <button type="button" onClick={() => setDose((v) => +(v + step).toFixed(2))} aria-label="More" className="w-8 h-8 rounded-full border border-border flex items-center justify-center"><Plus className="w-4 h-4" /></button>
               </span>
             </div>
