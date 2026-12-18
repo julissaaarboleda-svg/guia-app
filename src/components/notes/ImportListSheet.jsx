@@ -39,11 +39,12 @@ export default function ImportListSheet({ open, onClose, lists = [], currentList
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async (payload, fallbackTitle = "") => {
+    const payloadKind = payload.file || payload.files ? "files" : payload.url ? "link" : "text";
     setBusy(true); setErr(""); setResult(null);
     try {
       const r = await base44.integrations.Core.ListFromSource(payload);
       if (!r.groups?.length) {
-        setErr(r.reason === "social_blocked" ? `Instagram didn't let Guía read this post. Take a screenshot of the caption, then tap Choose files or photos.${r.debug ? ` (${r.debug})` : ""}` : r.reason === "unreadable" ? "Guía can't read that kind of file. Try a photo or screenshot of the list part." : "Couldn't find things to get in that. Try a screenshot of the ingredients or materials part.");
+        setErr(r.reason === "social_blocked" ? `Guía couldn't read that post. Take screenshots of the caption, then tap Choose files or photos.${r.debug ? ` (${r.debug})` : ""}` : r.reason === "unreadable" ? "Guía can't read that kind of file. Try a photo or screenshot of the list part." : payloadKind === "files" ? "Couldn't find a list in those photos. Try a screenshot that shows the ingredients or materials clearly." : "Couldn't find things to get in that. Try a screenshot of the ingredients or materials part.");
       } else {
         const title = r.title || fallbackTitle;
         setResult({ ...r, title });
@@ -65,6 +66,7 @@ export default function ImportListSheet({ open, onClose, lists = [], currentList
   const fromFiles = async (list) => {
     const fs = Array.from(list || []).slice(0, 8);
     if (!fs.length) return;
+    setLink(""); // reading photos, not the link above
     try {
       const payloads = await Promise.all(fs.map(filePayload));
       run(payloads.length > 1 ? { files: payloads } : { file: payloads[0] }, (fs[0].name || "").replace(/\.[^.]+$/, ""));

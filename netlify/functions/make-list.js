@@ -52,7 +52,13 @@ async function ask({ text, file, files, prompt = ASK }) {
     const content = list
       ? [...list.map((f) => fileBlock(f.mimeType, f.data)), { type: "text", text: ASK + multi + (text ? `\n\nAlso:\n${text}` : "") }]
       : `${ASK}\n\nContent:\n${text}`;
-    try { return parseJson(await claudeText({ content, model: CLAUDE_FAST_MODEL, maxTokens: 2000, timeoutMs: 22000 })); } catch (e) { console.error("Claude make-list failed:", e.message); }
+    try {
+      const raw = await claudeText({ content, model: CLAUDE_FAST_MODEL, maxTokens: 4000, timeoutMs: list ? 15000 : 12000 });
+      const got = parseJson(raw);
+      // Only trust it if it found something; otherwise Gemini gets a turn.
+      if (got && ((got.groups || []).length || (got.steps || []).length)) return got;
+      console.log("make-list: Claude found nothing", list ? `(${list.length} file(s))` : "(text)", String(raw || "").slice(0, 160));
+    } catch (e) { console.error("Claude make-list failed:", e.message); }
   }
   const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
   const parts = list ? [...list.map((f) => ({ inlineData: { mimeType: f.mimeType, data: f.data } })), { text: ASK + multi + (text ? `\n\nAlso:\n${text}` : "") }] : [{ text: `${ASK}\n\nContent:\n${text}` }];
@@ -100,6 +106,11 @@ const handler = async (event, context) => {
       }
       if (read.text.length < 20) return reply(200, { title: "", groups: [], reason: "unreadable" });
       out = await ask({ text: read.text, prompt });
+      // Social sites sometimes hand back a page without the caption.
+      if (!(out && (out.groups || []).length) && /^(instagram|tiktok)$/.test(read.src.kind || "")) {
+        console.log("make-list: nothing in", read.src.kind, "text:", read.text.slice(0, 160));
+        return reply(200, { title: "", groups: [], reason: "social_blocked" });
+      }
     } else if (body.text && String(body.text).trim().length > 10) {
       out = await ask({ text: String(body.text).slice(0, 18000), prompt });
     } else {
