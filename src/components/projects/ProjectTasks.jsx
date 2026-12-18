@@ -173,7 +173,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
           const people = assigneesFor(t, currentEmail);
           return (
             <div className={`flex items-center gap-3 py-2.5 ${first ? "" : "border-t border-border"}`}>
-              <button onClick={() => onToggle(t._idx)} className={`w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0 ${t.completed ? "bg-[#A7773F] border-[#A7773F]" : "border-input"}`}>
+              <button onClick={() => onToggle(t._idx)} className={`w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0 ${t.completed ? "bg-[#2E2A27] border-[#2E2A27]" : "border-input"}`}>
                 {t.completed && <span className="text-white text-[10px]">✓</span>}
               </button>
               <div className="flex-1 min-w-0">
@@ -213,7 +213,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
                         onClick={() => toggleTaskAssignee(t._idx, currentEmail)}
                         className="w-full flex items-center gap-2 text-left px-3 py-1.5 text-xs hover:bg-secondary"
                       >
-                        <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${people.includes(currentEmail) ? "bg-accent border-accent" : "border-input"}`}>
+                        <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${people.includes(currentEmail) ? "bg-[#2E2A27] border-[#2E2A27]" : "border-input"}`}>
                           {people.includes(currentEmail) && <Check className="w-2.5 h-2.5 text-white" />}
                         </span>
                         <span className={people.includes(currentEmail) ? "font-semibold text-foreground" : "text-muted-foreground"}>Me</span>
@@ -224,7 +224,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
                           onClick={() => toggleTaskAssignee(t._idx, c)}
                           className="w-full flex items-center gap-2 text-left px-3 py-1.5 text-xs hover:bg-secondary"
                         >
-                          <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${people.includes(c) ? "bg-accent border-accent" : "border-input"}`}>
+                          <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${people.includes(c) ? "bg-[#2E2A27] border-[#2E2A27]" : "border-input"}`}>
                             {people.includes(c) && <Check className="w-2.5 h-2.5 text-white" />}
                           </span>
                           <span className={`truncate ${people.includes(c) ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{nameFor(c, names)}</span>

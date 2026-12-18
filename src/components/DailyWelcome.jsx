@@ -438,7 +438,7 @@ export default function DailyWelcome({ user, prefs }) {
             </div>
 
             <div className="mt-auto dw-a6">
-              <button type="button" onClick={onGo} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : champagne ? "bg-[#A7773F] text-white" : "bg-[#2E2A27] text-[#F7F3EC]"}`}>{goBtn}</button>
+              <button type="button" onClick={onGo} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : champagne ? "bg-[#2E2A27] text-white" : "bg-[#2E2A27] text-[#F7F3EC]"}`}>{goBtn}</button>
               {!place && !cityOpen && (
                 <div className="mt-3 rounded-2xl border border-[#E4DCCF] bg-white p-3">
                   <p className="text-[13px] text-[#2E2A27] text-center mb-2.5">See today's weather here</p>
@@ -491,7 +491,7 @@ export default function DailyWelcome({ user, prefs }) {
                     }} />
                 );
               })}
-              <span className={`absolute rounded-full ${night ? "bg-[#E6C79A]" : "bg-[#A7773F]"}`}
+              <span className={`absolute rounded-full ${night ? "bg-[#E6C79A]" : "bg-[#2E2A27]"}`}
                 style={{ width: 50, height: 50, left: "50%", top: "50%", marginLeft: -25, marginTop: -25, transform: `scale(${(10 + cue.scale * 5) / 15})`, transition: `transform ${cue.dur}s ease-in-out` }} />
             </div>
             <p className="font-heading text-[26px] mt-6 mb-1" aria-live="polite">{cue.text}</p>

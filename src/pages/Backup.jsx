@@ -7,7 +7,7 @@ import {
 } from "@/lib/backup";
 
 const card = "bg-card border border-border rounded-2xl p-4 mb-3";
-const btnSolid = "bg-[#A7773F] text-[#F7F3EC] rounded-full text-[13px] px-4 py-2 disabled:opacity-50";
+const btnSolid = "bg-[#2E2A27] text-[#F7F3EC] rounded-full text-[13px] px-4 py-2 disabled:opacity-50";
 const btnLine = "border border-[#A7773F] text-[#A7773F] rounded-full text-[13px] px-4 py-2 disabled:opacity-50";
 const dayLabel = (iso) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 

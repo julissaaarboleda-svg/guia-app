@@ -1,41 +1,49 @@
-import { Luggage, Loader2 } from "lucide-react";
+import { Luggage, Loader2, RefreshCw } from "lucide-react";
 
-export default function PackingProgress({ packed, total, hasList, generating, onBuild }) {
+// Progress and the "trip changed" prompt share one card, with one button.
+export default function PackingProgress({ packed, total, hasList, generating, onBuild, needsUpdate }) {
   const pct = total > 0 ? Math.round((packed / total) * 100) : 0;
   return (
     <div className="bg-card border border-border rounded-2xl p-4">
-      <div className="flex items-center gap-3">
-        <div className="flex-1 min-w-0">
-          <p className="font-heading text-[16px] text-foreground">Packing progress</p>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="font-heading text-[28px] leading-none font-semibold text-foreground">{pct}%</span>
-            <span className="font-body text-[11px] text-muted-foreground">{packed} of {total} packed</span>
+      {hasList ? (
+        <>
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="font-heading text-[28px] leading-none text-foreground">{pct}%</span>
+            <span className="font-body text-[12px] text-muted-foreground">{packed} of {total} packed</span>
           </div>
-          <div className="w-full h-1.5 bg-[#E7D9C6] rounded-full overflow-hidden mt-2.5">
-            <div
-              className="h-full rounded-full transition-all"
-              style={{ width: `${pct}%`, background: "#A7773F" }}
-            />
+          <div className="w-full h-1.5 bg-[#ECE6DC] rounded-full overflow-hidden mt-2.5">
+            <div className="h-full rounded-full transition-all bg-[#2E2A27]" style={{ width: `${pct}%` }} />
           </div>
-        </div>
-        <button
-          onClick={onBuild}
-          disabled={generating}
-          className="w-[116px] flex-shrink-0 rounded-xl p-2.5 flex flex-col items-center justify-center gap-1.5 text-center hover:opacity-90 transition-opacity disabled:opacity-60"
-          style={{ background: "#F0E6D6", border: "1px solid #E7D9C6" }}
-        >
-          <div className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: "#A7773F" }}>
-            {generating ? (
-              <Loader2 className="w-3.5 h-3.5 text-white animate-spin" />
-            ) : (
-              <Luggage className="w-3.5 h-3.5 text-white" strokeWidth={1.5} />
-            )}
-          </div>
-          <span className="font-heading text-[11px] font-medium text-foreground leading-tight">
-            {hasList ? "Update packing list" : "Build my packing list"}
+          {needsUpdate ? (
+            <div className="mt-3 flex items-center gap-2 bg-[#F4EFE7] rounded-xl px-3 py-2">
+              <RefreshCw className="w-3.5 h-3.5 text-foreground flex-shrink-0" strokeWidth={1.8} />
+              <p className="flex-1 font-body text-[12.5px] text-foreground">Your trip changed. Refresh the list?</p>
+              <button onClick={onBuild} disabled={generating}
+                className="inline-flex items-center gap-1 px-3 h-7 rounded-full bg-[#2E2A27] text-[#F7F3EC] font-body text-[12px] font-medium hover:opacity-90 disabled:opacity-60">
+                {generating ? <Loader2 className="w-3 h-3 animate-spin" /> : null} Update
+              </button>
+            </div>
+          ) : (
+            <button onClick={onBuild} disabled={generating}
+              className="mt-3 inline-flex items-center gap-1.5 font-body text-[12px] text-muted-foreground hover:text-foreground disabled:opacity-60">
+              {generating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.8} />}
+              {generating ? "Updating your list…" : "Refresh packing list"}
+            </button>
+          )}
+        </>
+      ) : (
+        <div className="text-center py-2">
+          <span className="inline-flex w-10 h-10 rounded-full bg-[#F2EAE0] items-center justify-center">
+            <Luggage className="w-5 h-5 text-[#A7773F]" strokeWidth={1.6} />
           </span>
-        </button>
-      </div>
+          <p className="font-heading text-[18px] text-foreground mt-1.5">Start your packing list</p>
+          <p className="font-body text-[12.5px] text-muted-foreground">Built from your trip, the weather and your plans.</p>
+          <button onClick={onBuild} disabled={generating}
+            className="mt-3 inline-flex items-center gap-1.5 px-4 h-10 rounded-full bg-[#2E2A27] text-[#F7F3EC] font-body text-[13px] font-medium hover:opacity-90 disabled:opacity-60">
+            {generating && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Build my packing list
+          </button>
+        </div>
+      )}
     </div>
   );
 }

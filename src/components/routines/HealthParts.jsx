@@ -216,7 +216,7 @@ export default function LogSheet({ routine: r, onSave, onClose, checkinOnly = fa
               <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${scale.values.length > 5 ? 5 : scale.values.length}, minmax(0,1fr))` }}>
                 {scale.values.map((v, i) => (
                   <button key={v} type="button" aria-pressed={level === v} onClick={() => setLevel(level === v ? null : v)}
-                    className={`py-2 rounded-xl border text-[12.5px] ${level === v ? "bg-[#A7773F] border-[#A7773F] text-white" : "border-border text-foreground bg-card"}`}>{scale.names[i]}</button>
+                    className={`py-2 rounded-xl border text-[12.5px] ${level === v ? "bg-[#2E2A27] border-[#2E2A27] text-white" : "border-border text-foreground bg-card"}`}>{scale.names[i]}</button>
                 ))}
               </div>
               {(ck.symptoms || []).length > 0 && (

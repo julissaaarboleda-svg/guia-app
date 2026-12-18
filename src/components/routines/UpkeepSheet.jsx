@@ -37,7 +37,7 @@ export function Sheet({ label, onClose, children }) {
   );
 }
 
-const chip = (on) => `px-3.5 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`;
+const chip = (on) => `px-3.5 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`;
 const FIELD = "w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]";
 
 // The "Every [n] [unit]" picker, shared by the routine form and this sheet.

@@ -102,7 +102,7 @@ export default function BusinessSwitcher({ businesses, activeId, onSelect, onCre
               <div className="flex items-center gap-2 mt-3">
                 <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} placeholder="Business name"
                   className="flex-1 bg-secondary border border-input rounded-lg px-3 py-2 text-sm outline-none focus:border-ring" />
-                <button onClick={create} disabled={!name.trim() || busy} className="bg-[#A7773F] text-[#F7F3EC] rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50">Add</button>
+                <button onClick={create} disabled={!name.trim() || busy} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full px-4 py-2 text-sm font-medium disabled:opacity-50">Add</button>
               </div>
             ) : (
               <button onClick={() => setAdding(true)}

@@ -140,7 +140,7 @@ export default function LoanDetails({ item, onChange }) {
   };
 
   const shown = expanded ? sorted : unpaid.slice(0, 3);
-  const chipCls = (on) => `px-3 py-1 rounded-full text-[11px] ${on ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border text-muted-foreground"}`;
+  const chipCls = (on) => `px-3 py-1 rounded-full text-[11px] ${on ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border text-muted-foreground"}`;
 
   let note = null;
   if (payoff != null && remaining > 0) {
@@ -167,7 +167,7 @@ export default function LoanDetails({ item, onChange }) {
             <div className="flex items-center gap-1.5 justify-end mt-0.5">
               <input type="number" inputMode="decimal" autoFocus value={payoffInput} onChange={(e) => setPayoffInput(e.target.value)} placeholder="0"
                 className="w-24 bg-secondary border border-input rounded-lg px-2 py-1 text-sm text-foreground outline-none focus:border-ring" />
-              <button onClick={savePayoff} className="text-xs bg-[#A7773F] text-[#F7F3EC] rounded-full px-3 py-1">Save</button>
+              <button onClick={savePayoff} className="text-xs bg-[#2E2A27] text-[#F7F3EC] rounded-full px-3 py-1">Save</button>
             </div>
           ) : payoff != null ? (
             <button onClick={() => { setPayoffInput(String(payoff)); setEditPayoff(true); }} className="text-right">
@@ -183,7 +183,7 @@ export default function LoanDetails({ item, onChange }) {
       {sorted.length > 0 && (
         <>
           <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden mt-3 mb-1.5">
-            <div className="h-full bg-[#A7773F] rounded-full" style={{ width: `${(paidCount / sorted.length) * 100}%` }} />
+            <div className="h-full bg-[#2E2A27] rounded-full" style={{ width: `${(paidCount / sorted.length) * 100}%` }} />
           </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span>{paidCount} of {sorted.length} payments made</span>
@@ -204,7 +204,7 @@ export default function LoanDetails({ item, onChange }) {
           {item.total_amount > 0 && (
             <>
               <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden mb-1.5">
-                <div className="h-full bg-[#A7773F] rounded-full" style={{ width: `${Math.min(((item.amount_paid || 0) / item.total_amount) * 100, 100)}%` }} />
+                <div className="h-full bg-[#2E2A27] rounded-full" style={{ width: `${Math.min(((item.amount_paid || 0) / item.total_amount) * 100, 100)}%` }} />
               </div>
               <p className="text-xs text-muted-foreground">{money(item.amount_paid || 0)} of {money(item.total_amount)} paid</p>
             </>
@@ -231,7 +231,7 @@ export default function LoanDetails({ item, onChange }) {
           {shown.map((p) => (
             <div key={p.id} className="flex items-center gap-3 py-2 border-t border-border">
               <button onClick={() => togglePaid(p.id)} aria-label="Mark paid"
-                className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${p.paid ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border"}`}>
+                className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${p.paid ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>
                 {p.paid && <Check className="w-3 h-3" strokeWidth={2.5} />}
               </button>
               <span className={`flex-1 text-[13px] ${p.paid ? "text-muted-foreground" : "text-foreground"}`}>{dayLong(p.date)}</span>
@@ -252,7 +252,7 @@ export default function LoanDetails({ item, onChange }) {
         <div className="mt-2 flex items-center gap-2">
           <DateField value={newPay.date} onChange={(e) => setNewPay((p) => ({ ...p, date: e.target.value }))} className="flex-1 min-w-0 bg-secondary border border-input rounded-lg px-2 py-1.5 text-sm text-foreground outline-none" />
           <input type="number" inputMode="decimal" placeholder="$" value={newPay.amount} onChange={(e) => setNewPay((p) => ({ ...p, amount: e.target.value }))} className="w-20 bg-secondary border border-input rounded-lg px-2 py-1.5 text-sm text-foreground outline-none" />
-          <button onClick={addPay} className="text-xs bg-[#A7773F] text-[#F7F3EC] rounded-full px-3 py-1.5">Add</button>
+          <button onClick={addPay} className="text-xs bg-[#2E2A27] text-[#F7F3EC] rounded-full px-3 py-1.5">Add</button>
         </div>
       )}
 
@@ -261,7 +261,7 @@ export default function LoanDetails({ item, onChange }) {
           <p className="text-[13px] text-foreground">Found {found.payments.length} payments totaling <span className="font-heading">{money(sum(found.payments))}</span>{found.payoff_amount ? ` and a payoff of ${money(found.payoff_amount)}` : ""}.</p>
           {schedule.length > 0 && <p className="text-xs text-muted-foreground mt-0.5">This replaces the current schedule. Payments with the same date and amount stay marked paid.</p>}
           <div className="flex gap-2 mt-2">
-            <button onClick={applyFound} className="text-xs bg-[#A7773F] text-[#F7F3EC] rounded-full px-3.5 py-1.5">Use this schedule</button>
+            <button onClick={applyFound} className="text-xs bg-[#2E2A27] text-[#F7F3EC] rounded-full px-3.5 py-1.5">Use this schedule</button>
             <button onClick={() => setFound(null)} className="text-xs text-muted-foreground px-2">Cancel</button>
           </div>
         </div>

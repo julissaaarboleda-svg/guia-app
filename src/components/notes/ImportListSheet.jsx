@@ -107,7 +107,7 @@ export default function ImportListSheet({ open, onClose, lists = [], currentList
                   <input value={link} onChange={(e) => { setLink(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && fromLink()} placeholder="Paste a link" inputMode="url" autoComplete="off"
                     className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] text-foreground outline-none" />
                 </div>
-                {link.trim() && <button type="button" onClick={fromLink} className="h-10 px-3.5 rounded-xl bg-[#A7773F] text-[#F7F3EC] text-[13px]">Read</button>}
+                {link.trim() && <button type="button" onClick={fromLink} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px]">Read</button>}
               </div>
               <button type="button" onClick={() => fileRef.current?.click()} className="w-full h-10 mt-2 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13.5px] inline-flex items-center justify-center gap-1.5">
                 <Upload className="w-4 h-4" />Choose files or photos

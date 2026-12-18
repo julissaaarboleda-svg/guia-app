@@ -74,7 +74,7 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
             <p className="text-[12.5px] text-muted-foreground mt-0.5">{(s.sent || []).length
               ? `You've sent ${s.sent.length === 1 ? "a friend request" : `${s.sent.length} friend requests`}. Once ${s.sent.length === 1 ? "they accept" : "someone accepts"}, you can share this list with them.`
               : "Find someone by name and send a request. Once they accept, you can share this list with them."}</p>
-            <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#A7773F] text-[#F7F3EC] text-[13px]">
+            <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px]">
               <UserPlus className="w-4 h-4" /> Find friends
             </Link>
           </div>
@@ -91,7 +91,7 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
         {(friends.length > 0 || members.length > 0) && <p className="text-[12px] text-muted-foreground mt-2">They can check items off and add to the list. Only you can delete it.</p>}
         {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
         {picked.length > 0 && (
-          <button onClick={share} disabled={busy} className="w-full mt-4 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
+          <button onClick={share} disabled={busy} className="w-full mt-4 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
             {busy ? "Sharing…" : `Share with ${names(friends.filter((f) => picked.includes(f.id)))}`}
           </button>
         )}
@@ -185,7 +185,7 @@ export function SharedListView({ list: initial, onBack, onUpdated, toast }) {
         </div>
         <div className="flex items-center gap-2">
           <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Add item…" enterKeyHint="done" className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]" />
-          <button onClick={add} aria-label="Add item" className="bg-[#A7773F] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl flex-shrink-0"><Plus className="w-4 h-4" /></button>
+          <button onClick={add} aria-label="Add item" className="bg-[#2E2A27] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl flex-shrink-0"><Plus className="w-4 h-4" /></button>
         </div>
         {err && <p className="text-[12.5px] text-[#8F5F65]">{err}</p>}
         {items.length > 0 && (

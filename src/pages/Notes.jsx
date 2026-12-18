@@ -71,7 +71,7 @@ export default function Notes({ placesOnly = false }) {
     <button type="button" data-tour="list-paper" onClick={() => setListNoteOpen(true)} aria-label="Notes and instructions" title="Notes and instructions"
       className="relative w-9 h-9 rounded-[10px] bg-[#A7773F]/10 text-[#A7773F] flex items-center justify-center flex-shrink-0">
       <FileText className="w-[18px] h-[18px]" strokeWidth={1.6} />
-      {hasText(selected?.list_note) && <span className="absolute top-1.5 right-1.5 w-[7px] h-[7px] rounded-full bg-[#A7773F]" />}
+      {hasText(selected?.list_note) && <span className="absolute top-1.5 right-1.5 w-[7px] h-[7px] rounded-full bg-[#2E2A27]" />}
     </button>
   ); // null = closed, string = adding a link
   // First-visit tour on the landing page: example cards and view switching.
@@ -605,7 +605,7 @@ export default function Notes({ placesOnly = false }) {
               <div className="flex flex-col gap-3">
                 <div data-tour="list-add" className="flex items-center gap-2">
                   <input ref={newItemRef} value={newItemText} onChange={(e) => setNewItemText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addListItem()} placeholder="Add item…" enterKeyHint="done" className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F] transition-colors" />
-                  <button onClick={addListItem} aria-label="Add item" className="bg-[#A7773F] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl hover:opacity-90 transition-colors flex-shrink-0"><Plus className="w-4 h-4" /></button>
+                  <button onClick={addListItem} aria-label="Add item" className="bg-[#2E2A27] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl hover:opacity-90 transition-colors flex-shrink-0"><Plus className="w-4 h-4" /></button>
                 </div>
                 {(() => {
                   // Restock: the list is empty and there are things you usually buy.
@@ -630,7 +630,7 @@ export default function Notes({ placesOnly = false }) {
                       </div>
                       <div className="flex gap-2 mt-3">
                         <button type="button" disabled={!sel.length} onClick={() => { addMany(shown.filter((u) => sel.includes(u.text)).map((u) => ({ text: u.text, aisle: u.aisle }))); setRestockPick(null); }}
-                          className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2 rounded-full text-[13px] disabled:opacity-50">{sel.length ? `Add ${sel.length} ${sel.length === 1 ? "usual" : "usuals"}` : "Pick a few"}</button>
+                          className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2 rounded-full text-[13px] disabled:opacity-50">{sel.length ? `Add ${sel.length} ${sel.length === 1 ? "usual" : "usuals"}` : "Pick a few"}</button>
                         <button type="button" onClick={() => setStarterOpen(true)} className="flex-1 border border-border text-[#A7773F] py-2 rounded-full text-[13px]">More ideas</button>
                       </div>
                     </div>
@@ -719,7 +719,7 @@ export default function Notes({ placesOnly = false }) {
                   <div className="flex gap-2 mt-2">
                     <input value={linkDraft} onChange={(e) => setLinkDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveLink()} placeholder="Paste a link" inputMode="url" autoFocus
                       className="flex-1 min-w-0 bg-card border border-border rounded-xl px-3 h-10 text-[16px] md:text-[14px] text-foreground outline-none focus:border-[#A7773F]" />
-                    <button onClick={saveLink} className="h-10 px-3.5 rounded-xl bg-[#A7773F] text-[#F7F3EC] text-[13px]">Save</button>
+                    <button onClick={saveLink} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px]">Save</button>
                     <button onClick={() => setLinkDraft(null)} aria-label="Cancel" className="px-1 text-muted-foreground"><X className="w-4 h-4" /></button>
                   </div>
                 )}
@@ -813,7 +813,7 @@ export default function Notes({ placesOnly = false }) {
           {selected && (
             <div className="flex items-center gap-1 flex-shrink-0">
               {(isEditing
-                ? <button onClick={() => { persistNote(selected, false); setEditingId(null); }} className="mr-1 bg-[#A7773F] text-[#F7F3EC] rounded-full text-xs px-3.5 py-1.5">Done</button>
+                ? <button onClick={() => { persistNote(selected, false); setEditingId(null); }} className="mr-1 bg-[#2E2A27] text-[#F7F3EC] rounded-full text-xs px-3.5 py-1.5">Done</button>
                 : <button onClick={() => setEditingId(selected.id)} className="mr-1 border border-[#A7773F] text-[#A7773F] rounded-full text-xs px-3.5 py-1.5">Edit</button>)}
               <button onClick={() => (selected.note_type === "list" ? setListShare(selected) : shareNote(selected))} disabled={sharing} className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary rounded-full transition-colors disabled:opacity-50" title="Share">
                 <Share2 className="w-4 h-4" />
@@ -869,10 +869,10 @@ export default function Notes({ placesOnly = false }) {
           <div className="flex flex-col gap-4">
             {isBlank && (
               <div className="flex gap-2">
-                <button onClick={() => switchNoteType("text")} className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm border transition-all ${!isList ? "bg-[#A7773F] text-[#F7F3EC] border-[#A7773F]" : "bg-card text-muted-foreground border-border hover:border-muted-foreground/30"}`}>
+                <button onClick={() => switchNoteType("text")} className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm border transition-all ${!isList ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card text-muted-foreground border-border hover:border-muted-foreground/30"}`}>
                   <FileText className="w-4 h-4" /> Note
                 </button>
-                <button onClick={() => switchNoteType("list")} className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm border transition-all ${isList ? "bg-[#A7773F] text-[#F7F3EC] border-[#A7773F]" : "bg-card text-muted-foreground border-border hover:border-muted-foreground/30"}`}>
+                <button onClick={() => switchNoteType("list")} className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm border transition-all ${isList ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card text-muted-foreground border-border hover:border-muted-foreground/30"}`}>
                   <List className="w-4 h-4" /> List
                 </button>
               </div>
@@ -1311,7 +1311,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
                   type="button"
                   onClick={() => patch({ type: form.type === t ? "" : t })}
                   className={`py-2 rounded-lg text-[12px] font-medium transition-colors ${
-                    form.type === t ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-secondary text-foreground hover:bg-secondary/70"
+                    form.type === t ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-secondary text-foreground hover:bg-secondary/70"
                   }`}
                 >
                   {t}
@@ -1396,7 +1396,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
           <button
             onClick={onSave}
             disabled={!form.name.trim() || filling}
-            className="w-full py-2.5 rounded-full bg-[#A7773F] text-[#F7F3EC] text-[14px] font-medium flex items-center justify-center gap-1.5 disabled:opacity-40"
+            className="w-full py-2.5 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[14px] font-medium flex items-center justify-center gap-1.5 disabled:opacity-40"
           >
             <Check className="w-4 h-4" /> {filling ? "One moment…" : "Save"}
           </button>
@@ -1482,7 +1482,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onShare }) {
 
           <div data-tour="place-actions" className="flex gap-2 mt-6">
             {href && (
-              <a href={href} target="_blank" rel="noopener noreferrer" className="flex-1 inline-flex items-center justify-center gap-2 bg-[#A7773F] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">
+              <a href={href} target="_blank" rel="noopener noreferrer" className="flex-1 inline-flex items-center justify-center gap-2 bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">
                 <Navigation className="w-4 h-4" /> Directions
               </a>
             )}

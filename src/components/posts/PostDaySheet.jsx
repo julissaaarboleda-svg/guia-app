@@ -102,20 +102,20 @@ function PostCard({ post, onEdit, onChange, focusShoot, big }) {
           <input value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" autoFocus placeholder="Paste the link to the live post" className={field} />
           <div className="flex gap-2 mt-2">
             <button type="button" onClick={() => markPosted(false)} className="flex-1 border border-border rounded-full py-2.5 text-[13.5px] bg-card">Skip</button>
-            <button type="button" onClick={() => markPosted(true)} className="flex-1 bg-[#A7773F] text-white rounded-full py-2.5 text-[13.5px]">Save</button>
+            <button type="button" onClick={() => markPosted(true)} className="flex-1 bg-[#2E2A27] text-white rounded-full py-2.5 text-[13.5px]">Save</button>
           </div>
         </div>
       ) : (
         <div className="flex gap-2 mt-3">
           <button type="button" onClick={() => onEdit(post)} className="flex-1 border border-border rounded-full py-2.5 text-[13.5px] bg-card">Edit</button>
           {st !== "posted" && !post.date ? (
-            <button type="button" onClick={() => setPicking(true)} className="flex-1 bg-[#A7773F] text-white rounded-full py-2.5 text-[13.5px] inline-flex items-center justify-center gap-1.5"><CalendarDays className="w-4 h-4" /> Schedule</button>
+            <button type="button" onClick={() => setPicking(true)} className="flex-1 bg-[#2E2A27] text-white rounded-full py-2.5 text-[13.5px] inline-flex items-center justify-center gap-1.5"><CalendarDays className="w-4 h-4" /> Schedule</button>
           ) : st === "posted" ? (
             isUrl(post.live_link)
-              ? <a href={post.live_link} target="_blank" rel="noopener noreferrer" className="flex-1 bg-[#A7773F] text-white rounded-full py-2.5 text-[13.5px] text-center inline-flex items-center justify-center gap-1">Open post <ExternalLink className="w-3.5 h-3.5" /></a>
+              ? <a href={post.live_link} target="_blank" rel="noopener noreferrer" className="flex-1 bg-[#2E2A27] text-white rounded-full py-2.5 text-[13.5px] text-center inline-flex items-center justify-center gap-1">Open post <ExternalLink className="w-3.5 h-3.5" /></a>
               : <button type="button" onClick={() => setAsking(true)} className="flex-1 border border-[#A7773F]/40 text-[#A7773F] rounded-full py-2.5 text-[13.5px]">Add post link</button>
           ) : (
-            <button type="button" onClick={() => setAsking(true)} className="flex-1 bg-[#A7773F] text-white rounded-full py-2.5 text-[13.5px]">Mark posted</button>
+            <button type="button" onClick={() => setAsking(true)} className="flex-1 bg-[#2E2A27] text-white rounded-full py-2.5 text-[13.5px]">Mark posted</button>
           )}
         </div>
       )}

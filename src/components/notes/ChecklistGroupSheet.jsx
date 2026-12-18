@@ -79,7 +79,7 @@ export default function ChecklistGroupSheet({ open, lists = [], folders = [], pr
           )}
         </div>
         <div className="px-5 pt-2 border-t border-border" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
-          <button onClick={create} disabled={!name.trim() || busy} className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
+          <button onClick={create} disabled={!name.trim() || busy} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
             {busy ? "Creating…" : name.trim() ? `Create ${name.trim()}` : "Create"}
           </button>
         </div>

@@ -111,7 +111,7 @@ export default function QuickCapture() {
                     key={key}
                     type="button"
                     onClick={() => setPicked(key)}
-                    className={`inline-flex items-center gap-1.5 text-[13px] rounded-full px-3 py-1.5 border transition-colors ${on ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "bg-card border-border text-foreground"}`}
+                    className={`inline-flex items-center gap-1.5 text-[13px] rounded-full px-3 py-1.5 border transition-colors ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "bg-card border-border text-foreground"}`}
                   >
                     <Icon className="w-3.5 h-3.5" />{label}
                   </button>

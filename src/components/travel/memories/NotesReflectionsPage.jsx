@@ -89,7 +89,7 @@ export default function NotesReflectionsPage({ trip, onUpdate, onBack, embedded,
         {dayOptions.length > 0 && (
           <button
             onClick={openForm}
-            className="ml-auto inline-flex items-center gap-1 text-xs font-medium bg-accent text-accent-foreground px-3 py-1.5 rounded-full hover:opacity-90 transition-opacity"
+            className="ml-auto inline-flex items-center gap-1 text-xs font-medium bg-[#2E2A27] text-accent-foreground px-3 py-1.5 rounded-full hover:opacity-90 transition-opacity"
           >
             <Plus className="w-3.5 h-3.5" /> Add note
           </button>
@@ -191,7 +191,7 @@ export default function NotesReflectionsPage({ trip, onUpdate, onBack, embedded,
             <button
               onClick={save}
               disabled={!day || (!stripHtml(note) && !photoUrl)}
-              className="w-full flex items-center justify-center gap-1.5 bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40"
+              className="w-full flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40"
             >
               <Check className="w-4 h-4" /> Save entry
             </button>

@@ -74,7 +74,7 @@ export default function ProjectNotes({ notes, onSave }) {
       <div className="flex items-center justify-between mb-3">
         <p className="font-heading text-[15px] text-foreground font-semibold">Notes</p>
         {editing ? (
-          <button onClick={done} className="bg-[#A7773F] text-[#F7F3EC] rounded-full text-xs px-3.5 py-1.5">Done</button>
+          <button onClick={done} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full text-xs px-3.5 py-1.5">Done</button>
         ) : (
           <button onClick={() => setEditing(true)} className="border border-[#A7773F] text-[#A7773F] rounded-full text-xs px-3.5 py-1.5">Edit</button>
         )}

@@ -289,7 +289,7 @@ export default function Goals() {
         onTouchStart={() => { held.current = false; holdTimer.current = setTimeout(() => { held.current = true; if (navigator.vibrate) navigator.vibrate(10); setTaskMenu(t); }, 450); }}
         onTouchEnd={() => clearTimeout(holdTimer.current)} onTouchMove={() => clearTimeout(holdTimer.current)}
         onContextMenu={(e) => { e.preventDefault(); setTaskMenu(t); }}
-        className={`flex items-center gap-2 pl-2 pr-4 py-1.5 select-none [-webkit-touch-callout:none] ${i ? "border-t border-border/50" : ""} ${selected?.id === t.id ? "bg-[#A7773F]/[0.06]" : ""}`}>
+        className={`flex items-center gap-2 pl-2 pr-4 py-1.5 select-none [-webkit-touch-callout:none] ${i ? "border-t border-border/50" : ""} ${selected?.id === t.id ? "bg-[#2E2A27]/[0.06]" : ""}`}>
         <button onClick={async (e) => { e.stopPropagation(); await toggleTask(t); }} aria-label={t.completed ? "Mark not done" : "Mark done"}
           className="flex-shrink-0 w-9 h-9 flex items-center justify-center rounded-full hover:bg-secondary transition-colors">
           <Tick done={t.completed} />
@@ -409,7 +409,7 @@ export default function Goals() {
         </div>
       ) : <div className="flex-1" />}
       <button type="button" data-tour="plan-new" onClick={activeTab === "routines" ? () => setRoutineAdd((n) => n + 1) : openAdd} aria-label={addLabel}
-        className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
+        className="h-10 pl-3 pr-4 rounded-full bg-[#2E2A27] text-white text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
     </div>
   );
 
@@ -446,7 +446,7 @@ export default function Goals() {
                       return (
                         <button key={g.id} type="button" onClick={() => togglePick(g.id)}
                           className={`w-full flex items-center gap-2.5 text-left text-[13.5px] px-3 py-2.5 rounded-xl border transition-colors ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "bg-background border-border text-foreground"}`}>
-                          <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#A7773F] border-[#A7773F]" : "border-border"}`}>{on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
+                          <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#2E2A27] border-[#2E2A27]" : "border-border"}`}>{on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
                           <span className="truncate flex-1">{g.title}</span>
                           {g.quarter === curQ && !on && <span className="text-[11px] text-muted-foreground">planned</span>}
                         </button>
@@ -594,7 +594,7 @@ export default function Goals() {
                           <div className="pb-2.5 ml-8 flex flex-wrap items-center gap-1.5">
                             {[["Today", isoDay(new Date())], ["Tomorrow", isoDay(addDays(new Date(), 1))], ["Next week", isoDay(addDays(new Date(), 7))]].map(([l, v]) => (
                               <button key={l} type="button" onClick={() => { setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: v } : y))); setDraftDating(null); }}
-                                className={`text-[12px] px-3 py-1 rounded-full border ${st.due_date === v ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground bg-card"}`}>{l}</button>
+                                className={`text-[12px] px-3 py-1 rounded-full border ${st.due_date === v ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground bg-card"}`}>{l}</button>
                             ))}
                             <div className="w-[150px]">
                               <DateInput value={st.due_date || ""} onChange={(e) => { const v = e.target.value; setNewSteps((x) => x.map((y, k) => (k === i ? { ...y, due_date: v || null } : y))); }} onBlur={() => setDraftDating(null)} className="h-8 text-[12.5px] rounded-full" />
@@ -645,7 +645,7 @@ export default function Goals() {
               </>
             )}
             <div className="flex gap-2">
-              <button onClick={activeTab === "goals" ? addGoal : addTask} className="bg-[#A7773F] text-[#F7F3EC] px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Create</button>
+              <button onClick={activeTab === "goals" ? addGoal : addTask} className="bg-[#2E2A27] text-[#F7F3EC] px-4 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Create</button>
               <button onClick={() => setAdding(false)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
             </div>
             </div>
@@ -708,7 +708,7 @@ export default function Goals() {
               <div className="mt-2 ml-8 flex flex-wrap items-center gap-1.5">
                 {[["Today", iso(new Date())], ["Tomorrow", iso(addDays(new Date(), 1))], ["Next week", iso(addDays(new Date(), 7))]].map(([l, v]) => (
                   <button key={l} type="button" onClick={() => { setStepDate(selectedGoal, idx, v); setDatingStep(null); }}
-                    className={`text-[12px] px-3 py-1 rounded-full border ${t.due_date === v ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground bg-card"}`}>{l}</button>
+                    className={`text-[12px] px-3 py-1 rounded-full border ${t.due_date === v ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground bg-card"}`}>{l}</button>
                 ))}
                 <div className="w-[150px]">
                   <DateInput value={t.due_date || ""} onChange={(e) => setStepDate(selectedGoal, idx, e.target.value)} onBlur={() => setDatingStep(null)} className="h-8 text-[12.5px] rounded-full" />
@@ -784,7 +784,7 @@ export default function Goals() {
                 </div>
                 {sub.length > 0 && (
                   <div className="h-1 rounded-full bg-[#EFE8DC] overflow-hidden mb-2">
-                    <div className="h-full rounded-full bg-[#A7773F] transition-all duration-300" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-[#2E2A27] transition-all duration-300" style={{ width: `${pct}%` }} />
                   </div>
                 )}
                 <div className="bg-card border border-border rounded-2xl px-3.5">
@@ -888,7 +888,7 @@ export default function Goals() {
               </div>
 
               <div className="flex items-center gap-3">
-                <button onClick={() => saveNow(true)} className="bg-[#A7773F] text-[#F7F3EC] px-5 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
+                <button onClick={() => saveNow(true)} className="bg-[#2E2A27] text-[#F7F3EC] px-5 py-2 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
                 <span className="text-[12.5px] text-muted-foreground flex items-center gap-1" aria-live="polite">
                   {taskSave === "saving" ? "Saving…" : taskSave === "saved" ? <><Check className="w-3.5 h-3.5 text-[#7D8A53]" />Saved</> : taskSave === "error" ? <span className="text-destructive">Couldn't save. Check your connection and tap Save again.</span> : ""}
                 </span>
@@ -929,7 +929,7 @@ export default function Goals() {
                   ))}
                 </div>
               )}
-              <button onClick={openAdd} className="mt-6 inline-flex items-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-opacity">
+              <button onClick={openAdd} className="mt-6 inline-flex items-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-opacity">
                 <Plus className="w-4 h-4" /> New {activeTab === "goals" ? "goal" : "task"}
               </button>
             </div>

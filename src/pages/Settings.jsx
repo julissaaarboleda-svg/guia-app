@@ -285,7 +285,7 @@ export default function Settings() {
               <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="sr-only" onChange={handlePhoto} disabled={uploadingPhoto} />
             </label>
             <span aria-hidden="true"
-              className={`pointer-events-none absolute -bottom-1 -right-1 w-6 h-6 bg-[#A7773F] text-white rounded-full flex items-center justify-center ${uploadingPhoto ? "opacity-50" : ""}`}>
+              className={`pointer-events-none absolute -bottom-1 -right-1 w-6 h-6 bg-[#2E2A27] text-white rounded-full flex items-center justify-center ${uploadingPhoto ? "opacity-50" : ""}`}>
               {uploadingPhoto ? <span className="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <Camera className="w-3.5 h-3.5" strokeWidth={1.5} />}
             </span>
           </div>

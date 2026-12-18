@@ -405,7 +405,7 @@ export default function Dashboard() {
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} />}
       <FriendAlerts social={social} />
       {aiPlan?.plan === "trial" && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
-        <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-card border border-border/60 text-muted-foreground"}`}>
+        <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-card border border-border/60 text-muted-foreground"}`}>
           {aiPlan.trialDaysLeft <= 3
             ? `Your Plus trial ends in ${aiPlan.trialDaysLeft} day${aiPlan.trialDaysLeft === 1 ? "" : "s"} · Keep Plus`
             : `Plus trial · ${aiPlan.trialDaysLeft} days left`}

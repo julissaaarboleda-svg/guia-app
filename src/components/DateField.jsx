@@ -58,7 +58,7 @@ export function DatePickerSheet({ open, value, min, max, title, onPick, onClose 
           <div className="grid grid-cols-4 gap-2 py-2">
             {MONTHS.map((m, i) => (
               <button key={m} type="button" onClick={() => { setMonth(new Date(month.getFullYear(), i, 1)); setYears(false); }}
-                className={`py-3 rounded-xl text-[14px] ${i === month.getMonth() ? "bg-[#A7773F] text-white" : "bg-card border border-border text-foreground"}`}>{m}</button>
+                className={`py-3 rounded-xl text-[14px] ${i === month.getMonth() ? "bg-[#2E2A27] text-white" : "bg-card border border-border text-foreground"}`}>{m}</button>
             ))}
             <p className="col-span-4 text-center text-[11.5px] text-muted-foreground pt-1">Use the arrows to change the year</p>
           </div>
@@ -79,7 +79,7 @@ export function DatePickerSheet({ open, value, min, max, title, onPick, onClose 
                 return (
                   <button key={v} type="button" disabled={!ok} onClick={() => setSel(v)} aria-pressed={isSel} aria-label={format(d, "EEEE, MMMM d, yyyy")}
                     className="h-10 flex items-center justify-center disabled:opacity-30">
-                    <span className={`w-9 h-9 rounded-full flex items-center justify-center text-[14.5px] ${isSel ? "bg-[#A7773F] text-white" : isToday ? "border border-[#A7773F] text-[#A7773F]" : "text-foreground"}`}>{d.getDate()}</span>
+                    <span className={`w-9 h-9 rounded-full flex items-center justify-center text-[14.5px] ${isSel ? "bg-[#2E2A27] text-white" : isToday ? "border border-[#2E2A27] text-[#A7773F]" : "text-foreground"}`}>{d.getDate()}</span>
                   </button>
                 );
               })}
@@ -89,7 +89,7 @@ export function DatePickerSheet({ open, value, min, max, title, onPick, onClose 
 
         <div className="flex items-center justify-between mt-3">
           <button type="button" onClick={() => { onPick(""); onClose(); }} className="text-[13px] text-muted-foreground px-1 py-2">{value ? "Clear" : "Cancel"}</button>
-          <button type="button" disabled={!sel} onClick={() => { onPick(sel); onClose(); }} className="bg-[#A7773F] text-white rounded-full px-5 py-2.5 text-[13.5px] disabled:opacity-40">
+          <button type="button" disabled={!sel} onClick={() => { onPick(sel); onClose(); }} className="bg-[#2E2A27] text-white rounded-full px-5 py-2.5 text-[13.5px] disabled:opacity-40">
             {selD ? format(selD, "EEE, MMM d") : "Pick a date"}
           </button>
         </div>

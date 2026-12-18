@@ -87,7 +87,7 @@ export default function PurchasesSheet({ statements, monthKey, merchant, categor
                       <input list="spend-cats" value={form.c} onChange={(e) => setForm({ ...form, c: e.target.value })} className={`${FIELD} flex-1 min-w-0`} aria-label="Category" />
                     </div>
                     <div className="flex items-center gap-4">
-                      <button disabled={busy} onClick={() => saveRow(s, r.idx)} className="bg-[#A7773F] text-[#F7F3EC] rounded-full px-4 py-1.5 text-[13px] font-medium disabled:opacity-50">Save</button>
+                      <button disabled={busy} onClick={() => saveRow(s, r.idx)} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full px-4 py-1.5 text-[13px] font-medium disabled:opacity-50">Save</button>
                       <button onClick={() => setEditing(null)} className="text-[13px] text-muted-foreground">Cancel</button>
                       <button disabled={busy} onClick={() => deleteRow(s, r.idx)} className="ml-auto inline-flex items-center gap-1 text-[13px] text-[#8F5F65]"><Trash2 className="w-3.5 h-3.5" /> Remove</button>
                     </div>
@@ -113,7 +113,7 @@ export default function PurchasesSheet({ statements, monthKey, merchant, categor
                     </div>
                     <p className="text-[11.5px] text-muted-foreground">This file was added before Guía kept each purchase, so it's edited as a total.</p>
                     <div className="flex items-center gap-4">
-                      <button disabled={busy} onClick={() => saveAgg(s, e.name, Math.round(Number(form.count) || 0), Number(form.total) || 0)} className="bg-[#A7773F] text-[#F7F3EC] rounded-full px-4 py-1.5 text-[13px] font-medium disabled:opacity-50">Save</button>
+                      <button disabled={busy} onClick={() => saveAgg(s, e.name, Math.round(Number(form.count) || 0), Number(form.total) || 0)} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full px-4 py-1.5 text-[13px] font-medium disabled:opacity-50">Save</button>
                       <button onClick={() => setEditing(null)} className="text-[13px] text-muted-foreground">Cancel</button>
                       <button disabled={busy} onClick={() => { if (confirm(`Remove ${e.name} from ${s.label}?`)) saveAgg(s, e.name, 0, 0); }} className="ml-auto inline-flex items-center gap-1 text-[13px] text-[#8F5F65]"><Trash2 className="w-3.5 h-3.5" /> Remove</button>
                     </div>

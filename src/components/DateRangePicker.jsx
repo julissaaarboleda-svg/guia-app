@@ -235,7 +235,7 @@ export default function DateRangePicker({ startDate, endDate, onChange, label, p
                     onMouseLeave={() => setHovered(null)}
                   >
                     <span className={`w-9 h-9 flex items-center justify-center rounded-full text-sm font-medium transition-colors
-                      ${isSelected ? "bg-[#A7773F] text-white" : ""}
+                      ${isSelected ? "bg-[#2E2A27] text-white" : ""}
                       ${!isSelected && inRange ? "text-foreground" : ""}
                       ${!isSelected && !inRange ? "text-foreground hover:bg-muted" : ""}
                     `}>

@@ -114,7 +114,7 @@ Return JSON: {"review": "..."}`,
     <div>
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-heading text-[17px] text-foreground">Spending</h2>
-        <button onClick={onImport} className="bg-[#A7773F] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5 hover:opacity-90">+ Add statement</button>
+        <button onClick={onImport} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5 hover:opacity-90">+ Add statement</button>
       </div>
 
       {loading && <p className="text-sm text-muted-foreground text-center py-8">Loading…</p>}
@@ -123,7 +123,7 @@ Return JSON: {"review": "..."}`,
         <div className="text-center py-10">
           <p className="font-heading text-base text-foreground mb-1">No spending yet.</p>
           <p className="text-[13px] text-muted-foreground max-w-xs mx-auto leading-snug mb-4">Add a bank or card statement and Guía will show where your money goes and what has changed. The same upload also updates your bills and loans.</p>
-          <button onClick={onImport} className="bg-[#A7773F] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5">+ Add statement</button>
+          <button onClick={onImport} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5">+ Add statement</button>
         </div>
       )}
 
@@ -216,7 +216,7 @@ Return JSON: {"review": "..."}`,
                   {dupCheck.repeated.length > 0 && (
                     <>
                       <p>{dupCheck.repeated.reduce((t, x) => t + x.drop.length, 0)} purchases appear in more than one statement, for example {dupCheck.repeated[0].drop.slice(0, 2).map((r) => `${r.m} on ${shortDay(r.d)}`).join(" and ")}. The first copy is kept.</p>
-                      <button disabled={fixing} onClick={fixRepeated} className="bg-[#A7773F] text-[#F7F3EC] rounded-full px-3.5 py-1.5 text-[12.5px] font-medium disabled:opacity-50">{fixing ? "Removing…" : "Remove the repeats"}</button>
+                      <button disabled={fixing} onClick={fixRepeated} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full px-3.5 py-1.5 text-[12.5px] font-medium disabled:opacity-50">{fixing ? "Removing…" : "Remove the repeats"}</button>
                     </>
                   )}
                   {dupCheck.old.map((o, i) => (

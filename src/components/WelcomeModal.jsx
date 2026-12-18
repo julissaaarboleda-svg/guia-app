@@ -85,7 +85,7 @@ export default function WelcomeModal({ onClose }) {
           {/* CTA */}
           <button
             onClick={onClose}
-            className="w-full mt-6 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full font-heading hover:opacity-90 transition-opacity"
+            className="w-full mt-6 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full font-heading hover:opacity-90 transition-opacity"
           >
             Let's get started
           </button>

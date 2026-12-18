@@ -28,7 +28,7 @@ export default function RingsCustomizer({ open, onClose, selection, goals = [], 
     return (
       <div key={o.id} className={`bg-card border border-border rounded-xl px-3 py-2.5 mb-2 ${disabled ? "opacity-50" : ""}`}>
         <button type="button" disabled={disabled} onClick={() => toggle(o.id)} className="w-full flex items-center gap-3 text-left">
-          <span className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${chosen ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border"}`}>
+          <span className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${chosen ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>
             {chosen && <Check className="w-3 h-3" strokeWidth={2.5} />}
           </span>
           <span className="min-w-0">
@@ -91,7 +91,7 @@ export default function RingsCustomizer({ open, onClose, selection, goals = [], 
         {RING_CATALOG.filter((o) => o.group === "more").map(row)}
         <div className="flex items-center gap-4 mt-3">
           <button onClick={() => { onSave(sel.length ? sel : DEFAULT_RINGS); onClose(); }}
-            className="bg-[#A7773F] text-[#F7F3EC] px-6 py-2.5 rounded-full text-sm font-medium">Done</button>
+            className="bg-[#2E2A27] text-[#F7F3EC] px-6 py-2.5 rounded-full text-sm font-medium">Done</button>
           <button onClick={() => setSel(DEFAULT_RINGS)} className="text-sm text-muted-foreground">Reset to default</button>
         </div>
       </div>

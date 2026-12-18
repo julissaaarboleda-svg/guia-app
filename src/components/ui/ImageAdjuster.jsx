@@ -54,7 +54,7 @@ export default function ImageAdjuster({ open, src, pos, aspect = 16 / 10, round 
           <input type="range" min="1" max="3" step="0.05" value={p.z} onChange={(e) => setP((c) => ({ ...c, z: Number(e.target.value) }))} className="flex-1 accent-[#A7773F]" />
         </label>
         <div className="flex items-center gap-2 mt-5">
-          <button onClick={() => { onSave(p); onClose(); }} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2.5 rounded-full text-sm font-medium hover:opacity-90">Save</button>
+          <button onClick={() => { onSave(p); onClose(); }} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2.5 rounded-full text-sm font-medium hover:opacity-90">Save</button>
           <button onClick={() => setP(DEFAULT_POS)} className="inline-flex items-center gap-1 px-3 py-2 text-sm text-muted-foreground hover:text-foreground"><RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} /> Reset</button>
         </div>
       </div>

@@ -62,7 +62,7 @@ export default function BoardsTab({ query = "", newSignal = 0, onCount }) {
             <input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") confirmCreate(); }}
               placeholder="2027, Colombia trip, dream home…" maxLength={60}
               className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-[16px] outline-none focus:border-[#A7773F]" />
-            <button type="button" onClick={confirmCreate} className="mt-4 w-full bg-[#A7773F] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">Create board</button>
+            <button type="button" onClick={confirmCreate} className="mt-4 w-full bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">Create board</button>
           </div>
         </div>
       )}

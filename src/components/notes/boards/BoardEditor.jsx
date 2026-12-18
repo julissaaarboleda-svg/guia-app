@@ -137,7 +137,7 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
         <input value={board.title} onChange={(e) => update({ title: e.target.value })} aria-label="Board name"
           className="flex-1 min-w-0 text-center bg-transparent font-heading text-[17px] text-foreground outline-none" />
         <button type="button" onClick={() => setMenu((m) => !m)} aria-label="More" className="p-1.5 text-muted-foreground"><MoreHorizontal className="w-5 h-5" /></button>
-        <button type="button" onClick={download} disabled={!!busy} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] rounded-full px-3 py-1.5 text-[13px] disabled:opacity-60">
+        <button type="button" onClick={download} disabled={!!busy} className="inline-flex items-center gap-1 bg-[#2E2A27] text-[#F7F3EC] rounded-full px-3 py-1.5 text-[13px] disabled:opacity-60">
           <Download className="w-3.5 h-3.5" /> Save
         </button>
         {menu && (
@@ -248,7 +248,7 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
                   className={`w-7 h-7 rounded-full border-2 ${textEdit.color === c ? "border-[#A7773F]" : "border-border"}`} style={{ background: c }} />)}
               </span>
             </div>
-            <button type="button" onClick={saveText} className="mt-4 w-full bg-[#A7773F] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">{textEdit.id ? "Save" : "Add"}</button>
+            <button type="button" onClick={saveText} className="mt-4 w-full bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">{textEdit.id ? "Save" : "Add"}</button>
           </div>
         </div>
       )}

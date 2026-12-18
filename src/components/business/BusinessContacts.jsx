@@ -91,7 +91,7 @@ function ContactForm({ value, onChange, onSave, saving, saveLabel = "Save contac
       </div>
       <textarea value={value.notes} onChange={set("notes")} rows={3} placeholder="Notes: measurements, what they like, what they sell…" className={`${field} resize-none`} />
       <button onClick={onSave} disabled={saving || !value.name.trim()}
-        className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{saving ? "Saving…" : saveLabel}</button>
+        className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{saving ? "Saving…" : saveLabel}</button>
     </div>
   );
 }
@@ -142,7 +142,7 @@ function AddContactSheet({ onClose, onSave }) {
           {showLink && (
             <div className="flex gap-2">
               <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://…" autoCapitalize="none" inputMode="url" className={field} />
-              <button onClick={() => link.trim() && read({ url: link.trim() })} disabled={busy || !link.trim()} className="px-4 rounded-xl bg-[#A7773F] text-[#F7F3EC] text-sm disabled:opacity-50">Read</button>
+              <button onClick={() => link.trim() && read({ url: link.trim() })} disabled={busy || !link.trim()} className="px-4 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-sm disabled:opacity-50">Read</button>
             </div>
           )}
           {option(Contact, "From your phone's contacts", "Share Contact → Save to Files, then pick it here", () => cardRef.current?.click())}
@@ -318,7 +318,7 @@ export default function BusinessContacts({ contacts, entries, businessId, readOn
         );
       })}
       {!readOnly && (
-        <button onClick={() => setAdding(true)} className="w-full mt-3 bg-[#A7773F] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">Add contact</button>
+        <button onClick={() => setAdding(true)} className="w-full mt-3 bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">Add contact</button>
       )}
       {adding && <AddContactSheet onClose={() => setAdding(false)} onSave={create} />}
     </div>

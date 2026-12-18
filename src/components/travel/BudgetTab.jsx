@@ -1,7 +1,12 @@
 import { useState, useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { ent } from "@/lib/freshEntities";
-import { Plus, Trash2, DollarSign, Edit2, Check, X, ChevronDown } from "lucide-react";
+import { Plus, Trash2, DollarSign, Edit2, Check, X, ChevronDown, Plane, Building2 } from "lucide-react";
+import { getActivityType } from "./itinerary/activityTypes";
+import { flightInfo } from "./itinerary/flightInfo";
+import { tripRange } from "@/lib/tripDates";
+import { getUsdRate, currencyCode } from "@/lib/countryInfo";
+import { parseISO, differenceInCalendarDays } from "date-fns";
 import { toast } from "sonner";
 import DateInput from "@/components/DateInput";
 
@@ -17,6 +22,50 @@ const CATEGORY_COLORS = {
   Shopping: "#C9A86A",
   Other: "#B8AE9F",
 };
+
+const money = (n) => `$${Math.round(n).toLocaleString()}`;
+
+// Flights and stays from the itinerary — the big costs, entered once.
+function bookedItems(trip) {
+  const out = [];
+  (trip.itinerary || []).forEach((d, di) => (d.activities || []).forEach((a, ai) => {
+    if (a._companionKey || /arrival|check-?out/i.test(a.activity || "")) return;
+    const key = a.category === "flight" || a.category === "hotel" ? a.category : getActivityType(a).key;
+    if (key !== "flight" && key !== "hotel") return;
+    let label = a.name || a.activity || "";
+    if (key === "flight") {
+      const f = flightInfo(a);
+      label = [f.airline, f.depCode && f.arrCode ? `${f.depCode} → ${f.arrCode}` : ""].filter(Boolean).join(" · ") || label || "Flight";
+    }
+    out.push({ di, ai, key, label, cost: Number(a.cost) || 0 });
+  }));
+  return out;
+}
+
+function BookedRow({ item, onSave }) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(item.cost ? String(item.cost) : "");
+  const Icon = item.key === "flight" ? Plane : Building2;
+  return (
+    <div className="flex items-center gap-2.5 px-4 py-2.5">
+      <Icon className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />
+      <span className="flex-1 min-w-0 text-[13px] text-foreground truncate">{item.label}</span>
+      {editing ? (
+        <span className="flex items-center gap-1">
+          <input type="number" inputMode="decimal" value={val} onChange={(e) => setVal(e.target.value)} autoFocus placeholder="0"
+            className="w-20 bg-muted border border-border rounded-lg h-8 px-2 text-[13px] text-right outline-none" />
+          <button onClick={() => { onSave(Number(val) || 0); setEditing(false); }} className="w-8 h-8 rounded-full bg-[#2E2A27] text-[#F7F3EC] flex items-center justify-center" aria-label="Save cost">
+            <Check className="w-3.5 h-3.5" />
+          </button>
+        </span>
+      ) : (
+        <button onClick={() => setEditing(true)} className={`text-[13px] ${item.cost ? "text-foreground" : "text-muted-foreground"}`}>
+          {item.cost ? money(item.cost) : "Add cost"}
+        </button>
+      )}
+    </div>
+  );
+}
 
 const fmtDay = (d) => {
   const dt = new Date(String(d).length === 10 ? `${d}T12:00:00` : d);
@@ -53,6 +102,17 @@ function SpendingBreakdown({ expenses, totalSpent }) {
 
 export default function BudgetTab({ trip, onUpdate }) {
   const [form, setForm] = useState({ name: "", category: "Food", amount: "", date: "" });
+  // Expenses can be typed in the local currency and are saved in dollars.
+  const localCode = currencyCode(trip.explore_know?.know?.currency);
+  const hasLocal = localCode && localCode !== "USD";
+  const [inLocal, setInLocal] = useState(false);
+  const [rate, setRate] = useState(null);
+  useEffect(() => {
+    if (!hasLocal) return;
+    let alive = true;
+    getUsdRate(localCode).then((r) => { if (alive) setRate(r); });
+    return () => { alive = false; };
+  }, [localCode, hasLocal]);
   const [editingBudget, setEditingBudget] = useState(false);
   const [budgetInput, setBudgetInput] = useState(String(trip.budget_target || ""));
   const [expandedCats, setExpandedCats] = useState(new Set());
@@ -94,10 +154,30 @@ export default function BudgetTab({ trip, onUpdate }) {
   const expenses = trip.expense_items || [];
   const budgetTarget = trip.budget_target || 0;
   const totalSpent = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-  const remaining = budgetTarget - totalSpent;
-  const pct = budgetTarget > 0 ? Math.min((totalSpent / budgetTarget) * 100, 100) : 0;
-  const isOverBudget = budgetTarget > 0 && totalSpent > budgetTarget;
-  const isNearBudget = !isOverBudget && pct >= 80 && budgetTarget > 0;
+  const booked = bookedItems(trip);
+  const bookedTotal = booked.reduce((s2, b) => s2 + b.cost, 0);
+  const used = bookedTotal + totalSpent;
+  const left = budgetTarget - used;
+  const isOverBudget = budgetTarget > 0 && used > budgetTarget;
+  // Daily allowance over the days still ahead.
+  const { start: tStart, end: tEnd } = tripRange(trip);
+  let daysLeft = 0;
+  if (tStart && tEnd) {
+    const today = new Date();
+    const s0 = parseISO(tStart), e0 = parseISO(tEnd);
+    const from = today > s0 ? today : s0;
+    daysLeft = Math.max(0, differenceInCalendarDays(e0, from) + 1);
+  }
+  const perDay = daysLeft > 0 && left > 0 ? left / daysLeft : 0;
+
+  const saveCost = (b, cost) => save((t) => {
+    const itin = (t.itinerary || []).map((d) => ({ ...d, activities: [...(d.activities || [])] }));
+    if (!itin[b.di]?.activities?.[b.ai]) return null;
+    itin[b.di].activities[b.ai] = { ...itin[b.di].activities[b.ai], cost };
+    return { itinerary: itin };
+  });
+  const localAmt = Number(form.amount) || 0;
+  const usdPreview = inLocal && rate ? localAmt / rate : null;
 
   // Group expenses by category, keeping each item's original index so
   // "remove" still targets the right entry in the flat expense_items array.
@@ -137,7 +217,11 @@ export default function BudgetTab({ trip, onUpdate }) {
 
   const addExpense = async () => {
     if (!form.name.trim() || !form.amount) return;
-    const entry = { ...form, name: form.name.trim(), amount: Number(form.amount) };
+    let entry = { ...form, name: form.name.trim(), amount: Number(form.amount) };
+    if (inLocal) {
+      if (!rate) { toast.error("Today's rate isn't loaded yet. Try again in a moment."); return; }
+      entry = { ...entry, amount: Math.round((Number(form.amount) / rate) * 100) / 100, local_amount: Number(form.amount), local_currency: localCode };
+    }
     setForm({ name: "", category: form.category, amount: "", date: "" });
     setShowForm(false);
     await save((t) => ({ expense_items: [...(t.expense_items || []), entry] }));
@@ -147,7 +231,59 @@ export default function BudgetTab({ trip, onUpdate }) {
 
   return (
     <div className="space-y-4 font-body">
-      <SpendingBreakdown expenses={expenses} totalSpent={totalSpent} />
+      {/* Budget summary */}
+      {editingBudget ? (
+        <div className="bg-card border border-border rounded-2xl p-5">
+          <label className="text-xs text-muted-foreground mb-1.5 block">Budget ($)</label>
+          <div className="flex gap-2">
+            <input
+              type="number"
+              value={budgetInput}
+              onChange={e => setBudgetInput(e.target.value)}
+              onKeyDown={e => e.key === "Enter" && saveBudget()}
+              className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-foreground/40"
+              placeholder="0"
+              autoFocus
+            />
+            <button onClick={saveBudget} className="flex items-center gap-1 bg-[#2E2A27] text-[#F7F3EC] px-4 py-2 rounded-full text-xs font-medium hover:opacity-90 transition-colors">
+              <Check className="w-3.5 h-3.5" /> Save
+            </button>
+            <button onClick={() => { setEditingBudget(false); setBudgetInput(String(trip.budget_target || "")); }} className="px-2 text-muted-foreground hover:text-foreground transition-colors">
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      ) : budgetTarget > 0 ? (
+        <div className="bg-card border border-border rounded-2xl p-4">
+          <div className="flex items-baseline justify-between">
+            <span className="text-[12px] text-muted-foreground">{isOverBudget ? "Over budget by" : "Left to spend"}</span>
+            <button onClick={() => setEditingBudget(true)} className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
+              of {money(budgetTarget)} <Edit2 className="w-3 h-3" />
+            </button>
+          </div>
+          <p className={`font-heading text-[30px] leading-tight ${isOverBudget ? "text-[#8F6368]" : "text-foreground"}`}>{money(Math.abs(left))}</p>
+          <div className="h-1.5 bg-[#ECE6DC] rounded-full overflow-hidden flex mt-2">
+            <div className="h-full bg-[#2E2A27]" style={{ width: `${Math.min(100, (bookedTotal / budgetTarget) * 100)}%` }} />
+            <div className="h-full bg-[#8C857E]" style={{ width: `${Math.max(0, Math.min(100 - (bookedTotal / budgetTarget) * 100, (totalSpent / budgetTarget) * 100))}%` }} />
+          </div>
+          <div className="flex gap-4 mt-2 text-[11.5px] text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-[#2E2A27]" /> Booked {money(bookedTotal)}</span>
+            <span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-sm bg-[#8C857E]" /> Spent {money(totalSpent)}</span>
+          </div>
+          {perDay > 0 && (
+            <p className="mt-3 bg-[#F4EFE7] rounded-xl px-3 py-2 text-[12.5px] text-foreground">
+              About <span className="font-medium">{money(perDay)} a day</span> for {daysLeft} day{daysLeft !== 1 ? "s" : ""}
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="bg-card border border-border rounded-2xl p-4 text-center">
+          <p className="font-heading text-[18px] text-foreground">Set a budget</p>
+          <p className="text-[12.5px] text-muted-foreground mt-0.5">See what's left and how much you can spend each day.</p>
+          {used > 0 && <p className="text-[12px] text-muted-foreground mt-1">So far: {money(bookedTotal)} booked · {money(totalSpent)} spent</p>}
+          <button onClick={() => setEditingBudget(true)} className="mt-3 px-4 h-9 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px] font-medium">Set budget</button>
+        </div>
+      )}
 
       {goal ? (
         <Link to="/finance?tab=savings_goal" className="flex items-center gap-3 bg-card border border-border rounded-2xl px-4 py-3">
@@ -161,59 +297,12 @@ export default function BudgetTab({ trip, onUpdate }) {
         </button>
       )}
 
-      {/* Budget summary */}
-      {editingBudget ? (
-        <div className="bg-card border border-border rounded-2xl p-5">
-          <label className="text-xs text-muted-foreground mb-1.5 block">Budget target ($)</label>
-          <div className="flex gap-2">
-            <input
-              type="number"
-              value={budgetInput}
-              onChange={e => setBudgetInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && saveBudget()}
-              className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F]"
-              placeholder="0"
-              autoFocus
-            />
-            <button onClick={saveBudget} className="flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] px-4 py-2 rounded-full text-xs font-medium hover:opacity-90 transition-colors">
-              <Check className="w-3.5 h-3.5" /> Save
-            </button>
-            <button onClick={() => { setEditingBudget(false); setBudgetInput(String(trip.budget_target || "")); }} className="px-2 text-muted-foreground hover:text-foreground transition-colors">
-              <X className="w-4 h-4" />
-            </button>
+      {booked.length > 0 && (
+        <div>
+          <p className="text-[10.5px] tracking-[0.12em] uppercase text-muted-foreground mb-1.5 px-1">From your itinerary</p>
+          <div className="bg-card border border-border rounded-2xl divide-y divide-border/60">
+            {booked.map((b) => <BookedRow key={`${b.di}-${b.ai}`} item={b} onSave={(c) => saveCost(b, c)} />)}
           </div>
-        </div>
-      ) : budgetTarget > 0 ? (
-        <div className="bg-card border border-border rounded-2xl p-5">
-          <div className="flex items-center justify-between mb-1">
-            <span className="font-heading text-[17px] text-foreground">Budget target</span>
-            <div className="flex items-center gap-2">
-              <span className="font-heading text-[18px] text-foreground">${budgetTarget.toLocaleString()}</span>
-              <button onClick={() => setEditingBudget(true)} className="text-muted-foreground hover:text-foreground transition-colors">
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">Spent: <strong>${totalSpent.toLocaleString()}</strong></span>
-            <span className={`text-xs font-semibold ${isOverBudget ? "text-[#8F6368]" : isNearBudget ? "text-[#8B6B3E]" : "text-foreground"}`}>
-              {isOverBudget
-                ? `Over by $${(totalSpent - budgetTarget).toLocaleString()}`
-                : `$${remaining.toLocaleString()} remaining`}
-            </span>
-          </div>
-          <div className="h-1.5 bg-[#E7D9C6] rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${isOverBudget ? "bg-[#A77C81]" : "bg-[#A7773F]"}`}
-              style={{ width: `${Math.min(pct, 100)}%` }}
-            />
-          </div>
-          <p className="text-xs text-muted-foreground mt-1.5 text-right">{Math.round(pct)}% used</p>
-        </div>
-      ) : (
-        <div className="bg-muted border border-dashed border-border rounded-2xl p-4 text-center">
-          <p className="text-xs text-muted-foreground mb-2">No budget target set.</p>
-          <button onClick={() => setEditingBudget(true)} className="text-xs font-medium" style={{ color: "#A7773F" }}>Set budget target</button>
         </div>
       )}
 
@@ -221,8 +310,7 @@ export default function BudgetTab({ trip, onUpdate }) {
       {!showForm ? (
         <button
           onClick={() => setShowForm(true)}
-          className="w-full flex items-center justify-center gap-1.5 border border-dashed rounded-2xl py-3 text-sm font-medium"
-          style={{ borderColor: "#A7773F", color: "#A7773F" }}
+          className="w-full flex items-center justify-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] rounded-2xl py-3 text-sm font-medium hover:opacity-90"
         >
           <Plus className="w-4 h-4" strokeWidth={1.5} /> Add expense
         </button>
@@ -235,35 +323,48 @@ export default function BudgetTab({ trip, onUpdate }) {
             onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
             onKeyDown={e => e.key === "Enter" && addExpense()}
             autoFocus
-            className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F] transition-colors"
+            className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-foreground/40 transition-colors"
           />
           <div className="flex flex-wrap gap-1.5">
             {CATEGORIES.map(c => (
               <button key={c} type="button" onClick={() => setForm(f => ({ ...f, category: c }))}
-                className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors ${form.category === c ? "bg-[#E7D9C6] text-foreground" : "border border-border text-muted-foreground"}`}>
+                className={`px-3 py-1.5 rounded-full text-[12px] font-medium transition-colors ${form.category === c ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border text-muted-foreground"}`}>
                 {c}
               </button>
             ))}
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="Amount ($)"
-              value={form.amount}
-              onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
-              className="bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F]"
-            />
+            <div className="relative">
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder={inLocal ? `Amount (${localCode})` : "Amount ($)"}
+                value={form.amount}
+                onChange={e => setForm(f => ({ ...f, amount: e.target.value }))}
+                className={`w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-foreground/40 ${hasLocal ? "pr-16" : ""}`}
+              />
+              {hasLocal && (
+                <button type="button" onClick={() => setInLocal((v) => !v)}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 px-2.5 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[11px] font-medium">
+                  {inLocal ? localCode : "USD"}
+                </button>
+              )}
+            </div>
             <DateInput
               value={form.date}
               onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-              className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#A7773F]"
+              className="w-full bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-foreground/40"
             />
           </div>
+          {inLocal && (
+            <p className="text-[11.5px] text-muted-foreground -mt-1">
+              {usdPreview != null ? `≈ $${usdPreview.toFixed(2)} at today's rate` : "Getting today's rate…"}
+            </p>
+          )}
           <div className="flex gap-2">
             <button
               onClick={addExpense}
-              className="flex-1 flex items-center justify-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] px-4 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors"
+              className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] px-4 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors"
             >
               <Plus className="w-4 h-4" strokeWidth={1.5} /> Add expense
             </button>
@@ -271,6 +372,8 @@ export default function BudgetTab({ trip, onUpdate }) {
           </div>
         </div>
       )}
+
+      <SpendingBreakdown expenses={expenses} totalSpent={totalSpent} />
 
       {/* Expense list — grouped by category, collapsed by default so a
           trip with many expenses doesn't turn into one long scroll. */}
@@ -302,7 +405,11 @@ export default function BudgetTab({ trip, onUpdate }) {
                         <div key={e.idx} className="flex items-center gap-3 pl-9 pr-4 py-2.5">
                           <div className="flex-1 min-w-0">
                             <p className="text-sm text-foreground truncate">{e.name}</p>
-                            {e.date && <span className="text-xs text-muted-foreground">{fmtDay(e.date)}</span>}
+                            {(e.date || e.local_amount) && (
+                              <span className="text-xs text-muted-foreground">
+                                {[e.date ? fmtDay(e.date) : "", e.local_amount ? `${Number(e.local_amount).toLocaleString()} ${e.local_currency}` : ""].filter(Boolean).join(" · ")}
+                              </span>
+                            )}
                           </div>
                           <span className="text-sm font-medium text-foreground flex-shrink-0">${Number(e.amount).toLocaleString()}</span>
                           <button onClick={() => removeExpense(e.idx)} className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0">

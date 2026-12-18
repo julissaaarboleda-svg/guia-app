@@ -27,7 +27,7 @@ export default function JourneyProgress({ trip, onNavigate }) {
         <span className="font-body text-[12px] text-muted-foreground">{pct}%</span>
       </div>
       <div className="bg-card border border-border rounded-2xl overflow-hidden">
-        <div className="h-[3px] bg-[#EEE8DF]"><div className="h-full bg-[#A7773F] transition-all" style={{ width: `${pct}%` }} /></div>
+        <div className="h-[3px] bg-[#EEE8DF]"><div className="h-full bg-[#2E2A27] transition-all" style={{ width: `${pct}%` }} /></div>
         {rows.map((r, i) => (
           <button
             key={r.tab}

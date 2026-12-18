@@ -129,7 +129,7 @@ function FromPostBox({ onFilled }) {
       <div className="flex gap-1.5">
         <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} inputMode="url" placeholder="Paste a link" aria-label="Link to the post"
           className="flex-1 min-w-0 bg-card border border-border rounded-full px-3.5 py-2 text-[13px] outline-none focus:border-[#A7773F]" />
-        <button type="button" onClick={() => go()} disabled={busy || !url.trim()} className="rounded-full bg-[#A7773F] text-white px-3.5 text-[13px] font-medium disabled:opacity-50 inline-flex items-center gap-1">
+        <button type="button" onClick={() => go()} disabled={busy || !url.trim()} className="rounded-full bg-[#2E2A27] text-white px-3.5 text-[13px] font-medium disabled:opacity-50 inline-flex items-center gap-1">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}{busy ? "Reading" : "Read"}
         </button>
       </div>
@@ -201,7 +201,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       footer={(
         <div className="flex gap-2">
           {editing && <button onClick={remove} disabled={busy} aria-label="Delete event" className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground"><Trash2 className="w-4 h-4" /></button>}
-          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : clashes.length ? "Save anyway" : "Save event"}</button>
+          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : clashes.length ? "Save anyway" : "Save event"}</button>
         </div>
       )}>
       <div className="grid grid-cols-5 gap-1.5 mb-3">
@@ -261,7 +261,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
             onKeyDown={(e) => { if (e.key === "Enter") { const v = (f.linkDraft || "").trim(); if (/^https?:\/\/\S+\.\S+/i.test(v)) { setF((x) => ({ ...x, link: v, linkDraft: "" })); setLinkOpen(false); } } }}
             className={`${field} flex-1`} />
           <button type="button" onClick={() => { const v = (f.linkDraft || "").trim(); if (/^https?:\/\/\S+\.\S+/i.test(v)) { setF((x) => ({ ...x, link: v, linkDraft: "" })); setLinkOpen(false); } else setLinkOpen(false); }}
-            className="px-3.5 py-2.5 rounded-xl bg-[#A7773F] text-white text-[13px] font-medium">Add</button>
+            className="px-3.5 py-2.5 rounded-xl bg-[#2E2A27] text-white text-[13px] font-medium">Add</button>
         </div>
       ) : (
         <button type="button" onClick={() => setLinkOpen(true)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[#A7773F]"><Link2 className="w-3.5 h-3.5" /> Add a link to the post</button>
@@ -351,7 +351,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
     const n = found.length - off.size;
     return (
       <Sheet title={`Found ${found.length} ${found.length === 1 ? "event" : "events"}`} onClose={onClose}
-        footer={<button onClick={add} disabled={busy || !n} className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Adding…" : `Add ${n} ${n === 1 ? "event" : "events"}`}</button>}>
+        footer={<button onClick={add} disabled={busy || !n} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Adding…" : `Add ${n} ${n === 1 ? "event" : "events"}`}</button>}>
         <p className="text-[12.5px] text-muted-foreground">Coming up in the next 3 months. Untick anything you don't need.</p>
         <ul className="mt-2">
           {found.map((e, i) => {
@@ -442,7 +442,7 @@ function FamilySheet({ fam, onClose, onDone }) {
 
   return (
     <Sheet title={fam ? fam.name : "Start a group"} onClose={onClose}
-      footer={owner && canSave ? <button onClick={save} disabled={busy} className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : fam ? "Save" : "Create group"}</button> : null}>
+      footer={owner && canSave ? <button onClick={save} disabled={busy} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : fam ? "Save" : "Create group"}</button> : null}>
       {!fam && <p className="text-[12.5px] text-muted-foreground">See everyone's week in one place: family, roommates, a book club. Each person decides which of their events the group sees.</p>}
       {owner && <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name it: family, roommates, book club…" className={`${field} mt-3`} />}
       {fam && (
@@ -540,7 +540,7 @@ function PartyStartSheet({ onClose, onNext }) {
   const [where, setWhere] = useState({ place_name: "", location: "" });
   return (
     <Sheet title="🎉 Plan a party" onClose={onClose}
-      footer={<button onClick={() => onNext({ name: name.trim(), address: [where.place_name, where.location].filter(Boolean).join(", "), place_id: where.place_id || "" })} disabled={!name.trim()} className="w-full bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">Next: date and guests</button>}>
+      footer={<button onClick={() => onNext({ name: name.trim(), address: [where.place_name, where.location].filter(Boolean).join(", "), place_id: where.place_id || "" })} disabled={!name.trim()} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">Next: date and guests</button>}>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Mateo's 8th birthday party" className={field} autoFocus />
       <PlaceFields placeName={where.place_name || ""} address={where.location || ""} onChange={(p) => setWhere((x) => ({ ...x, ...p }))} />
       <p className="text-[12px] text-muted-foreground mt-2">Next you'll pick the date, invite people and start a party list they can help with.</p>
@@ -786,7 +786,7 @@ export default function CalendarPage() {
           <p className="text-[13.5px] text-foreground"><b className="font-medium">{(f.members.find((m) => m.id === f.owner) || {}).first || "A friend"}</b> added you to <b className="font-medium">{f.name}</b></p>
           <p className="text-[12px] text-muted-foreground mt-0.5">You'll see the group's calendar. Your events stay private unless you share them.</p>
           <div className="flex gap-2 mt-2.5">
-            <button onClick={async () => { await joinFamily(f.id, true).catch(() => {}); wantGroup.current = false; await loadGroups(); setView(f.id); }} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2 rounded-full text-[13px]">Join</button>
+            <button onClick={async () => { await joinFamily(f.id, true).catch(() => {}); wantGroup.current = false; await loadGroups(); setView(f.id); }} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2 rounded-full text-[13px]">Join</button>
             <button onClick={async () => { await joinFamily(f.id, false).catch(() => {}); loadGroups(); }} className="flex-1 border border-border py-2 rounded-full text-[13px] text-muted-foreground">Not now</button>
           </div>
         </div>
@@ -866,11 +866,11 @@ export default function CalendarPage() {
 
       {postsMode ? (
       <div className="flex gap-2 mt-4" data-tour="cal-posts-add">
-        <button onClick={() => setSheet({ kind: "post", initial: { date: dayIso >= todayIso ? dayIso : "" } })} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add post</button>
+        <button onClick={() => setSheet({ kind: "post", initial: { date: dayIso >= todayIso ? dayIso : "" } })} className="inline-flex items-center gap-1 bg-[#2E2A27] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add post</button>
       </div>
       ) : (
       <div className="flex gap-2 mt-4">
-        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="inline-flex items-center gap-1 bg-[#A7773F] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add event</button>
+        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="inline-flex items-center gap-1 bg-[#2E2A27] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add event</button>
         <button onClick={() => setSheet({ kind: "import" })} className="inline-flex items-center gap-1 border border-border text-[#A7773F] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px]"><Download className="w-3.5 h-3.5" /> Import</button>
       </div>
       )}

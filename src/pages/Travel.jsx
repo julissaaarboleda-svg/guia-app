@@ -246,7 +246,7 @@ export default function Travel() {
             </button>
             <button
               onClick={() => setShowAdd(true)}
-              className="w-9 h-9 flex items-center justify-center rounded-full bg-[#A7773F] text-[#F7F3EC] hover:opacity-90 transition-opacity"
+              className="w-9 h-9 flex items-center justify-center rounded-full bg-[#2E2A27] text-[#F7F3EC] hover:opacity-90 transition-opacity"
             >
               <Plus className="w-[18px] h-[18px]" strokeWidth={1.8} />
             </button>
@@ -277,7 +277,7 @@ export default function Travel() {
             <p className="font-body text-[14px] text-muted-foreground max-w-xs mx-auto">
               Create your first journey and we'll compose a cover worthy of it.
             </p>
-            <button onClick={() => setShowAdd(true)} className="mt-5 inline-flex items-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] px-5 py-2.5 rounded-full text-[14px] font-medium hover:opacity-90 transition-opacity">
+            <button onClick={() => setShowAdd(true)} className="mt-5 inline-flex items-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] px-5 py-2.5 rounded-full text-[14px] font-medium hover:opacity-90 transition-opacity">
               <Plus className="w-4 h-4" /> New Journey
             </button>
           </div>

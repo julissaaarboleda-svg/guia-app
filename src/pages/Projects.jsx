@@ -120,7 +120,7 @@ export default function Projects() {
         actions={
           <button
             onClick={() => setShowAdd(true)}
-            className="w-9 h-9 flex items-center justify-center rounded-full bg-[#A7773F] text-[#F7F3EC] hover:opacity-90 transition-opacity"
+            className="w-9 h-9 flex items-center justify-center rounded-full bg-[#2E2A27] text-[#F7F3EC] hover:opacity-90 transition-opacity"
             aria-label="Add project"
             title="Add project"
           >
@@ -245,7 +245,7 @@ export default function Projects() {
                             <span className="font-medium text-foreground">{progress}%</span>
                           </div>
                           <div className="h-2 bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-[#A7773F] rounded-full transition-all" style={{ width: `${progress}%` }} />
+                            <div className="h-full bg-[#2E2A27] rounded-full transition-all" style={{ width: `${progress}%` }} />
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             {project.tasks.filter(t => t.completed).length} of {project.tasks.length} tasks complete
@@ -363,7 +363,7 @@ export default function Projects() {
                   ))}
                 </div>
               </div>
-              <button onClick={addProject} className="w-full bg-[#A7773F] text-[#F7F3EC] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2">
+              <button onClick={addProject} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2">
                 <Plus className="w-4 h-4" /> Add Project
               </button>
             </div>

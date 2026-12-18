@@ -450,7 +450,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
           <Calendar className="w-8 h-8 text-muted-foreground/30 mx-auto mb-3" />
           <p className="font-body text-sm text-foreground">No itinerary yet</p>
           <p className="font-body text-xs text-muted-foreground mt-1 mb-4">Add your day-by-day plans or set trip dates to build a timeline.</p>
-          <button onClick={addDay} className="inline-flex items-center gap-1.5 bg-[#A7773F] text-[#F7F3EC] px-4 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-opacity">
+          <button onClick={addDay} className="inline-flex items-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] px-4 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-opacity">
             <Plus className="w-4 h-4" /> Add a day
           </button>
         </div>
@@ -513,7 +513,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
                 </div>
               </div>
               <div className="flex gap-2 p-5 pt-3 border-t border-border">
-                <button onClick={saveDayEdit} className="flex-1 flex items-center justify-center gap-1.5 bg-accent text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
+                <button onClick={saveDayEdit} className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
                   <Check className="w-4 h-4" /> Save
                 </button>
                 <button onClick={() => setDayEdit({ open: false, index: null, title: "", description: "", date: "", city: "" })} className="px-4 py-2.5 text-muted-foreground text-sm hover:text-foreground transition-colors">
@@ -718,7 +718,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
                   }
                   setConfirmCities(null);
                 }}
-                className="flex-1 bg-[#A7773F] text-[#F7F3EC] px-4 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors"
+                className="flex-1 bg-[#2E2A27] text-[#F7F3EC] px-4 py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors"
               >
                 Confirm
               </button>
@@ -802,7 +802,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
               </div>
             </div>
             <div className="flex gap-2 p-5 pt-3 border-t border-border">
-              <button onClick={saveDayEdit} className="flex-1 flex items-center justify-center gap-1.5 bg-accent text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
+              <button onClick={saveDayEdit} className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
                 <Check className="w-4 h-4" /> Save
               </button>
               <button onClick={() => setDayEdit({ open: false, index: null, title: "", description: "", date: "", city: "" })} className="px-4 py-2.5 text-muted-foreground text-sm hover:text-foreground transition-colors">

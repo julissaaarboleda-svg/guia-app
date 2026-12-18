@@ -283,13 +283,13 @@ export default function NotesLanding({
           className={`relative w-10 h-10 flex items-center justify-center rounded-full border border-border bg-card flex-shrink-0 ${view === "places" && activeFilters ? "text-[#A7773F]" : "text-foreground"}`}
         >
           <SlidersHorizontal className="w-4 h-4" strokeWidth={1.6} />
-          {view === "places" && activeFilters > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#A7773F] text-white text-[9.5px] flex items-center justify-center">{activeFilters}</span>}
+          {view === "places" && activeFilters > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2E2A27] text-white text-[9.5px] flex items-center justify-center">{activeFilters}</span>}
         </button>}
         <button
           data-tour="notes-new"
           onClick={onAdd}
           aria-label={`New ${addLabel.toLowerCase()}`}
-          className="h-10 pl-3 pr-4 rounded-full bg-[#A7773F] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
+          className="h-10 pl-3 pr-4 rounded-full bg-[#2E2A27] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
         >
           <Plus className="w-4 h-4" strokeWidth={2} /> New
         </button>
@@ -520,7 +520,7 @@ export default function NotesLanding({
                     <button key={l} onClick={() => setSortNewest(v)} className={`px-3 py-1.5 rounded-full text-[12.5px] border ${sortNewest === v ? "bg-[#F3E8D6] text-[#8A5F27] border-[#E6D3B0]" : "border-border text-muted-foreground"}`}>{l}</button>
                   ))}
                 </div>
-                <button onClick={() => setFilterOpen(false)} className="w-full mt-5 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium">
+                <button onClick={() => setFilterOpen(false)} className="w-full mt-5 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium">
                   Show {filteredPlaces.length} {filteredPlaces.length === 1 ? "place" : "places"}
                 </button>
               </div>

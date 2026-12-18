@@ -113,7 +113,7 @@ export default function ListInstructionsSheet({ open, value, onChange, onClose, 
               <h2 className="font-heading text-[20px] text-foreground leading-tight">Instructions</h2>
             </div>
             {editing
-              ? (hasText(value) && <button type="button" onClick={() => setEditing(false)} className="h-8 px-3 rounded-full bg-[#A7773F] text-[#F7F3EC] text-[12.5px] inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Done</button>)
+              ? (hasText(value) && <button type="button" onClick={() => setEditing(false)} className="h-8 px-3 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[12.5px] inline-flex items-center gap-1"><Check className="w-3.5 h-3.5" />Done</button>)
               : <button type="button" onClick={() => setEditing(true)} className="h-8 px-3 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px] inline-flex items-center gap-1"><Pencil className="w-3.5 h-3.5" />Edit</button>}
             <button type="button" onClick={() => setUploadOpen((o) => !o)} className="text-[13px] text-[#A7773F] inline-flex items-center gap-1"><Upload className="w-4 h-4" />Upload</button>
             <button type="button" onClick={close} aria-label="Close" className="p-1 text-muted-foreground"><X className="w-5 h-5" strokeWidth={1.5} /></button>
@@ -130,7 +130,7 @@ export default function ListInstructionsSheet({ open, value, onChange, onClose, 
                   onKeyDown={(e) => { if (e.key === "Enter") { const m = link.match(/https?:\/\/\S+/); if (m) fill({ url: m[0] }); } }}
                   className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] text-foreground outline-none" />
               </div>
-              {link.trim() && <button type="button" disabled={busy} onClick={() => { const m = link.match(/https?:\/\/\S+/); if (m) fill({ url: m[0] }); else setErr("Paste a link that starts with https://"); }} className="h-10 px-3.5 rounded-xl bg-[#A7773F] text-[#F7F3EC] text-[13px] disabled:opacity-60">Read</button>}
+              {link.trim() && <button type="button" disabled={busy} onClick={() => { const m = link.match(/https?:\/\/\S+/); if (m) fill({ url: m[0] }); else setErr("Paste a link that starts with https://"); }} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] disabled:opacity-60">Read</button>}
             </div>
             <button type="button" disabled={busy} onClick={() => fileRef.current?.click()} className="w-full h-10 mt-2 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] inline-flex items-center justify-center gap-1.5 disabled:opacity-60">
               {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}{busy ? "Reading it…" : "Choose files or photos"}

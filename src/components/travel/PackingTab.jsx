@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ent } from "@/lib/freshEntities";
 import { toast } from "sonner";
-import { RefreshCw, AlertCircle } from "lucide-react";
 import PackingProgress from "./packing/PackingProgress";
 import WeatherSummary from "./packing/WeatherSummary";
 import PackingCategories from "./packing/PackingCategories";
@@ -143,27 +142,14 @@ export default function PackingTab({ trip, onUpdate }) {
         hasList={hasList}
         generating={generating}
         onBuild={handleBuild}
+        needsUpdate={needsUpdate}
       />
-
-      {needsUpdate && (
-        <div className="flex items-center gap-2 bg-[#F0E6D6] border border-[#A7773F]/30 rounded-xl px-3 py-2.5">
-          <AlertCircle className="w-4 h-4 text-[#8B6B3E] flex-shrink-0" />
-          <p className="flex-1 font-body text-[12px] text-foreground">
-            Your trip has changed. Update your packing list?
-          </p>
-          <button
-            onClick={handleBuild}
-            disabled={generating}
-            className="inline-flex items-center gap-1 px-2.5 h-7 rounded-full bg-[#A7773F] text-white font-body text-[11px] font-medium hover:opacity-90 transition-opacity disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3 h-3 ${generating ? "animate-spin" : ""}`} /> Update
-          </button>
-        </div>
-      )}
 
       <WeatherSummary
         cities={weather || (trip.cities || []).map((c) => ({ city: c }))}
         loading={loadingWeather}
+        items={items}
+        onAdd={hasList ? (it) => { addCustomItem(it); toast.success(`Added ${it.name}`); } : null}
         forecastUrl={
           trip.cities?.[0]
             ? `https://www.google.com/search?q=${encodeURIComponent(trip.cities[0] + " weather")}`

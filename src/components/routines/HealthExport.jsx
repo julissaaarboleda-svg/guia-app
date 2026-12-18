@@ -197,7 +197,7 @@ export default function HealthExport({ routines, preselect, onClose, who = "" })
               const on = ids.includes(r.id);
               return (
                 <button key={r.id} type="button" aria-pressed={on} onClick={() => setIds((l) => (on ? l.filter((x) => x !== r.id) : [...l, r.id]))}
-                  className={`px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#A7773F] border-[#A7773F] text-white" : "border-border text-foreground"}`}>{on ? "✓ " : ""}{r.name}</button>
+                  className={`px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-white" : "border-border text-foreground"}`}>{on ? "✓ " : ""}{r.name}</button>
               );
             })}
           </div>

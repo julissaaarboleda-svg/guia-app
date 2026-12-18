@@ -233,7 +233,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                 <button type="button" onClick={() => setPhase("type")} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><Keyboard className="w-4 h-4" /> Type</button>
                 {phase === "recording"
                   ? <button type="button" onClick={stop} aria-label="Stop and sort" className="w-16 h-16 rounded-full bg-[#2E2A27] text-white flex items-center justify-center"><Square className="w-5 h-5" fill="currentColor" /></button>
-                  : <button type="button" onClick={start} aria-label="Start recording" className="w-16 h-16 rounded-full bg-[#A7773F] text-white flex items-center justify-center"><Mic className="w-6 h-6" /></button>}
+                  : <button type="button" onClick={start} aria-label="Start recording" className="w-16 h-16 rounded-full bg-[#2E2A27] text-white flex items-center justify-center"><Mic className="w-6 h-6" /></button>}
                 <span className="w-[42px]" />
               </div>
             </div>
@@ -246,7 +246,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                 className={`${field} resize-none leading-snug py-2.5`} aria-label="What to add" />
               <div className="flex items-center justify-between mt-3">
                 {canRecord() ? <button type="button" onClick={() => setPhase("record")} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><Mic className="w-4 h-4" /> Talk instead</button> : <span />}
-                <button type="button" disabled={!typed.trim()} onClick={() => think({ text: typed.trim() })} className="bg-[#A7773F] text-white rounded-full px-5 py-2.5 text-[13.5px] disabled:opacity-40">Sort it</button>
+                <button type="button" disabled={!typed.trim()} onClick={() => think({ text: typed.trim() })} className="bg-[#2E2A27] text-white rounded-full px-5 py-2.5 text-[13.5px] disabled:opacity-40">Sort it</button>
               </div>
             </div>
           )}
@@ -352,7 +352,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
 
         {(phase === "review" || phase === "saving") && (
           <div className="px-5 pt-2 border-t border-border" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
-            <button type="button" onClick={save} disabled={!chosen.length || phase === "saving"} className="w-full bg-[#A7773F] text-white py-3 rounded-full text-sm font-medium disabled:opacity-50">
+            <button type="button" onClick={save} disabled={!chosen.length || phase === "saving"} className="w-full bg-[#2E2A27] text-white py-3 rounded-full text-sm font-medium disabled:opacity-50">
               {phase === "saving" ? "Saving…" : `Save ${chosen.length} ${chosen.length === 1 ? "item" : "items"}${invites.length ? ` · invite ${invites.length <= 2 ? invites.join(" and ") : `${invites.length} people`}` : ""}`}
             </button>
           </div>

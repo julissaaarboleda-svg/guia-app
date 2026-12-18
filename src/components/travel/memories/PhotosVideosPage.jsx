@@ -164,7 +164,7 @@ export default function PhotosVideosPage({ trip, onUpdate, onBack, embedded, def
       )}
       <div className="flex items-center justify-between">
         <h2 className={embedded ? "hidden" : "font-heading text-lg text-foreground"}>Photos & Videos</h2>
-        <label className={`ml-auto flex items-center gap-1.5 text-xs font-medium bg-accent text-accent-foreground px-3 py-1.5 rounded-full transition-opacity ${uploading ? "opacity-60 cursor-wait" : "cursor-pointer hover:opacity-90"}`}>
+        <label className={`ml-auto flex items-center gap-1.5 text-xs font-medium bg-[#2E2A27] text-accent-foreground px-3 py-1.5 rounded-full transition-opacity ${uploading ? "opacity-60 cursor-wait" : "cursor-pointer hover:opacity-90"}`}>
           <Upload className="w-3.5 h-3.5" /> {uploading ? "Uploading…" : "Add photo"}
           <input type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={upload} disabled={uploading} />
         </label>
@@ -178,7 +178,7 @@ export default function PhotosVideosPage({ trip, onUpdate, onBack, embedded, def
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
           <button
             onClick={() => setFilterAlbum("all")}
-            className={`flex-shrink-0 text-xs px-3 py-1.5 rounded-full transition-colors ${filterAlbum === "all" ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-card border border-border text-muted-foreground"}`}
+            className={`flex-shrink-0 text-xs px-3 py-1.5 rounded-full transition-colors ${filterAlbum === "all" ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-card border border-border text-muted-foreground"}`}
           >
             All
           </button>
@@ -186,7 +186,7 @@ export default function PhotosVideosPage({ trip, onUpdate, onBack, embedded, def
             <button
               key={a}
               onClick={() => setFilterAlbum(a)}
-              className={`flex-shrink-0 text-xs px-3 py-1.5 rounded-full transition-colors ${filterAlbum === a ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-card border border-border text-muted-foreground"}`}
+              className={`flex-shrink-0 text-xs px-3 py-1.5 rounded-full transition-colors ${filterAlbum === a ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-card border border-border text-muted-foreground"}`}
             >
               {a}
             </button>
@@ -268,7 +268,7 @@ export default function PhotosVideosPage({ trip, onUpdate, onBack, embedded, def
                 <button
                   key={a}
                   onClick={() => setAlbumFor(editingIdx, a)}
-                  className={`text-xs px-3 py-1.5 rounded-full transition-colors ${editing.album === a ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-muted text-muted-foreground"}`}
+                  className={`text-xs px-3 py-1.5 rounded-full transition-colors ${editing.album === a ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-muted text-muted-foreground"}`}
                 >
                   {a}
                 </button>
@@ -292,7 +292,7 @@ export default function PhotosVideosPage({ trip, onUpdate, onBack, embedded, def
             <p className="text-xs text-muted-foreground mb-1.5">Tags</p>
             <div className="flex flex-wrap gap-1.5">
               {(editing.tags || []).map((t) => (
-                <span key={t} className="text-xs px-3 py-1.5 rounded-full bg-accent text-accent-foreground flex items-center gap-1">
+                <span key={t} className="text-xs px-3 py-1.5 rounded-full bg-[#2E2A27] text-accent-foreground flex items-center gap-1">
                   {t}
                   <button onClick={() => removeTagFor(editingIdx, t)} className="hover:opacity-70">
                     <X className="w-3 h-3" />
@@ -342,7 +342,7 @@ export default function PhotosVideosPage({ trip, onUpdate, onBack, embedded, def
                   setTextPrompt(null);
                 }}
                 disabled={!textPromptValue.trim()}
-                className="flex-1 bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40"
+                className="flex-1 bg-[#2E2A27] text-accent-foreground py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-opacity disabled:opacity-40"
               >
                 Add
               </button>

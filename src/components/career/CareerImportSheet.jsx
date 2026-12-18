@@ -145,7 +145,7 @@ export default function CareerImportSheet({ open, onClose, existing = [], onDone
                   <div key={r.id} className={`px-3 py-2.5 ${r.include ? "" : "opacity-55"}`}>
                     <div className="flex items-start gap-2.5">
                       <button onClick={() => toggle(r.id)} aria-label={r.include ? "Leave out" : "Include"}
-                        className={`mt-0.5 w-[18px] h-[18px] rounded-[5px] flex-shrink-0 flex items-center justify-center ${r.include ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border"}`}>
+                        className={`mt-0.5 w-[18px] h-[18px] rounded-[5px] flex-shrink-0 flex items-center justify-center ${r.include ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>
                         {r.include && <Check className="w-3 h-3" strokeWidth={2.5} />}
                       </button>
                       <div className="min-w-0 flex-1">
@@ -172,7 +172,7 @@ export default function CareerImportSheet({ open, onClose, existing = [], onDone
             </div>
             {error && <p className="text-xs text-destructive mt-3">{error}</p>}
             <button onClick={save} disabled={step === "saving" || chosen.length === 0}
-              className="w-full mt-4 bg-[#A7773F] text-[#F7F3EC] rounded-xl py-3 text-sm font-medium disabled:opacity-50">
+              className="w-full mt-4 bg-[#2E2A27] text-[#F7F3EC] rounded-xl py-3 text-sm font-medium disabled:opacity-50">
               {step === "saving" ? "Saving…" : `Add ${chosen.length} ${chosen.length === 1 ? "entry" : "entries"}`}
             </button>
           </>

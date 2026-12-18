@@ -106,7 +106,7 @@ export default function StatementImportSheet({ open, onClose, existing = [], bus
 
   const chip = (active, label, onClick) => (
     <button key={label} onClick={onClick}
-      className={`px-3 py-1 rounded-full text-[11px] whitespace-nowrap ${active ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-dashed border-[#A7773F] text-[#A7773F]"}`}>
+      className={`px-3 py-1 rounded-full text-[11px] whitespace-nowrap ${active ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-dashed border-[#2E2A27] text-[#A7773F]"}`}>
       {label}
     </button>
   );
@@ -164,7 +164,7 @@ export default function StatementImportSheet({ open, onClose, existing = [], bus
                   <div className="flex items-center gap-2.5">
                     <button onClick={() => setRow(r.id, { include: !r.include, kind: r.kind === "skip" ? "expense" : r.kind })}
                       aria-label={r.include ? "Leave out" : "Include"}
-                      className={`w-[18px] h-[18px] rounded-[5px] flex-shrink-0 flex items-center justify-center ${r.include ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border"}`}>
+                      className={`w-[18px] h-[18px] rounded-[5px] flex-shrink-0 flex items-center justify-center ${r.include ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>
                       {r.include && <Check className="w-3 h-3" strokeWidth={2.5} />}
                     </button>
                     <div className="min-w-0 flex-1">
@@ -189,7 +189,7 @@ export default function StatementImportSheet({ open, onClose, existing = [], bus
             {error && <p className="text-xs text-destructive mt-3">{error}</p>}
             <div className="flex items-center gap-3 mt-4">
               <button onClick={save} disabled={step === "saving" || chosen.length === 0}
-                className="bg-[#A7773F] text-[#F7F3EC] px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                className="bg-[#2E2A27] text-[#F7F3EC] px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-90 disabled:opacity-50">
                 {step === "saving" ? "Adding…" : `Add ${chosen.length} to my log`}
               </button>
               <button onClick={close} disabled={step === "saving"} className="text-sm text-muted-foreground hover:text-foreground">Cancel</button>

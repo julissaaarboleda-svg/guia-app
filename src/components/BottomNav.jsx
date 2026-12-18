@@ -105,7 +105,7 @@ export default function BottomNav({ prefs, onFeedback }) {
                     onClick={() => setShowMore(false)}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                       isActive(meta.path)
-                        ? "bg-accent text-accent-foreground font-medium"
+                        ? "bg-[#2E2A27] text-accent-foreground font-medium"
                         : "text-foreground hover:bg-secondary"
                     }`}
                   >
@@ -117,7 +117,7 @@ export default function BottomNav({ prefs, onFeedback }) {
               <div className="border-t border-border my-2" />
               {[["/review", "Weekly review", Sparkles], ["/recap", "Recap", BarChart3]].map(([path, label, I]) => (
                 <Link key={path} to={path} onClick={() => setShowMore(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(path) ? "bg-accent text-accent-foreground font-medium" : "text-foreground hover:bg-secondary"}`}>
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(path) ? "bg-[#2E2A27] text-accent-foreground font-medium" : "text-foreground hover:bg-secondary"}`}>
                   <I className="w-4 h-4" />
                   <span className="font-body">{label}</span>
                 </Link>

@@ -118,7 +118,7 @@ export default function LinkPlaceImport({ onPickOne, onSaveMany }) {
             className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] text-foreground outline-none placeholder:text-muted-foreground" />
         </div>
         {link.trim() ? (
-          <button type="button" onClick={() => fromLink()} disabled={busy} className="h-10 px-3.5 rounded-xl bg-[#A7773F] text-[#F7F3EC] text-[13px] disabled:opacity-60">Find</button>
+          <button type="button" onClick={() => fromLink()} disabled={busy} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] disabled:opacity-60">Find</button>
         ) : (
           <button type="button" onClick={paste} disabled={busy} className="h-10 px-3 rounded-xl border border-[#A7773F] text-[#8A5F2F] text-[13px] inline-flex items-center gap-1.5 disabled:opacity-60">
             <ClipboardPaste className="w-4 h-4" />Paste

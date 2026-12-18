@@ -159,7 +159,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
       footer={(
         <div className="flex gap-2">
           {editing && <button onClick={remove} disabled={busy} aria-label="Delete post" className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground"><Trash2 className="w-4 h-4" /></button>}
-          <button onClick={save} disabled={busy || uploading || !f.title.trim()} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : f.date ? "Save post" : "Save idea"}</button>
+          <button onClick={save} disabled={busy || uploading || !f.title.trim()} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : f.date ? "Save post" : "Save idea"}</button>
         </div>
       )}>
       <div className="flex gap-3 items-start">

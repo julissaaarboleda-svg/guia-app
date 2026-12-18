@@ -84,7 +84,7 @@ export default function Layout() {
        
         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
           active
-            ? "bg-accent text-accent-foreground font-medium"
+            ? "bg-[#2E2A27] text-accent-foreground font-medium"
             : "text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
         }`}
       >

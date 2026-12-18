@@ -148,7 +148,7 @@ export default function PlaceDetailSheet({ pick, city, trip, isSaved, onWishlist
       <div className="px-6 py-4 border-t border-border flex items-center gap-3">
         <button
           onClick={() => onAddToItinerary ? onAddToItinerary(pick) : window.open(`https://www.google.com/search?q=${encodeURIComponent(`${pick.name} ${city}`)}`, "_blank")}
-          className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#A7773F] text-[#F7F3EC] font-heading text-[15px] hover:opacity-90 transition-opacity"
+          className="flex-1 inline-flex items-center justify-center gap-2 py-3 rounded-full bg-[#2E2A27] text-[#F7F3EC] font-heading text-[15px] hover:opacity-90 transition-opacity"
         >
           <CalendarPlus className="w-4 h-4" /> Add to itinerary
         </button>

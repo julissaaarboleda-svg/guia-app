@@ -44,7 +44,7 @@ function DaySpilloverToggle({ label, checked, onChange }) {
       className="w-full flex items-center justify-between gap-3 py-2"
     >
       <span className="text-[12.5px] text-foreground">{label}</span>
-      <span className={`relative w-9 h-5 rounded-full flex-shrink-0 transition-colors ${checked ? "bg-accent" : "bg-border"}`}>
+      <span className={`relative w-9 h-5 rounded-full flex-shrink-0 transition-colors ${checked ? "bg-[#2E2A27]" : "bg-border"}`}>
         <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
       </span>
     </button>
@@ -510,7 +510,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
         <div className="flex gap-2 p-5 pt-3 border-t border-border">
           <button
             onClick={handleSave}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-accent text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+            className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
           >
             <Check className="w-4 h-4" /> {isEdit ? "Save" : "Add activity"}
           </button>

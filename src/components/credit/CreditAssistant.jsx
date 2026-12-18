@@ -837,7 +837,7 @@ export default function CreditAssistant({ scoreItems = [], onSaveScore, onDelete
                 ) : null;
               })()}
               {!planShut && <>
-              {!ov.upkeep && <div className="h-1.5 rounded-full bg-secondary mt-2 mb-1 overflow-hidden"><div className="h-full rounded-full bg-[#A7773F] transition-all" style={{ width: `${Math.max(4, Math.round((planDoneCount / Math.max(1, planTotal)) * 100))}%` }} /></div>}
+              {!ov.upkeep && <div className="h-1.5 rounded-full bg-secondary mt-2 mb-1 overflow-hidden"><div className="h-full rounded-full bg-[#2E2A27] transition-all" style={{ width: `${Math.max(4, Math.round((planDoneCount / Math.max(1, planTotal)) * 100))}%` }} /></div>}
               {ov.upkeep && <p className="text-xs text-muted-foreground mb-1">Nothing on your reports needs fixing right now. Keep doing this:</p>}
               {!ov.upkeep && goneSteps.map((g) => (
                 <div key={`gone-${g.filter}`} className="w-full flex gap-2.5 py-2 border-t border-border/70 first:border-0 items-center">

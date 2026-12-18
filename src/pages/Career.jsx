@@ -265,7 +265,7 @@ export default function Career({ switcher = null }) {
         actions={
           <button
             onClick={() => setAdding(true)}
-            className="w-9 h-9 flex items-center justify-center rounded-full bg-[#A7773F] text-[#F7F3EC] hover:opacity-90 transition-opacity"
+            className="w-9 h-9 flex items-center justify-center rounded-full bg-[#2E2A27] text-[#F7F3EC] hover:opacity-90 transition-opacity"
             aria-label="Add entry"
             title="Add entry"
           >
@@ -368,7 +368,7 @@ export default function Career({ switcher = null }) {
           <div className="flex flex-wrap gap-1.5">
             {ENTRY_TYPES.map(t => (
               <button key={t.id} type="button" onClick={() => { resetForm(); setEntryType(t.id); }}
-                className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${entryType === t.id ? "bg-[#A7773F] text-[#F7F3EC]" : "border border-border text-muted-foreground hover:text-foreground"}`}>
+                className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${entryType === t.id ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border text-muted-foreground hover:text-foreground"}`}>
                 {t.label.replace("Performance ", "").replace(" / Position", "")}
               </button>
             ))}
@@ -524,7 +524,7 @@ export default function Career({ switcher = null }) {
             className="w-full bg-card border border-border rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors resize-none" />
 
           <div className="flex gap-2">
-            <button onClick={editing ? saveEdit : add} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
+            <button onClick={editing ? saveEdit : add} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
               {editing ? "Save changes" : "Add entry"}
             </button>
             <button onClick={editing ? cancelEdit : () => setAdding(false)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
@@ -538,7 +538,7 @@ export default function Career({ switcher = null }) {
           <p className="font-heading text-base text-foreground mb-1">Start your career story</p>
           <p className="text-xs mb-4">Jobs, reviews, milestones, skills and more.</p>
           <div className="flex justify-center gap-2">
-            <button onClick={() => setAdding(true)} className="bg-[#A7773F] text-[#F7F3EC] rounded-full text-xs px-4 py-2">Add first entry</button>
+            <button onClick={() => setAdding(true)} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full text-xs px-4 py-2">Add first entry</button>
             <button onClick={() => setShowImport(true)} className="border border-[#A7773F] text-[#A7773F] rounded-full text-xs px-4 py-2">Import from PDF</button>
           </div>
         </div>

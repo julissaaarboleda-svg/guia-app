@@ -86,7 +86,7 @@ export default function TripGroupSheet({ trip, onClose, onChanged, onLeft }) {
               <div className="bg-card border border-border rounded-2xl p-3.5">
                 <p className="text-[13.5px] text-foreground">{(s.sent || []).length ? "Waiting for your friend to accept" : "You don't have Guía friends yet."}</p>
                 <p className="text-[12.5px] text-muted-foreground mt-0.5">Once someone accepts your friend request, you can add them to this trip.</p>
-                <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#A7773F] text-[#F7F3EC] text-[13px]"><UserPlus className="w-4 h-4" /> Find friends</Link>
+                <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px]"><UserPlus className="w-4 h-4" /> Find friends</Link>
               </div>
             ))}
             {friends.map((f) => {
@@ -99,7 +99,7 @@ export default function TripGroupSheet({ trip, onClose, onChanged, onLeft }) {
               );
             })}
             {picked.length > 0 && (
-              <button onClick={add} disabled={busy} className="w-full mt-3 bg-[#A7773F] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
+              <button onClick={add} disabled={busy} className="w-full mt-3 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
                 {busy ? "Adding…" : `Add ${picked.length === 1 ? first(friends.find((f) => f.id === picked[0])) : `${picked.length} friends`} to the trip`}
               </button>
             )}

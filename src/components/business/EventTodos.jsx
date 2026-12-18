@@ -80,7 +80,7 @@ export default function EventTodos({ entryId, eventName, draft, setDraft, onCost
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
         <DateInput value={due} onChange={(e) => setDue(e.target.value)} placeholder="Deadline" className={field} />
         <input type="number" inputMode="decimal" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="$ cost" className={field} />
-        <button type="button" onClick={add} aria-label="Add task" className="bg-[#A7773F] text-white rounded-xl flex items-center justify-center"><Plus className="w-4 h-4" /></button>
+        <button type="button" onClick={add} aria-label="Add task" className="bg-[#2E2A27] text-white rounded-xl flex items-center justify-center"><Plus className="w-4 h-4" /></button>
       </div>
       {total > 0 && <p className="text-[12px] text-muted-foreground mt-2">To-do costs: <span className="text-foreground font-medium">{money(total)}</span> · added to this event's expense</p>}
     </div>

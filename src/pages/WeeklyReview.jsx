@@ -242,7 +242,7 @@ export default function WeeklyReview() {
               return (
                 <button key={g.id} type="button" onClick={() => toggleQ(g.id)}
                   className={`w-full flex items-center gap-2.5 text-left text-[13px] px-3 py-2.5 rounded-xl border transition-colors ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "bg-background border-border text-foreground"}`}>
-                  <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 ${on ? "bg-[#A7773F] border-[#A7773F]" : "border-border"}`}>{on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
+                  <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 ${on ? "bg-[#2E2A27] border-[#2E2A27]" : "border-border"}`}>{on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
                   <span className="truncate flex-1">{g.title}</span>
                   {tag && <span className={`text-[11px] shrink-0 ${on ? "opacity-70" : "text-muted-foreground"}`}>{tag}</span>}
                 </button>
@@ -265,7 +265,7 @@ export default function WeeklyReview() {
             return (
               <button key={o.text} type="button" onClick={() => toggle(o.text)}
                 className={`w-full flex items-center gap-2.5 text-left text-[13px] px-3 py-2.5 rounded-xl border transition-colors ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "bg-background border-border text-foreground"}`}>
-                <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 ${on ? "bg-[#A7773F] border-[#A7773F]" : "border-border"}`}>
+                <span className={`w-4 h-4 rounded-[5px] border flex items-center justify-center shrink-0 ${on ? "bg-[#2E2A27] border-[#2E2A27]" : "border-border"}`}>
                   {on && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
                 </span>
                 <span className="truncate">{o.text}</span>

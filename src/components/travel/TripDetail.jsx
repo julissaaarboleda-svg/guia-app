@@ -287,7 +287,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
                             className="flex-1 min-w-0 bg-muted border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors"
                             placeholder="e.g. Colombia — search, or type and tap +" />
                           <button type="button" onClick={() => addCountry(countryInput.trim())} disabled={!countryInput.trim()}
-                            className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg bg-[#A7773F] text-[#F7F3EC] disabled:opacity-30 disabled:cursor-not-allowed">
+                            className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg bg-[#2E2A27] text-[#F7F3EC] disabled:opacity-30 disabled:cursor-not-allowed">
                             <Plus className="w-4 h-4" />
                           </button>
                         </div>
@@ -342,7 +342,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
                           onBlur={() => setTimeout(() => setCitySuggestions([]), 200)}
                           className="flex-1 min-w-0 bg-muted border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors disabled:opacity-50 disabled:cursor-not-allowed" />
                         <button type="button" onClick={() => addCity(cityInput)} disabled={!cityInput.trim() || selectedCountries.length === 0}
-                          className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg bg-[#A7773F] text-[#F7F3EC] disabled:opacity-30 disabled:cursor-not-allowed">
+                          className="flex-shrink-0 w-10 h-10 flex items-center justify-center rounded-lg bg-[#2E2A27] text-[#F7F3EC] disabled:opacity-30 disabled:cursor-not-allowed">
                           <Plus className="w-4 h-4" />
                         </button>
                         </div>
@@ -414,7 +414,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
               </div>
               </div>
               <div className="flex gap-2 mt-5 p-6 pt-0 border-t border-border sticky bottom-0 bg-card">
-                <button onClick={save} className="flex-1 flex items-center justify-center gap-1.5 bg-accent text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
+                <button onClick={save} className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
                   <Check className="w-4 h-4" /> Save Changes
                 </button>
                 <button onClick={() => setEditing(false)} className="px-4 py-2.5 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
@@ -476,7 +476,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
                   const updated = await ent.Trip.update(trip.id, { hero_image_url: photoUrl || "", hero_image_pos: photoPos });
                   onUpdate(updated);
                   setShowPhotoModal(false);
-                }} className="flex-1 flex items-center justify-center gap-1.5 bg-accent text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
+                }} className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors">
                   <Check className="w-4 h-4" /> Save
                 </button>
                 <button onClick={() => { setShowPhotoModal(false); setPhotoUrl(trip.hero_image_url || ""); setPhotoPos(trip.hero_image_pos || null); }} className="px-4 py-2.5 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>

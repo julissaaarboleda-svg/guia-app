@@ -78,7 +78,7 @@ Return JSON: {"review": "..."}`,
         <div className="flex gap-2 mb-4">
           {[["month", "Month"], ["year", "Year"]].map(([id, l]) => (
             <button key={id} onClick={() => setView(id)}
-              className={`px-4 py-1.5 rounded-full text-[13px] border transition-colors ${view === id ? "bg-[#A7773F] border-[#A7773F] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>{l}</button>
+              className={`px-4 py-1.5 rounded-full text-[13px] border transition-colors ${view === id ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>{l}</button>
           ))}
         </div>
 
@@ -107,7 +107,7 @@ Return JSON: {"review": "..."}`,
               </div>
               {f.income > 0 && f.planned > 0 && (
                 <>
-                  <div className="h-1.5 bg-muted rounded-full overflow-hidden mt-3 mb-1.5"><div className="h-full bg-[#A7773F] rounded-full" style={{ width: `${Math.min(100, (f.planned / f.income) * 100)}%` }} /></div>
+                  <div className="h-1.5 bg-muted rounded-full overflow-hidden mt-3 mb-1.5"><div className="h-full bg-[#2E2A27] rounded-full" style={{ width: `${Math.min(100, (f.planned / f.income) * 100)}%` }} /></div>
                   <Line k={`${Math.round((f.planned / f.income) * 100)}% of income planned`} v={`${money(Math.max(0, f.income - f.planned))} left`} />
                 </>
               )}
@@ -159,7 +159,7 @@ Return JSON: {"review": "..."}`,
               <div className="flex items-end gap-1.5 h-24 mt-3 mb-1">
                 {y.months.map((x) => (
                   <div key={x.key} className="flex-1 flex flex-col justify-end items-center gap-0.5 h-full">
-                    <div className="w-full rounded-t bg-[#A7773F]/90" style={{ height: `${((x.finance.income || 0) / maxBar) * 100}%` }} />
+                    <div className="w-full rounded-t bg-[#2E2A27]/90" style={{ height: `${((x.finance.income || 0) / maxBar) * 100}%` }} />
                     <div className="w-full rounded-t bg-[#D8C3A0]" style={{ height: `${((x.finance.planned || 0) / maxBar) * 100}%` }} />
                   </div>
                 ))}

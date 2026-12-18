@@ -243,7 +243,7 @@ export default function SharePlanSheet({ place, mode, onClose, onDone, initialDa
 
         {err && <p className="text-[12.5px] text-destructive mt-2">{err}</p>}
         {toText ? (
-          <button type="button" onClick={() => textOutside(toText)} className="mt-4 w-full h-12 rounded-full bg-[#A7773F] text-white text-[14px]">Text the plan</button>
+          <button type="button" onClick={() => textOutside(toText)} className="mt-4 w-full h-12 rounded-full bg-[#2E2A27] text-white text-[14px]">Text the plan</button>
         ) : <button type="button" disabled={saving} onClick={send} className="mt-4 w-full h-12 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[14px] flex items-center justify-center gap-2">
           {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (!picked.length && !invitees.length ? "Save plan" : "Send plan") : "Share"}
         </button>}

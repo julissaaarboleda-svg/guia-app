@@ -263,7 +263,7 @@ export default function BudgetTab() {
               {b._spentAuto && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#E4E9D5] text-[#566033] font-body">from statements</span>}
             </div>
             <div className="h-1.5 bg-muted rounded-full overflow-hidden mb-1.5">
-              <div className={`h-full rounded-full transition-all duration-300 ${left < 0 ? "bg-destructive" : "bg-[#A7773F]"}`} style={{ width: `${pct}%` }} />
+              <div className={`h-full rounded-full transition-all duration-300 ${left < 0 ? "bg-destructive" : "bg-[#2E2A27]"}`} style={{ width: `${pct}%` }} />
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">{Math.round(pct)}% used</span>
@@ -279,7 +279,7 @@ export default function BudgetTab() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="font-heading text-[17px] text-foreground">Budget</h2>
-        <button onClick={openAdd} className="bg-[#A7773F] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5 hover:opacity-90 transition-opacity">+ Add bucket</button>
+        <button onClick={openAdd} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5 hover:opacity-90 transition-opacity">+ Add bucket</button>
       </div>
 
       {/* Month navigator */}
@@ -307,14 +307,14 @@ export default function BudgetTab() {
           <div className="flex items-center gap-2 mt-1">
             <input type="number" value={incomeInput} onChange={e => setIncomeInput(e.target.value)} autoFocus
               className="bg-secondary border border-input rounded-lg px-2 py-1 text-foreground text-lg outline-none focus:border-ring w-32" />
-            <button onClick={saveIncome} className="text-xs bg-[#A7773F] text-[#F7F3EC] px-3 py-1 rounded-full">Save</button>
+            <button onClick={saveIncome} className="text-xs bg-[#2E2A27] text-[#F7F3EC] px-3 py-1 rounded-full">Save</button>
             <button onClick={() => { setEditingIncome(false); setIncomeInput(income?.amount?.toString() || ""); }} className="text-xs text-muted-foreground">Cancel</button>
           </div>
         ) : (
           <p className="font-heading text-xl leading-tight text-foreground mt-0.5">{fmt(incomeAmount)}</p>
         )}
         <div className="h-1.5 bg-muted rounded-full overflow-hidden mt-3 mb-2.5">
-          <div className="h-full bg-[#A7773F] rounded-full transition-all duration-300" style={{ width: `${allocPct}%` }} />
+          <div className="h-full bg-[#2E2A27] rounded-full transition-all duration-300" style={{ width: `${allocPct}%` }} />
         </div>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span><span className="font-heading text-sm text-foreground">{fmt(allocated)}</span> allocated</span>
@@ -453,7 +453,7 @@ export default function BudgetTab() {
               Fixed expense
             </label>
             <div className="flex gap-2">
-              <button onClick={saveBucket} className="flex-1 bg-[#A7773F] text-[#F7F3EC] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">
+              <button onClick={saveBucket} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">
                 {editingId ? "Save" : "Add"}
               </button>
               <button onClick={() => setShowForm(false)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
