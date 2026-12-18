@@ -129,7 +129,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
               {typeLabel}
             </span>
             {key === "flight" && (f.airline || f.flightNumber) && (
-              <span className="ml-auto mr-1 font-body text-[11.5px] text-muted-foreground truncate">{[f.airline, f.flightNumber].filter(Boolean).join(" · ")}</span>
+              <span className="ml-auto mr-1 font-body text-[11.5px] text-muted-foreground truncate">{f.airline ? [f.airline, f.flightNumber].filter(Boolean).join(" · ") : `Flight ${f.flightNumber}`}</span>
             )}
             {collapsible && hasExtra && (
               <button

@@ -32,7 +32,10 @@ export function flightInfo(a) {
   const depTime = to24(a.departure?.time) || to24(a.time) || to24(dep?.[3]);
   const arrTime = to24(a.arrival?.time) || to24(a.arrival_time) || to24(arr?.[3]);
   let flightNumber = a.flightNumber || (al ? al[2].replace(/\s/g, "") : "");
-  if (/^[A-Z0-9]{2}\d{1,4}$/.test(flightNumber)) flightNumber = `${flightNumber.slice(0, 2)} ${flightNumber.slice(2)}`;
+  // "F91462" → "F9 1462". Only when the first two characters are an airline
+  // code (they include a letter); a plain number like "547" stays as is.
+  flightNumber = String(flightNumber).trim().toUpperCase();
+  if (/^([A-Z]{2}|[A-Z]\d|\d[A-Z])\d{1,4}$/.test(flightNumber)) flightNumber = `${flightNumber.slice(0, 2)} ${flightNumber.slice(2)}`;
   const airline = (a.airline || (al ? al[1] : "")).replace(/\s+Airlines?$|\s+Airways$/i, "").trim();
   const duration = (a.duration || dur?.[1] || "").replace(/\s+/g, " ").trim();
   return {
