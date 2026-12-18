@@ -129,6 +129,14 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
   const [gate, setGate] = useState("");
   const [duration, setDuration] = useState("");
   const [stops, setStops] = useState("");
+  // Splitting a one-stop flight into its two legs.
+  const [split, setSplit] = useState(false);
+  const [viaCode, setViaCode] = useState("");
+  const [viaCity, setViaCity] = useState("");
+  const [viaLands, setViaLands] = useState("");
+  const [viaLeaves, setViaLeaves] = useState("");
+  const [leg2Num, setLeg2Num] = useState("");
+  const [layoverCard, setLayoverCard] = useState("");
 
   // Stay-specific fields — same idea for check-in/check-out.
   const [checkInTime, setCheckInTime] = useState("");
@@ -166,6 +174,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
       setAirline(fi.airline || ""); setFlightNum(fi.flightNumber || "");
       setConfirmation(fi.confirmation || ""); setSeat(fi.seat || ""); setTerminal(fi.terminal || ""); setGate(fi.gate || "");
       setDuration(fi.duration || ""); setStops(fi.stops || "");
+      setSplit(false); setViaCode(""); setViaCity(""); setViaLands(""); setViaLeaves(""); setLeg2Num(""); setLayoverCard("");
       setCheckInTime(init.checkIn?.time || init.time || "");
       setCheckOutDifferentDay(!!init.checkOut?.date); setCheckOutDate(init.checkOut?.date || "");
       setCheckOutTime(init.checkOut?.time || "");
@@ -176,6 +185,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
       setArrivesNextDay(false); setArrDate("");
       setAirline(""); setFlightNum("");
       setConfirmation(""); setSeat(""); setTerminal(""); setGate(""); setDuration(""); setStops("");
+      setSplit(false); setViaCode(""); setViaCity(""); setViaLands(""); setViaLeaves(""); setLeg2Num(""); setLayoverCard("");
       setCheckInTime(""); setCheckOutDifferentDay(false); setCheckOutDate(""); setCheckOutTime(""); setHotelName("");
     }
     if (dayOptions && dayOptions.length) {
@@ -198,6 +208,20 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
       .finally(() => { if (alive) setAddrLoading(false); });
     return () => { alive = false; };
   }, [open, dayOptions, address, category]);
+
+  const startSplit = () => {
+    setSplit(true);
+    const day = (itinerary || []).find((d) => d.date === dayDate);
+    const lay = (day?.activities || []).find((a) => /^layover$/i.test(a.activity || "") || /^layover in /i.test(a.name || ""));
+    if (lay) {
+      setLayoverCard(lay.name || "");
+      setViaCity(lay.location || (lay.name || "").replace(/^layover in /i, ""));
+      const t = String(lay.notes || "").match(/(\d{1,2}:\d{2}\s*[AP]M)\s*[–-]\s*(\d{1,2}:\d{2}\s*[AP]M)/i);
+      const to24 = (x) => { const m = /(\d{1,2}):(\d{2})\s*([AP])M/i.exec(x || ""); if (!m) return ""; let h = Number(m[1]) % 12; if (/p/i.test(m[3])) h += 12; return `${String(h).padStart(2, "0")}:${m[2]}`; };
+      setViaLands(to24(t?.[1]) || lay.time || "");
+      setViaLeaves(to24(t?.[2]) || "");
+    }
+  };
 
   if (!open) return null;
   const isEdit = !!initialActivity;
@@ -233,6 +257,24 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
       payload = {
         category, time, activity, name, location, address, link, notes,
         ...(dayOptions ? { dayDate } : {}),
+      };
+    }
+    if (category === "flight" && split && viaLeaves) {
+      const code = viaCode.trim().toUpperCase();
+      const leg2 = {
+        ...payload,
+        time: viaLeaves,
+        departure: { time: viaLeaves, city: viaCity, airportCode: code },
+        arrival: payload.arrival,
+        flightNumber: leg2Num.trim().toUpperCase(),
+        name: [airline, leg2Num.trim().toUpperCase()].filter(Boolean).join(" · "),
+        seat: "", gate: "", terminal: "", duration: "", stops: "", notes: "",
+      };
+      payload = {
+        ...payload,
+        arrival: { time: viaLands, city: viaCity, airportCode: code, date: null },
+        location: viaCity, duration: "", stops: "",
+        _secondLeg: leg2, _removeLayover: layoverCard,
       };
     }
     onSave(payload);
@@ -304,11 +346,39 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
                     <input value={stops} onChange={e => setStops(e.target.value)} placeholder="Nonstop" className="flex-1 min-w-0 bg-transparent outline-none placeholder:text-muted-foreground/50" />
                   </div>
                   <RouteRow label="Arrives" code={arrAirportCode} setCode={setArrAirportCode} city={arrCity} setCity={setArrCity} time={arrTime} setTime={setArrTime} codePh="MIA" cityPh="To…" />
+                  {split && (
+                    <div className="mt-3 pt-3 border-t border-dashed border-border space-y-2">
+                      <p className="text-[11.5px] text-foreground">Connects in</p>
+                      <div className="grid grid-cols-[54px_minmax(0,1fr)] gap-2 items-center">
+                        <input value={viaCode} onChange={e => setViaCode(e.target.value.toUpperCase())} placeholder="PTY" maxLength={4} aria-label="Connection airport code"
+                          className="w-full bg-transparent outline-none font-heading text-[20px] uppercase placeholder:text-muted-foreground/30" />
+                        <CitySearchInput value={viaCity} onChange={setViaCity} placeholder="Connection city…" />
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <label className="text-[10.5px] text-muted-foreground">Lands there
+                          <input type="time" value={viaLands} onChange={e => setViaLands(e.target.value)} className="mt-1 w-full bg-muted border border-border rounded-lg h-10 px-1 text-[12.5px] text-foreground text-center outline-none" style={{ WebkitAppearance: "none", appearance: "none" }} />
+                        </label>
+                        <label className="text-[10.5px] text-muted-foreground">Next flight leaves
+                          <input type="time" value={viaLeaves} onChange={e => setViaLeaves(e.target.value)} className="mt-1 w-full bg-muted border border-border rounded-lg h-10 px-1 text-[12.5px] text-foreground text-center outline-none" style={{ WebkitAppearance: "none", appearance: "none" }} />
+                        </label>
+                      </div>
+                      <label className="flex items-center gap-2 text-[12px] text-muted-foreground">Next flight #
+                        <input value={leg2Num} onChange={e => setLeg2Num(e.target.value.toUpperCase())} placeholder="CM 125" className="flex-1 min-w-0 bg-muted border border-border rounded-lg h-9 px-2 text-[13px] text-foreground outline-none" />
+                      </label>
+                      <p className="text-[11px] text-muted-foreground">Saves as two flights{layoverCard ? ` and removes the "${layoverCard}" card` : ""}.</p>
+                    </div>
+                  )}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button type="button" onClick={() => setArrivesNextDay(v => !v)}
                       className={`text-[11.5px] px-3 py-1 rounded-full border transition-colors ${arrivesNextDay ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>
                       {arrivesNextDay ? "Arrives next day ✓" : "+ Arrives next day"}
                     </button>
+                    {isEdit && (
+                      <button type="button" onClick={() => (split ? setSplit(false) : startSplit())}
+                        className={`text-[11.5px] px-3 py-1 rounded-full border transition-colors ${split ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>
+                        {split ? "Split into 2 flights ✓" : "Split into 2 flights"}
+                      </button>
+                    )}
                     {arrivesNextDay && <div className="flex-1 min-w-[140px]"><DateInput value={arrDate} onChange={e => setArrDate(e.target.value)} /></div>}
                   </div>
                 </div>

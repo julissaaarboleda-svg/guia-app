@@ -44,3 +44,26 @@ export function flightInfo(a) {
     parsed: !!(dep && arr),
   };
 }
+
+const mins = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+
+export function fmtGap(total) {
+  const h = Math.floor(total / 60), m = total % 60;
+  return h && m ? `${h}h ${m}m` : h ? `${h}h` : `${m}m`;
+}
+
+// When one flight lands where the next one leaves from, the time in between
+// is a layover — e.g. { text: "1h 20m layover", city: "Panama City" }.
+export function layoverBetween(prev, next) {
+  if (!prev || !next) return null;
+  const a = flightInfo(prev), b = flightInfo(next);
+  const same = (a.arrCode && b.depCode && a.arrCode === b.depCode)
+    || (!a.arrCode || !b.depCode) && a.arrCity && b.depCity && a.arrCity.split(",")[0].trim().toLowerCase() === b.depCity.split(",")[0].trim().toLowerCase();
+  if (!same) return null;
+  const s = mins(a.arrTime), e = mins(b.depTime);
+  if (s == null || e == null) return null;
+  let gap = e - s;
+  if (gap < 0) gap += 24 * 60;
+  if (gap <= 0 || gap > 24 * 60) return null;
+  return { text: `${fmtGap(gap)} layover`, city: (a.arrCity || b.depCity || "").split(",")[0].trim(), code: a.arrCode || b.depCode };
+}

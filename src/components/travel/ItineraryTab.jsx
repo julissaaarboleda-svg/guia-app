@@ -11,6 +11,8 @@ import { getActivityType } from "./itinerary/activityTypes";
 import ActivityModal from "./ActivityModal";
 import DateStrip from "./itinerary/DateStrip";
 import TimelineCard from "./itinerary/TimelineCard";
+import { layoverBetween } from "./itinerary/flightInfo";
+import { getActivityType as typeOfAct } from "./itinerary/activityTypes";
 import AddItemSheet from "./itinerary/AddItemSheet";
 import { ADD_TYPES, ADD_TYPE_BY_KEY, formatTime } from "./itinerary/activityTypes";
 import { toast } from "sonner";
@@ -187,7 +189,7 @@ export default function ItineraryTab({ trip, onUpdate, cityOrder, initialDate, i
 
   const saveActivity = async (activity) => {
     const { dayIndex, actIndex } = activityModal;
-    const { _newStopCity, dayDate, ...cleanActivity } = activity;
+    const { _newStopCity, dayDate, _secondLeg, _removeLayover, ...cleanActivity } = activity;
     let next = [...itinerary];
 
     let targetDayIndex = dayIndex;
@@ -224,6 +226,11 @@ export default function ItineraryTab({ trip, onUpdate, cityOrder, initialDate, i
       next[targetDayIndex].activities[actIndex] = cleanActivity;
     } else {
       next[targetDayIndex].activities = [...(next[targetDayIndex].activities || []), cleanActivity];
+    }
+    if (_secondLeg) {
+      next[targetDayIndex].activities = [...next[targetDayIndex].activities, _secondLeg];
+      // The separate "Layover in …" card isn't needed once the legs are split.
+      if (_removeLayover) next[targetDayIndex].activities = next[targetDayIndex].activities.filter((a) => !(/^layover$/i.test(a.activity || "") && (a.name || "") === _removeLayover));
     }
     next[targetDayIndex].activities = [...next[targetDayIndex].activities].sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
 
@@ -309,13 +316,13 @@ export default function ItineraryTab({ trip, onUpdate, cityOrder, initialDate, i
       const res = await base44.integrations.Core.InvokeLLM({
         prompt: `Extract travel itinerary items from this document or booking email.
 
-For FLIGHTS (including multi-leg journeys with layovers): return ONE single activity for the ENTIRE journey, not one per segment. Set activity to "Flight", name to the airline plus all flight numbers (e.g. "Arajet DM5103 / DM6088"), location to the full route using CITY names separated by arrows (e.g. "Miami → Punta Cana → São Paulo" — NEVER airport codes), time to the initial departure time (HH:MM 24h), date to the departure date (yyyy-MM-dd), and notes to a complete segment-by-segment breakdown: for each leg list airline, flight number, departure airport code + city + local time, arrival airport code + city + local time, and the layover duration between legs; include any confirmation number. Also return arrival_date (yyyy-MM-dd of the FINAL arrival), arrival_time (HH:MM 24h of the final arrival), and arrival_city (the CITY name of the final destination — never an airport code). For flights also return departure_code and arrival_code (3-letter airport codes of the first departure and final arrival), departure_city, airline (e.g. "Frontier"), flight_number (first leg, e.g. "F91462"), confirmation (the booking/confirmation code), duration (total, e.g. "2h 31m") and stops ("Nonstop" or "1 stop"). If there is a layover/connection, also return layover_city (the CITY name of the layover airport), layover_date (yyyy-MM-dd when the layover occurs), layover_arrival_time (HH:MM 24h LOCAL clock time when the flight arrives at the layover airport), layover_departure_time (HH:MM 24h LOCAL clock time when the next leg departs the layover airport), and layover_duration (e.g. "5 hr 16 min"); leave all of these empty if the flight is nonstop.
+For FLIGHTS: return ONE activity PER FLIGHT LEG (segment). A trip with a connection (e.g. Miami → Panama City → Cartagena) is TWO activities, one for each plane you board; never a separate item for the layover itself. For each leg set activity to "Flight", name to the airline plus that leg's flight number (e.g. "Copa CM227"), location to "Departure city → Arrival city" using CITY names (never airport codes), time to that leg's departure time (HH:MM 24h local), date to that leg's departure date (yyyy-MM-dd), arrival_date (yyyy-MM-dd of that leg's arrival), arrival_time (HH:MM 24h local of that leg's arrival), arrival_city (CITY of that leg's arrival), departure_code and arrival_code (3-letter airport codes of that leg), departure_city, airline (e.g. "Copa"), flight_number (that leg, e.g. "CM227"), confirmation (the booking code, same on every leg), seat (that leg's seat if listed, e.g. "14C"), duration (that leg's flying time, e.g. "3h 05m", if stated), stops ("Nonstop" unless that single plane itself stops), and notes (anything else useful, e.g. baggage). Leave layover_* fields empty.
 
 For other items (hotels, restaurants, tours, events, weddings, invitations, save-the-dates): return one item per booking or event. This includes decorative/graphic invitations (e.g. a wedding invite with the date, time, and venue laid out in stylized text over a graphic background) — extract the same fields from those as you would from a plain-text confirmation; the visual style doesn't change what counts as a real event. Set date (yyyy-MM-dd — for a hotel stay output separate check-in and check-out items using their respective dates; for an invitation use the event date; empty string if none), time (HH:MM 24h or empty — convert any stated local time, e.g. "16:00h" or "4pm", to 24h), activity (short label e.g. "Hotel check-in", "Hotel check-out", "Dinner reservation", "Wedding ceremony"), name (the venue, hotel, restaurant, or event name if stated — e.g. a venue name printed on an invitation — otherwise empty string), location (the CITY name e.g. "Rio de Janeiro" — never the hotel or venue name, never an airport code), address (full street address if listed, otherwise empty string), link (the venue/hotel/restaurant website URL if stated, otherwise empty string), notes (confirmation number and key booking details, or for an invitation, the couple's/host's names and any other printed details).
 
 Only include real travel/booking/event items. Return as { activities: [...] }.`,
         files: [file],
-        response_json_schema: { type: "object", properties: { activities: { type: "array", items: { type: "object", properties: { date: { type: "string" }, time: { type: "string" }, activity: { type: "string" }, name: { type: "string" }, location: { type: "string" }, address: { type: "string" }, link: { type: "string" },           notes: { type: "string" }, arrival_date: { type: "string" }, arrival_time: { type: "string" }, arrival_city: { type: "string" }, layover_city: { type: "string" }, layover_date: { type: "string" }, layover_duration: { type: "string" }, layover_arrival_time: { type: "string" }, layover_departure_time: { type: "string" }, departure_code: { type: "string" }, arrival_code: { type: "string" }, departure_city: { type: "string" }, airline: { type: "string" }, flight_number: { type: "string" }, confirmation: { type: "string" }, duration: { type: "string" }, stops: { type: "string" } } } } } },
+        response_json_schema: { type: "object", properties: { activities: { type: "array", items: { type: "object", properties: { date: { type: "string" }, time: { type: "string" }, activity: { type: "string" }, name: { type: "string" }, location: { type: "string" }, address: { type: "string" }, link: { type: "string" },           notes: { type: "string" }, arrival_date: { type: "string" }, arrival_time: { type: "string" }, arrival_city: { type: "string" }, layover_city: { type: "string" }, layover_date: { type: "string" }, layover_duration: { type: "string" }, layover_arrival_time: { type: "string" }, layover_departure_time: { type: "string" }, departure_code: { type: "string" }, arrival_code: { type: "string" }, departure_city: { type: "string" }, airline: { type: "string" }, flight_number: { type: "string" }, confirmation: { type: "string" }, seat: { type: "string" }, duration: { type: "string" }, stops: { type: "string" } } } } } },
       });
       const acts = (res?.activities || [])
         .filter((a) => a && (a.activity || a.location || a.notes || a.name))
@@ -323,7 +330,7 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
           ...(/flight/i.test(a.activity || "") ? {
             departure: { city: a.departure_city || (a.location || "").split("→")[0]?.trim() || "", airportCode: (a.departure_code || "").toUpperCase(), time: a.time || "" },
             arrival: { city: a.arrival_city || "", airportCode: (a.arrival_code || "").toUpperCase(), time: a.arrival_time || "", date: a.arrival_date && a.arrival_date !== a.date ? a.arrival_date : null },
-            airline: a.airline || "", flightNumber: a.flight_number || "", confirmation: a.confirmation || "", duration: a.duration || "", stops: a.stops || "",
+            airline: a.airline || "", flightNumber: a.flight_number || "", confirmation: a.confirmation || "", seat: (a.seat || "").toUpperCase(), duration: a.duration || "", stops: a.stops || "",
           } : {}) }));
       if (acts.length === 0) { toast.error("No itinerary items found in that file"); return; }
       const existingCities = (trip.cities || []).map((c) => (c || "").toLowerCase());
@@ -593,17 +600,34 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
         <div className="pt-1">
           {day?.activities && day.activities.length > 0 ? (
             <div>
-              {day.activities.map((activity, actIndex) => (
-                <TimelineCard
-                  key={actIndex}
-                  activity={activity}
-                  dayDate={day?.date}
-                  isLast={actIndex === day.activities.length - 1}
-                  onEdit={() => setActivityModal({ open: true, dayIndex: activeIdx, actIndex, activity })}
-                  onDelete={() => removeActivity(activeIdx, actIndex)}
-                  onAddToMemories={() => saveActivityToMemories(activeIdx, actIndex)}
-                />
-              ))}
+              {day.activities.map((activity, actIndex) => {
+                const nextAct = day.activities[actIndex + 1];
+                const lay = typeOfAct(activity).key === "flight" && nextAct && typeOfAct(nextAct).key === "flight" ? layoverBetween(activity, nextAct) : null;
+                return (
+                  <div key={actIndex}>
+                    <TimelineCard
+                      activity={activity}
+                      dayDate={day?.date}
+                      isLast={actIndex === day.activities.length - 1}
+                      onEdit={() => setActivityModal({ open: true, dayIndex: activeIdx, actIndex, activity })}
+                      onDelete={() => removeActivity(activeIdx, actIndex)}
+                      onAddToMemories={() => saveActivityToMemories(activeIdx, actIndex)}
+                    />
+                    {lay && (
+                      <div className="flex items-center gap-2.5 -mt-0.5 mb-1.5">
+                        <div className="w-11 flex justify-center flex-shrink-0"><span className="h-6 border-l border-dotted border-accent/50" /></div>
+                        <div className="flex-1 flex items-center gap-2 min-w-0">
+                          <span className="flex-1 border-t border-dashed border-border" />
+                          <span className="font-body text-[11.5px] text-[#8B6B3E] bg-[#EFE6DA] rounded-full px-3 py-1 whitespace-nowrap truncate">
+                            {lay.text}{lay.city ? ` · ${lay.city}` : ""}
+                          </span>
+                          <span className="flex-1 border-t border-dashed border-border" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className="bg-card border border-dashed border-border rounded-2xl p-5 text-center">
