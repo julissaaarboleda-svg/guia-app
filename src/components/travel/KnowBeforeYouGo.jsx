@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Sun, DollarSign, Train, IdCard as Passport, ShieldCheck, X, ExternalLink } from "lucide-react";
 import { getTripWeather } from "@/lib/packingAi";
+import { getUsdRate, currencyCode, formatRate } from "@/lib/countryInfo";
 
 const CARDS = [
   { id: "weather", title: "Weather", Icon: Sun },
@@ -30,6 +31,16 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
     return () => { alive = false; };
   }, [trip?.id]);
 
+  const code = currencyCode(know?.currency);
+  const [rate, setRate] = useState(null);
+  useEffect(() => {
+    if (!code) { setRate(null); return; }
+    let alive = true;
+    getUsdRate(code).then((r) => { if (alive) setRate(r); });
+    return () => { alive = false; };
+  }, [code]);
+  const rateText = formatRate(rate, code);
+
   const item = open ? CARDS.find((c) => c.id === open) : null;
   const isWeatherOpen = item?.id === "weather";
   const data = item && !isWeatherOpen && know ? know[item.id] : null;
@@ -44,8 +55,8 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
           const isLoading = isWeather ? weatherLoading : loading;
           const big = isWeather
             ? (weather?.[0]?.high != null ? `${weather[0].low ?? weather[0].high}–${weather[0].high}°` : null)
-            : d?.summary && !/unavailable/i.test(d.summary) ? d.summary : null;
-          const small = isWeather ? (weather?.[0] ? [weather[0].city, weather[0].condition].filter(Boolean).join(" · ") : "Forecast") : "Local currency";
+            : rateText || (d?.summary && !/unavailable/i.test(d.summary) ? d.summary : null);
+          const small = isWeather ? (weather?.[0] ? [weather[0].city, weather[0].condition].filter(Boolean).join(" · ") : "Forecast") : rateText && d?.summary ? d.summary.replace(/\s*\(.*\)$/, "") : "Local currency";
           return (
             <button key={c.id} onClick={() => setOpen(c.id)} className="text-left bg-[#EFE9DF] rounded-2xl px-3.5 py-3 hover:opacity-90 transition-opacity min-w-0">
               <p className="font-body text-[11.5px] text-muted-foreground flex items-center gap-1.5 truncate"><c.Icon className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />{small}</p>
@@ -102,7 +113,15 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
             ) : (
               <>
                 <p className="font-body text-sm text-foreground font-medium mb-1">{data?.summary || "—"}</p>
+                {item.id === "currency" && rateText && (
+                  <p className="font-heading text-[22px] text-foreground my-2">{rateText}</p>
+                )}
                 <p className="font-body text-sm text-muted-foreground leading-relaxed">{data?.detail || ""}</p>
+                {item.id === "currency" && rateText && (
+                  <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener noreferrer" className="block mt-3 font-body text-[11px] text-muted-foreground hover:underline">
+                    Today's rate · Rates by Exchange Rate API
+                  </a>
+                )}
                 {data?.searchUrl && (
                   <a
                     href={data.searchUrl}

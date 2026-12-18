@@ -32,6 +32,7 @@ export async function getCountryInfo(country) {
 export function buildKnowBeforeYouGo(country, countryInfo) {
   const currency = countryInfo?.currency
     ? {
+        code: countryInfo.currency.code,
         summary: `${countryInfo.currency.name}${countryInfo.currency.symbol ? ` (${countryInfo.currency.symbol})` : ""}`,
         detail: `The local currency is the ${countryInfo.currency.name} (${countryInfo.currency.code}). Card acceptance varies by country — it's worth carrying some local cash.`,
       }
@@ -57,4 +58,35 @@ export function buildKnowBeforeYouGo(country, countryInfo) {
   };
 
   return { currency, transportation, visa, safety };
+}
+
+// Today's rate for 1 US dollar, from ExchangeRate-API's free open endpoint
+// (no key; updates once a day). Cached on the device for 12 hours.
+export async function getUsdRate(code) {
+  if (!code || code === "USD") return null;
+  const key = "guia-usd-rates";
+  let cache = null;
+  try { cache = JSON.parse(localStorage.getItem(key) || "null"); } catch { cache = null; }
+  if (cache && Date.now() - cache.at < 12 * 3600 * 1000 && cache.rates?.[code]) return cache.rates[code];
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/USD");
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.json();
+    if (data.result !== "success" || !data.rates) throw new Error("bad");
+    try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), rates: data.rates })); } catch { /* storage full */ }
+    return data.rates[code] || null;
+  } catch {
+    return cache?.rates?.[code] || null;
+  }
+}
+
+export function currencyCode(currency) {
+  if (!currency) return "";
+  return currency.code || (/\(([A-Z]{3})\)/.exec(currency.detail || "") || [])[1] || "";
+}
+
+export function formatRate(rate, code) {
+  if (!rate) return "";
+  const digits = rate >= 100 ? 0 : rate >= 0.1 ? 2 : 4;
+  return `$1 = ${rate.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits ? Math.min(digits, 2) : 0 })} ${code}`;
 }
