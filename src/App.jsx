@@ -1,3 +1,4 @@
+import FamilyFollow from "./pages/FamilyFollow";
 import { Toaster } from "@/components/ui/toaster"
 import LoadingMark from "@/components/LoadingMark";
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -143,7 +144,14 @@ const AuthenticatedApp = () => {
   );
 };
 
+// A family member opening a shared trip link: no sign-in, no app chrome.
+const followToken = (() => {
+  const m = typeof window !== "undefined" && window.location.pathname.match(/^\/f\/([A-Za-z0-9_-]{16,64})\/?$/);
+  return m ? m[1] : null;
+})();
+
 function App() {
+  if (followToken) return <FamilyFollow token={followToken} />;
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>

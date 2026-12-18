@@ -9,6 +9,7 @@ import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import { ArrowLeft, Edit2, Check, X, Trash2, Download, Plus, Upload, ImageIcon, MoreVertical, Move, Users } from "lucide-react";
 import TripGroupSheet from "@/components/travel/TripGroupSheet";
+import FollowCard from "@/components/travel/follow/FollowCard";
 import Avatar from "@/components/social/Avatar";
 import { noteOwnShare } from "@/lib/sharedTrips";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -241,6 +242,9 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
             </>
           )}
         </div>
+        {!isGuest && (trip.follow?.enabled || !trip.end_date || trip.end_date >= new Date().toISOString().slice(0, 10)) && (
+          <div className="mt-3"><FollowCard trip={trip} onUpdate={onUpdate} /></div>
+        )}
         {showGroup && (
           <TripGroupSheet
             trip={trip}
