@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { parseISO, format } from "date-fns";
-import { Plane, BedDouble, CalendarClock, Wallet, Luggage } from "lucide-react";
+import { Plane, BedDouble, CalendarClock, Wallet, Luggage, ChevronDown, ChevronUp, ChevronRight, CalendarDays } from "lucide-react";
 import { getActivityType } from "@/components/travel/itinerary/activityTypes";
 import { flightInfo } from "@/components/travel/itinerary/flightInfo";
 
@@ -42,6 +42,16 @@ function nextStep(trip) {
   if (!trip.budget_target) return { Icon: Wallet, title: "Set a budget", sub: "Know what you're aiming for", cta: "Set budget", tab: "Budget" };
   if (!(trip.packing_items || []).length) return { Icon: Luggage, title: "Build your packing list", sub: "Based on the forecast", cta: "Open packing", tab: "Packing" };
   return null;
+}
+
+// Says plainly that tapping the card opens that day in the itinerary.
+function OpenRow({ date }) {
+  return (
+    <span className="flex items-center justify-between px-4 py-2.5 border-t border-border/40 bg-[#FBF9F5] font-body text-[12.5px] text-foreground">
+      <span className="inline-flex items-center gap-1.5"><CalendarDays className="w-3.5 h-3.5 text-[#A7773F]" strokeWidth={1.8} /> Open {format(date, "MMM d")} in itinerary</span>
+      <ChevronRight className="w-4 h-4 text-muted-foreground/60" />
+    </span>
+  );
 }
 
 export default function UpcomingEvent({ trip, onNavigate }) {
@@ -117,14 +127,12 @@ export default function UpcomingEvent({ trip, onNavigate }) {
     <section>
       <div className="flex items-end justify-between mb-3">
         <h2 className="font-heading text-[17px] text-foreground leading-tight">Next up</h2>
-        {events.length > 1 && (
-          <button
-            onClick={() => setExpanded((e) => !e)}
-            className="font-body text-[12px] text-[#A7773F] hover:opacity-80 transition-opacity"
-          >
-            {expanded ? "Show less" : "More →"}
-          </button>
-        )}
+        <button
+          onClick={() => onNavigate("Itinerary")}
+          className="font-body text-[12.5px] text-[#A7773F] hover:opacity-80 transition-opacity"
+        >
+          Full itinerary →
+        </button>
       </div>
 
       <div className="bg-card border border-border/50 rounded-[18px] overflow-hidden">
@@ -135,7 +143,8 @@ export default function UpcomingEvent({ trip, onNavigate }) {
           if (ev.isFlight) {
             const f = ev.f;
             return (
-              <button key={i} onClick={open} className={`w-full text-left px-4 py-3.5 ${i > 0 ? "border-t border-border/40" : ""}`}>
+              <button key={i} onClick={open} className={`w-full text-left ${i > 0 ? "border-t border-border/40" : ""}`}>
+                <div className="px-4 py-3.5">
                 <div className="flex items-center justify-between gap-2 mb-2">
                   <p className="font-body text-[11.5px] text-muted-foreground truncate">{format(ev.date, "EEE, MMM d")} · {ev.title}</p>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -161,12 +170,15 @@ export default function UpcomingEvent({ trip, onNavigate }) {
                     <p className="font-body text-[12px] text-muted-foreground mt-1">{ev.arrTime || shortLocation(f.arrCity)}</p>
                   </div>
                 </div>
+                </div>
+                <OpenRow date={ev.date} />
               </button>
             );
           }
           const Icon = iconForEvent(ev.title);
           return (
-            <button key={i} onClick={open} className={`w-full text-left flex items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-border/40" : ""}`}>
+            <button key={i} onClick={open} className={`w-full text-left ${i > 0 ? "border-t border-border/40" : ""}`}>
+              <div className="flex items-center gap-3 px-4 py-3.5">
               <div className="flex flex-col items-center justify-center w-12 h-12 rounded-[12px] bg-[#F4EFE7] flex-shrink-0">
                 <span className="font-body text-[11px] text-muted-foreground leading-none">{format(ev.date, "MMM")}</span>
                 <span className="font-heading text-[18px] text-foreground leading-none mt-1">{format(ev.date, "d")}</span>
@@ -176,10 +188,18 @@ export default function UpcomingEvent({ trip, onNavigate }) {
                 {ev.subtitle && <p className="font-body text-[12px] text-muted-foreground mt-0.5 truncate">{ev.subtitle}</p>}
               </div>
               <span className="font-body text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE9DF] text-olive flex-shrink-0">{when}</span>
+              </div>
+              <OpenRow date={ev.date} />
             </button>
           );
         })}
       </div>
+      {events.length > 1 && (
+        <button onClick={() => setExpanded((e) => !e)}
+          className="w-full mt-2 inline-flex items-center justify-center gap-1 font-body text-[12.5px] text-muted-foreground hover:text-foreground">
+          {expanded ? <>Collapse <ChevronUp className="w-3.5 h-3.5" /></> : <>Expand <ChevronDown className="w-3.5 h-3.5" /></>}
+        </button>
+      )}
     </section>
   );
 }
