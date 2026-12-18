@@ -23,6 +23,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
 import ImportListSheet from "@/components/notes/ImportListSheet";
+import { ListCover, AddCoverButton, CoverAsk } from "@/components/notes/ListCover";
 import ListInstructionsSheet from "@/components/notes/ListInstructionsSheet";
 import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
@@ -62,6 +63,7 @@ export default function Notes({ placesOnly = false }) {
   const [showCheckedItems, setShowCheckedItems] = useState(false);
   const [showAttachmentSheet, setShowAttachmentSheet] = useState(false);
   // Import list (from a file/link, or from a note's own text).
+  const [coverAsk, setCoverAsk] = useState(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importSource, setImportSource] = useState(null);
   const [linkDraft, setLinkDraft] = useState(null);
@@ -224,7 +226,7 @@ export default function Notes({ placesOnly = false }) {
   const persistNote = async (note, showToast = false) => {
     // Send everything we know (type and collection too) so a save can never put
     // back an older version of a field it didn't mention.
-    const patch = { title: note.title, content: note.content, list_items: note.list_items, attachments: note.attachments || [], note_type: note.note_type || "text", folder_id: note.folder_id || null, list_note: note.list_note || "", list_steps_done: note.list_steps_done || [] };
+    const patch = { title: note.title, content: note.content, list_items: note.list_items, attachments: note.attachments || [], note_type: note.note_type || "text", folder_id: note.folder_id || null, list_note: note.list_note || "", list_steps_done: note.list_steps_done || [], cover_url: note.cover_url || "" };
     // Shared lists: items change through the friends' service so nobody's
     // check-offs get overwritten by an older copy.
     if (note.share_key) delete patch.list_items;
@@ -356,6 +358,13 @@ export default function Notes({ placesOnly = false }) {
     toast({ title: "Attachment saved", description: `${newAttachments.length} file${newAttachments.length > 1 ? "s" : ""} uploaded.` });
   };
 
+  // Cover photo for a list (the finished dish, a finished project…).
+  const setCover = async (id, url) => {
+    setNotes(prev => prev.map(n => n.id === id ? { ...n, cover_url: url } : n));
+    setSelected(sel => (sel && sel.id === id ? { ...sel, cover_url: url } : sel));
+    await ent.Note.update(id, { cover_url: url });
+  };
+
   // Add imported items to a list (or a new list), skipping ones already there.
   // Re-importing the same thing never doubles up: items match by name (the part
   // before the comma), so a corrected amount replaces the old line, and a list
@@ -374,6 +383,7 @@ export default function Notes({ placesOnly = false }) {
       const created = await ent.Note.create({ title: newName, note_type: "list", list_items: items.map(mk), content: "", attachments: [], ...(stepsHtml ? { list_note: stepsHtml } : {}), ...(selected?.folder_id ? { folder_id: selected.folder_id } : {}) });
       setNotes(prev => [created, ...prev]);
       toast({ title: `Added ${items.length} to ${newName}` });
+      if (steps && created?.id) setCoverAsk({ id: created.id, title: newName });
       return;
     }
     const target = listId === selected?.id ? selected : notes.find(n => n.id === listId);
@@ -395,6 +405,7 @@ export default function Notes({ placesOnly = false }) {
     setNotes(prev => prev.map(n => n.id === listId ? { ...n, list_items: merged, list_note: note } : n));
     if (selected?.id === listId) setSelected(sel => ({ ...sel, list_items: merged, list_note: note }));
     const bits = [updated && `${updated} updated`, same && `${same} already on the list`].filter(Boolean).join(" · ");
+    if (steps && !target?.cover_url) setCoverAsk({ id: listId, title: target?.title || "" });
     toast({ title: added ? `Added ${added} to ${target?.title || "your list"}` : `${target?.title || "Your list"} is up to date`, description: bits || undefined });
   };
   const saveLink = async () => {
@@ -712,6 +723,7 @@ export default function Notes({ placesOnly = false }) {
                 <NoteAttachments attachments={selected.attachments} onRemove={removeAttachment} onPreview={setViewerAttachment} />
                 <div data-tour="list-import" className="flex flex-wrap items-center gap-1.5 mt-3">
                   <button onClick={() => { setImportSource(null); setImportOpen(true); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px]"><ListChecks className="w-4 h-4" /> Import list</button>
+                  {!selected.cover_url && <AddCoverButton onChange={(u) => setCover(selected.id, u)} />}
                   <button onClick={() => setShowAttachmentSheet(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[12.5px]"><ImageIcon className="w-4 h-4" /> Attach photo</button>
                   <button onClick={() => setLinkDraft("")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[12.5px]"><Link2 className="w-4 h-4" /> Add link</button>
                 </div>
@@ -832,9 +844,15 @@ export default function Notes({ placesOnly = false }) {
 
         {selected && !isEditing && (
           <div className="flex flex-col gap-4">
+            {isList && selected.cover_url && (
+              <ListCover url={selected.cover_url} title={selected.title} count={totalCount}
+                onChange={(u) => setCover(selected.id, u)} onRemove={() => setCover(selected.id, "")} />
+            )}
             <div>
               <div className="flex items-start gap-3">
-                <h1 className="flex-1 min-w-0 font-heading text-[24px] leading-tight text-foreground">{selected.title || "Untitled"}</h1>
+                {isList && selected.cover_url
+                  ? <span className="flex-1" />
+                  : <h1 className="flex-1 min-w-0 font-heading text-[24px] leading-tight text-foreground">{selected.title || "Untitled"}</h1>}
                 {isList && paperBtn}
               </div>
               {selected.updated_date && <p className="text-[11px] text-muted-foreground mt-1 truncate">Edited {new Date(selected.updated_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{isList && hasText(selected.list_note) ? ` · ${firstLine(selected.list_note)}` : ""}</p>}
@@ -917,6 +935,7 @@ export default function Notes({ placesOnly = false }) {
         {selected && <ListInstructionsSheet open={listNoteOpen} title={selected.title} value={selected.list_note || ""}
           onChange={(html) => setSelected((sel) => (sel ? { ...sel, list_note: html } : sel))} onClose={() => setListNoteOpen(false)}
           done={selected.list_steps_done || []} onDoneChange={(d) => setSelected((sel) => (sel ? { ...sel, list_steps_done: d } : sel))} />}
+        {coverAsk && <CoverAsk title={coverAsk.title} onPicked={(u) => setCover(coverAsk.id, u)} onClose={() => setCoverAsk(null)} />}
         <ImportListSheet open={importOpen} onClose={() => { setImportOpen(false); setImportSource(null); }} source={importSource}
           lists={notes.filter(n => n.note_type === "list")} currentListId={selected?.note_type === "list" ? selected.id : null} onAdd={addImported} />
         <AttachmentViewer attachment={viewerAttachment} onClose={() => setViewerAttachment(null)} />

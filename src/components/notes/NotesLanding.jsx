@@ -510,6 +510,7 @@ export default function NotesLanding({
                             {listGroup === "all" && n.folder_id && folderName(n.folder_id) && <span className="flex-shrink-0 max-w-[45%] min-w-0 flex"><Chip n={n} /></span>}
                           </span>
                           <span className={`font-body text-[11px] flex-shrink-0 ${complete ? "text-[#566033]" : "text-muted-foreground"}`}>{n.shared_with?.length ? "Shared · " : ""}{complete ? "All done ✓" : `${done} of ${items.length}`}</span>
+                          {n.cover_url && <img src={n.cover_url} alt="" className="w-11 h-11 rounded-xl object-cover flex-shrink-0 -my-1" />}
                         </span>
                         {!complete && items.length > 0 && (
                           <span className="block h-[3px] rounded-full bg-[#EFE9DF] overflow-hidden mt-2">
