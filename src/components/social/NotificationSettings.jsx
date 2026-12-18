@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import AppNotifications from "@/components/social/AppNotifications";
+import { isNativeApp } from "@/lib/localNotify";
 import { Info, CheckCircle2, BellRing, Share, SquarePlus, Loader2 } from "lucide-react";
 import { pushState, turnOnPush, turnOffPush, setPushPrefs, isIOS } from "@/lib/push";
 
@@ -44,7 +46,12 @@ export function HomeScreenSteps() {
   );
 }
 
+// In the iPhone/Android app, alerts are scheduled on the phone; on the web, they're push.
 export default function NotificationSettings() {
+  return isNativeApp() ? <AppNotifications /> : <WebNotificationSettings />;
+}
+
+function WebNotificationSettings() {
   const [st, setSt] = useState(null);
   const [working, setWorking] = useState(false);
   const [err, setErr] = useState("");

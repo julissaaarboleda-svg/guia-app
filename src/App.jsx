@@ -7,6 +7,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import { useState, useEffect } from 'react';
+import { wireNotificationTaps } from '@/lib/localNotify';
 import { base44 } from '@/api/base44Client';
 import { ent } from '@/lib/freshEntities';
 import Layout from './components/Layout';
@@ -47,6 +48,7 @@ const AuthenticatedApp = () => {
         const serverDone = p.length > 0 && p.some((x) => x.onboarding_complete);
         if (serverDone) { try { localStorage.setItem(`guia-onboarded:${String(u.email).toLowerCase()}`, "1"); } catch { /* ignore */ } }
         if (alive) setOnboardingDone(serverDone || localDone);
+        if (alive) wireNotificationTaps(); // phone alerts in the app (no-op on the web)
       } catch (err) {
         // A failed lookup (expired session, network, server hiccup) must NOT be
         // treated as "new user" — that dropped returning users onto the welcome
