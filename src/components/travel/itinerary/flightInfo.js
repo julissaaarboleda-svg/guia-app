@@ -39,7 +39,7 @@ export function flightInfo(a) {
     depCode, arrCode, depCity, arrCity, depTime, arrTime,
     arrDate: a.arrival?.date || (a.arrival_date && a.arrival_date !== a.date ? a.arrival_date : ""),
     airline, flightNumber, confirmation: a.confirmation || conf?.[1] || "", duration, stops: a.stops || stopsM,
-    seat: a.seat || "", terminal: a.terminal || "",
+    seat: a.seat || (/\bseats?\s*:?\s*(\d{1,2}[A-K])\b/i.exec(notes)?.[1] || ""), terminal: a.terminal || "", gate: a.gate || "",
     // Notes we turned into fields don't need repeating; anything else stays.
     parsed: !!(dep && arr),
   };

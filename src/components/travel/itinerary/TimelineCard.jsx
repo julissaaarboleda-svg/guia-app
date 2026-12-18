@@ -170,7 +170,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
               ) : (
                 activity.name && <p className="font-body text-[13px] font-semibold text-foreground">{activity.name}</p>
               )}
-              {(f.confirmation || f.seat || f.terminal) && (
+              {(f.confirmation || f.seat || f.terminal || f.gate) && (
                 <div className="flex flex-wrap gap-1.5 mt-2.5">
                   {f.confirmation && (
                     <button type="button" onClick={copyConf} aria-label={`Copy confirmation ${f.confirmation}`}
@@ -180,6 +180,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
                   )}
                   {f.terminal && <span className="text-[11.5px] px-2.5 py-1 rounded-full border border-border text-muted-foreground">Terminal {f.terminal}</span>}
                   {f.seat && <span className="text-[11.5px] px-2.5 py-1 rounded-full border border-border text-muted-foreground">Seat {f.seat}</span>}
+                  {f.gate && <span className="text-[11.5px] px-2.5 py-1 rounded-full border border-border text-muted-foreground">Gate {f.gate}</span>}
                 </div>
               )}
             </>

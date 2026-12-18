@@ -296,18 +296,9 @@ export default function Travel() {
           </div>
         ) : (
           <>
-            {/* Tab switcher */}
-            <div className="flex gap-1.5">
-              {[["current", "Current"], ["upcoming", "Upcoming"], ["past", "Past"]].map(([t, label]) => (
-                <button
-                  key={t}
-                  onClick={() => setViewTab(t)}
-                  className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium transition-colors ${viewTab === t ? "border border-[#2E2A27] bg-[#2E2A27] text-[#F7F3EC]" : "border border-border bg-card text-muted-foreground hover:text-foreground"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            {viewTab === "past" && (
+              <button onClick={() => setViewTab("current")} className="font-body text-[13px] text-muted-foreground hover:text-foreground">← Back</button>
+            )}
 
             {viewTab === "past" ? (
               pastAll.length > 0 ? (
@@ -321,43 +312,38 @@ export default function Travel() {
                   <p className="font-body text-[14px] text-muted-foreground">No past journeys yet.</p>
                 </div>
               )
-            ) : viewTab === "current" ? (
-              current ? (
-                <>
-                  <JourneyHero
-                    trip={current}
-                    onOpen={() => openTrip(current, "Itinerary")}
-                    onCustomize={() => setShowCover(current)}
-                    onEditTrip={() => editTrip(current)}
-                  />
-                  <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-stretch">
-                    <UpcomingEvent trip={current} onNavigate={(tab, date, add) => openTrip(current, tab, date, add)} />
-                    <JourneyProgress trip={current} onNavigate={(tab) => openTrip(current, tab)} />
-                  </div>
-                  <KnowBeforeYouGo trip={current} know={knowData} loading={knowLoading} error={knowError} />
-                </>
-              ) : (
-                <div className="text-center py-16">
-                  <p className="font-body text-[14px] text-muted-foreground">No current journey. Create one to begin planning.</p>
-                </div>
-              )
             ) : (
-              upcoming.length > 0 ? (
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                  {upcoming.map((trip) => (
-                    <JourneyCard
-                      key={trip.id}
-                      trip={trip}
-                      progress={computePlanningProgress(trip)}
-                      onOpen={() => openTrip(trip, "Itinerary")}
+              <>
+                {current ? (
+                  <>
+                    <JourneyHero
+                      trip={current}
+                      onOpen={() => openTrip(current, "Itinerary")}
+                      onCustomize={() => setShowCover(current)}
+                      onEditTrip={() => editTrip(current)}
                     />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-16">
-                  <p className="font-body text-[14px] text-muted-foreground">No upcoming journeys planned.</p>
-                </div>
-              )
+                    <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+                      <UpcomingEvent trip={current} onNavigate={(tab, date, add) => openTrip(current, tab, date, add)} />
+                      <JourneyProgress trip={current} onNavigate={(tab) => openTrip(current, tab)} />
+                    </div>
+                    <KnowBeforeYouGo trip={current} know={knowData} loading={knowLoading} error={knowError} />
+                  </>
+                ) : (
+                  <div className="text-center py-16">
+                    <p className="font-body text-[14px] text-muted-foreground">No current journey. Create one to begin planning.</p>
+                  </div>
+                )}
+                {upcoming.length > 0 && (
+                  <section>
+                    <h2 className="font-heading text-[17px] text-foreground leading-tight mb-3">Also coming up</h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                      {upcoming.map((trip) => (
+                        <JourneyCard key={trip.id} trip={trip} progress={computePlanningProgress(trip)} onOpen={() => openTrip(trip, "Itinerary")} />
+                      ))}
+                    </div>
+                  </section>
+                )}
+              </>
             )}
 
             {/* Past Journeys — always visible */}

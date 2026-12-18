@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Sun, DollarSign, Train, IdCard as Passport, ShieldCheck, X, ExternalLink, ChevronDown } from "lucide-react";
+import { Sun, DollarSign, Train, IdCard as Passport, ShieldCheck, X, ExternalLink } from "lucide-react";
 import { getTripWeather } from "@/lib/packingAi";
 
 const CARDS = [
@@ -17,7 +17,6 @@ const CARDS = [
 // own. generateHappeningAndKnow() no longer asks the model for weather at all.
 export default function KnowBeforeYouGo({ trip, know, loading, error }) {
   const [open, setOpen] = useState(null);
-  const [expanded, setExpanded] = useState(false);
   const [weather, setWeather] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
 
@@ -35,46 +34,33 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
   const isWeatherOpen = item?.id === "weather";
   const data = item && !isWeatherOpen && know ? know[item.id] : null;
 
-  const weatherSummary = weather?.[0]
-    ? `${weather[0].icon || "☀"} ${weather[0].low ?? "—"}–${weather[0].high ?? "—"}° in ${weather[0].city}`
-    : null;
-
   return (
     <section>
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center justify-between bg-card border border-border rounded-2xl px-4 py-3"
-      >
-        <span className="font-heading text-[17px] text-foreground">Know before you go</span>
-        <span className="flex items-center gap-2 font-body text-[12px] text-muted-foreground">
-          {expanded ? "Hide" : "Weather · Currency · Visa"}
-          <ChevronDown className={`w-4 h-4 transition-transform ${expanded ? "rotate-180" : ""}`} />
-        </span>
-      </button>
-      {expanded && <div className="flex gap-1.5 mt-2">
-        {CARDS.map((c) => {
+      <h2 className="font-heading text-[17px] text-foreground leading-tight mb-2">Know before you go</h2>
+      <div className="grid grid-cols-2 gap-2">
+        {CARDS.slice(0, 2).map((c) => {
           const isWeather = c.id === "weather";
           const d = isWeather ? null : (know ? know[c.id] : null);
           const isLoading = isWeather ? weatherLoading : loading;
-          const summary = isWeather ? weatherSummary : d?.summary;
-          const failed = !isWeather && error && !isLoading && !summary;
+          const big = isWeather
+            ? (weather?.[0]?.high != null ? `${weather[0].low ?? weather[0].high}–${weather[0].high}°` : null)
+            : d?.summary && !/unavailable/i.test(d.summary) ? d.summary : null;
+          const small = isWeather ? (weather?.[0] ? [weather[0].city, weather[0].condition].filter(Boolean).join(" · ") : "Forecast") : "Local currency";
           return (
-            <button
-              key={c.id}
-              onClick={() => setOpen(c.id)}
-              className="flex-1 min-w-0 bg-card border border-border rounded-[10px] p-2 flex flex-col items-center text-center hover:border-foreground/20 transition-colors"
-            >
-              <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center mb-1.5">
-                <c.Icon className="w-3 h-3 text-accent" strokeWidth={1.8} />
-              </div>
-              <p className="font-body text-[11px] text-foreground font-semibold leading-tight">{c.title}</p>
-              <p className={`font-body text-[10px] mt-0.5 leading-tight line-clamp-2 ${failed ? "text-destructive" : "text-muted-foreground"}`}>
-                {isLoading ? "—" : failed ? "Unavailable, tap to retry" : summary || "—"}
-              </p>
+            <button key={c.id} onClick={() => setOpen(c.id)} className="text-left bg-[#EFE9DF] rounded-2xl px-3.5 py-3 hover:opacity-90 transition-opacity min-w-0">
+              <p className="font-body text-[11.5px] text-muted-foreground flex items-center gap-1.5 truncate"><c.Icon className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />{small}</p>
+              <p className="font-body text-[15px] text-foreground mt-1 truncate">{isLoading ? "…" : big || (error && !isWeather ? "Tap to retry" : "—")}</p>
             </button>
           );
         })}
-      </div>}
+      </div>
+      <div className="flex gap-1.5 mt-2">
+        {CARDS.slice(2).map((c) => (
+          <button key={c.id} onClick={() => setOpen(c.id)} className="flex-1 inline-flex items-center justify-center gap-1.5 bg-card border border-border rounded-full py-2 font-body text-[12px] text-foreground hover:border-foreground/20 transition-colors">
+            <c.Icon className="w-3.5 h-3.5 text-[#A7773F]" strokeWidth={1.8} />{c.title}
+          </button>
+        ))}
+      </div>
 
       {item && (
         <div

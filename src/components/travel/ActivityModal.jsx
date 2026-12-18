@@ -69,6 +69,34 @@ function TimeField({ label, value, onChange }) {
   );
 }
 
+const detailInput = "flex-1 min-w-0 bg-transparent outline-none text-right text-[14px] text-foreground placeholder:text-[#A7773F]/60";
+
+function DetailRow({ label, children }) {
+  return (
+    <label className="flex items-center gap-3 px-3 py-2.5 border-b border-border">
+      <span className="text-muted-foreground text-[12.5px] flex-shrink-0">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+// One leg of the route: big airport code, city, and time — read like the flight card.
+function RouteRow({ label, code, setCode, city, setCity, time, setTime, codePh, cityPh }) {
+  return (
+    <div className="grid grid-cols-[54px_minmax(0,1fr)_104px] gap-2 items-center">
+      <input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder={codePh} maxLength={4} aria-label={`${label} airport code`}
+        className="w-full bg-transparent outline-none font-heading text-[22px] leading-none text-foreground uppercase placeholder:text-muted-foreground/30" />
+      <div className="min-w-0">
+        <CitySearchInput value={city} onChange={setCity} placeholder={cityPh} />
+        <span className="block text-[10.5px] text-muted-foreground mt-0.5 pl-1">{label}</span>
+      </div>
+      <input type="time" value={time} onChange={e => setTime(e.target.value)} aria-label={`${label} time`}
+        className="w-full bg-muted border border-border rounded-lg h-10 px-1 text-[12.5px] text-center outline-none focus:border-ring"
+        style={{ WebkitAppearance: "none", appearance: "none" }} />
+    </div>
+  );
+}
+
 export default function ActivityModal({ open, initialActivity, tripLocations, dayLabel, dayOptions, initialDayDate, itinerary, trip, onSave, onClose }) {
   const [category, setCategory] = useState("activity");
 
@@ -95,6 +123,12 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
   const [arrDate, setArrDate] = useState("");
   const [airline, setAirline] = useState("");
   const [flightNum, setFlightNum] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [seat, setSeat] = useState("");
+  const [terminal, setTerminal] = useState("");
+  const [gate, setGate] = useState("");
+  const [duration, setDuration] = useState("");
+  const [stops, setStops] = useState("");
 
   // Stay-specific fields — same idea for check-in/check-out.
   const [checkInTime, setCheckInTime] = useState("");
@@ -130,6 +164,8 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
       setArrAirportCode(fi.arrCode || "");
       setArrivesNextDay(!!fi.arrDate); setArrDate(fi.arrDate || "");
       setAirline(fi.airline || ""); setFlightNum(fi.flightNumber || "");
+      setConfirmation(fi.confirmation || ""); setSeat(fi.seat || ""); setTerminal(fi.terminal || ""); setGate(fi.gate || "");
+      setDuration(fi.duration || ""); setStops(fi.stops || "");
       setCheckInTime(init.checkIn?.time || init.time || "");
       setCheckOutDifferentDay(!!init.checkOut?.date); setCheckOutDate(init.checkOut?.date || "");
       setCheckOutTime(init.checkOut?.time || "");
@@ -139,6 +175,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
       setDepTime(""); setDepCity(""); setDepAirportCode(""); setArrTime(""); setArrCity(""); setArrAirportCode("");
       setArrivesNextDay(false); setArrDate("");
       setAirline(""); setFlightNum("");
+      setConfirmation(""); setSeat(""); setTerminal(""); setGate(""); setDuration(""); setStops("");
       setCheckInTime(""); setCheckOutDifferentDay(false); setCheckOutDate(""); setCheckOutTime(""); setHotelName("");
     }
     if (dayOptions && dayOptions.length) {
@@ -176,10 +213,9 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
         departure: { time: depTime, city: depCity, airportCode: depAirportCode },
         arrival: { time: arrTime, city: arrCity, airportCode: arrAirportCode, date: arrivesNextDay ? arrDate : null },
         airline, flightNumber: flightNum,
-        // Keep what came from an upload that this form doesn't edit.
-        confirmation: initialActivity?.confirmation || flightInfo(initialActivity || {}).confirmation || "",
-        duration: initialActivity?.duration || flightInfo(initialActivity || {}).duration || "",
-        stops: initialActivity?.stops || flightInfo(initialActivity || {}).stops || "",
+        confirmation: confirmation.trim().toUpperCase(), seat: seat.trim().toUpperCase(),
+        terminal: terminal.trim().toUpperCase(), gate: gate.trim().toUpperCase(),
+        duration, stops,
         location: arrCity, name: [airline, flightNum].filter(Boolean).join(" · "), notes,
         ...(dayOptions ? { dayDate } : {}),
       };
@@ -213,7 +249,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
       >
         <div className="flex items-center justify-between p-5 pb-3">
           <h2 className="font-heading text-base text-foreground">
-            {isEdit ? "Edit activity" : "Add activity"}
+            {category === "flight" ? (isEdit ? "Edit flight" : "Add flight") : isEdit ? "Edit activity" : "Add activity"}
             {dayLabel && <span className="text-muted-foreground font-body text-xs ml-1.5">· {dayLabel}</span>}
           </h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -229,7 +265,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
               type="button"
               onClick={() => setCategory(t.key)}
               className={`flex-1 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
-                category === t.key ? "bg-[#A7773F] text-[#F7F3EC]" : "bg-muted text-muted-foreground hover:text-foreground"
+                category === t.key ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
               {t.label}
@@ -256,61 +292,48 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
           {/* ---------------- FLIGHT ---------------- */}
           {category === "flight" && (
             <>
-              <div className="space-y-3">
-                <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Departure</p>
-                <TimeField label="Time" value={depTime} onChange={setDepTime} />
-                <div className="grid grid-cols-[1fr_84px] gap-2">
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-2 block">City</label>
-                    <CitySearchInput value={depCity} onChange={setDepCity} placeholder="Departure city…" />
+              <div>
+                <p className="text-[10.5px] font-medium text-[#A7773F] uppercase tracking-[0.12em] mb-2">Route</p>
+                <div className="bg-background border border-border rounded-2xl p-3">
+                  <RouteRow label="Departs" code={depAirportCode} setCode={setDepAirportCode} city={depCity} setCity={setDepCity} time={depTime} setTime={setDepTime} codePh="IAH" cityPh="From…" />
+                  <div className="flex items-center gap-2 my-2 pl-6 text-[11px] text-muted-foreground">
+                    <span className="h-5 border-l border-dashed border-border" />
+                    <Plane className="w-3 h-3 text-[#A7773F]" strokeWidth={1.8} />
+                    <input value={duration} onChange={e => setDuration(e.target.value)} placeholder="Duration" className="w-[68px] bg-transparent outline-none placeholder:text-muted-foreground/50" />
+                    <span>·</span>
+                    <input value={stops} onChange={e => setStops(e.target.value)} placeholder="Nonstop" className="flex-1 min-w-0 bg-transparent outline-none placeholder:text-muted-foreground/50" />
                   </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-2 block">Code</label>
-                    <input value={depAirportCode} onChange={e => setDepAirportCode(e.target.value.toUpperCase())} placeholder="ATL" maxLength={4}
-                      className="w-full bg-muted border border-border rounded-lg px-2 h-10 text-sm text-center uppercase outline-none focus:border-ring transition-colors" />
+                  <RouteRow label="Arrives" code={arrAirportCode} setCode={setArrAirportCode} city={arrCity} setCity={setArrCity} time={arrTime} setTime={setArrTime} codePh="MIA" cityPh="To…" />
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setArrivesNextDay(v => !v)}
+                      className={`text-[11.5px] px-3 py-1 rounded-full border transition-colors ${arrivesNextDay ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>
+                      {arrivesNextDay ? "Arrives next day ✓" : "+ Arrives next day"}
+                    </button>
+                    {arrivesNextDay && <div className="flex-1 min-w-[140px]"><DateInput value={arrDate} onChange={e => setArrDate(e.target.value)} /></div>}
                   </div>
-                </div>
-              </div>
-              <div className="space-y-1 pt-2 border-t border-border">
-                <DaySpilloverToggle label="Arrives the next day?" checked={arrivesNextDay} onChange={setArrivesNextDay} />
-              </div>
-              <div className="space-y-3">
-                <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Arrival</p>
-                {arrivesNextDay && (
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-2 block">Arrival date</label>
-                    <DateInput value={arrDate} onChange={e => setArrDate(e.target.value)} />
-                  </div>
-                )}
-                <TimeField label="Time" value={arrTime} onChange={setArrTime} />
-                <div className="grid grid-cols-[1fr_84px] gap-2">
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-2 block">City</label>
-                    <CitySearchInput value={arrCity} onChange={setArrCity} placeholder="Arrival city…" />
-                  </div>
-                  <div>
-                    <label className="text-xs text-muted-foreground mb-2 block">Code</label>
-                    <input value={arrAirportCode} onChange={e => setArrAirportCode(e.target.value.toUpperCase())} placeholder="MIA" maxLength={4}
-                      className="w-full bg-muted border border-border rounded-lg px-2 h-10 text-sm text-center uppercase outline-none focus:border-ring transition-colors" />
-                  </div>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-xs text-muted-foreground mb-2 block">Airline</label>
-                  <input value={airline} onChange={e => setAirline(e.target.value)} placeholder="e.g. LATAM"
-                    className="w-full bg-muted border border-border rounded-lg px-3 h-10 text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  <label className="text-xs text-muted-foreground mb-2 block">Flight #</label>
-                  <input value={flightNum} onChange={e => setFlightNum(e.target.value)} placeholder="e.g. LA3142"
-                    className="w-full bg-muted border border-border rounded-lg px-3 h-10 text-sm outline-none focus:border-ring transition-colors" />
                 </div>
               </div>
               <div>
-                <label className="text-xs text-muted-foreground mb-2 block">Notes</label>
-                <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Confirmation number, seat, etc."
-                  className="w-full min-h-[40px] bg-muted border border-border rounded-lg px-3 py-2 text-sm outline-none focus:border-ring resize-none" />
+                <p className="text-[10.5px] font-medium text-[#A7773F] uppercase tracking-[0.12em] mb-2">Flight details</p>
+                <div className="bg-background border border-border rounded-2xl text-[13px] overflow-hidden">
+                  <DetailRow label="Airline"><input value={airline} onChange={e => setAirline(e.target.value)} placeholder="Frontier" className={detailInput} /></DetailRow>
+                  <DetailRow label="Flight #"><input value={flightNum} onChange={e => setFlightNum(e.target.value.toUpperCase())} placeholder="F9 1462" className={detailInput} /></DetailRow>
+                  <DetailRow label="Confirmation"><input value={confirmation} onChange={e => setConfirmation(e.target.value.toUpperCase())} placeholder="Add" className={`${detailInput} tracking-[0.06em]`} /></DetailRow>
+                  <div className="grid grid-cols-3">
+                    {[["Seat", seat, setSeat, "14C"], ["Terminal", terminal, setTerminal, "E"], ["Gate", gate, setGate, "E12"]].map(([l, v, set, ph], i) => (
+                      <label key={l} className={`px-3 py-2.5 ${i < 2 ? "border-r border-border" : ""}`}>
+                        <span className="block text-[10.5px] text-muted-foreground">{l}</span>
+                        <input value={v} onChange={e => set(e.target.value.toUpperCase())} placeholder={ph} maxLength={6}
+                          className="w-full bg-transparent outline-none text-[14px] text-foreground placeholder:text-[#A7773F]/50" />
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div>
+                <p className="text-[10.5px] font-medium text-[#A7773F] uppercase tracking-[0.12em] mb-2">Notes</p>
+                <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={2} placeholder="Bag allowance, who's picking you up…"
+                  className="w-full min-h-[40px] bg-background border border-border rounded-2xl px-3 py-2.5 text-sm outline-none focus:border-ring resize-none" />
               </div>
             </>
           )}

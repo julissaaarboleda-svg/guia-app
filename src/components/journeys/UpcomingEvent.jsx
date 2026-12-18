@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { parseISO, format } from "date-fns";
-import { ArrowRight, Plane, BedDouble, CalendarClock, Wallet, Luggage } from "lucide-react";
+import { Plane, BedDouble, CalendarClock, Wallet, Luggage } from "lucide-react";
 import { getActivityType } from "@/components/travel/itinerary/activityTypes";
+import { flightInfo } from "@/components/travel/itinerary/flightInfo";
 
 function iconForEvent(text) {
   const t = (text || "").toLowerCase();
@@ -62,16 +63,17 @@ export default function UpcomingEvent({ trip, onNavigate }) {
         // Flights carry departure/arrival objects (same shape TimelineCard
         // uses) — when present, show the real route + times instead of a
         // generic single-location subtitle.
-        const isFlight = act.departure?.city || act.arrival?.city;
+        const f = flightInfo(act);
+        const isFlight = getActivityType(act).key === "flight" || act.departure?.city || act.arrival?.city || f.parsed;
         if (isFlight) {
           events.push({
             date: day._d,
             dateStr: day.date,
             isFlight: true,
-            title: [act.airline, act.flightNumber].filter(Boolean).join(" · ") || "Flight",
-            route: [shortLocation(act.departure?.city), shortLocation(act.arrival?.city)].filter(Boolean).join(" → "),
-            depTime: formatTime12(act.departure?.time),
-            arrTime: formatTime12(act.arrival?.time),
+            f,
+            title: [f.airline, f.flightNumber].filter(Boolean).join(" ") || "Flight",
+            depTime: formatTime12(f.depTime),
+            arrTime: formatTime12(f.arrTime),
           });
         } else {
           events.push({
@@ -118,9 +120,9 @@ export default function UpcomingEvent({ trip, onNavigate }) {
         {events.length > 1 && (
           <button
             onClick={() => setExpanded((e) => !e)}
-            className="font-body text-[11px] text-accent hover:text-accent/80 transition-colors"
+            className="font-body text-[12px] text-[#A7773F] hover:opacity-80 transition-opacity"
           >
-            {expanded ? "Show less" : "View all events →"}
+            {expanded ? "Show less" : "More →"}
           </button>
         )}
       </div>
@@ -128,48 +130,53 @@ export default function UpcomingEvent({ trip, onNavigate }) {
       <div className="bg-card border border-border/50 rounded-[18px] overflow-hidden">
         {shown.map((ev, i) => {
           const daysUntil = Math.round((ev.date - startOfToday) / (1000 * 60 * 60 * 24));
-          const Icon = ev.isFlight ? Plane : iconForEvent(ev.title);
-          const isLast = i === shown.length - 1;
-          return (
-            <div
-              key={i}
-              className={`flex items-center gap-4 p-4 ${i > 0 ? "border-t border-border/40" : ""}`}
-            >
-              <div className="flex flex-col items-center flex-shrink-0 self-stretch">
-                <div className="flex flex-col items-center justify-center w-14 h-14 rounded-[12px] bg-[#F4EFE7] flex-shrink-0">
-                  <span className="font-body text-[12px] text-muted-foreground leading-none">{format(ev.date, "MMM")}</span>
-                  <span className="font-heading text-[20px] text-foreground font-semibold leading-none mt-1">{format(ev.date, "d")}</span>
+          const when = daysUntil > 1 ? `In ${daysUntil} days` : daysUntil === 1 ? "Tomorrow" : "Today";
+          const open = () => onNavigate("Itinerary", ev.dateStr);
+          if (ev.isFlight) {
+            const f = ev.f;
+            return (
+              <button key={i} onClick={open} className={`w-full text-left px-4 py-3.5 ${i > 0 ? "border-t border-border/40" : ""}`}>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <p className="font-body text-[11.5px] text-muted-foreground truncate">{format(ev.date, "EEE, MMM d")} · {ev.title}</p>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {f.seat && <span className="font-body text-[10.5px] px-2 py-0.5 rounded-full bg-[#F2EAE0] text-[#8B6B3E]">Seat {f.seat}</span>}
+                    <span className="font-body text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE9DF] text-olive">{when}</span>
+                  </div>
                 </div>
-                {!isLast && <div className="w-px flex-1 mt-1.5 border-l border-dotted border-accent/50" />}
-              </div>
-              <span className="w-9 h-9 rounded-full bg-[#F4EFE7] flex items-center justify-center flex-shrink-0">
-                <Icon className="w-4 h-4 text-foreground" strokeWidth={1.6} />
-              </span>
-              <div className="flex-1 min-w-0">
-                <p className="font-body text-[14px] text-foreground font-medium leading-tight truncate">{ev.title}</p>
-                {ev.isFlight ? (
-                  <>
-                    {ev.route && <p className="font-body text-[12px] text-muted-foreground mt-0.5 truncate">{ev.route}</p>}
-                    {(ev.depTime || ev.arrTime) && (
-                      <p className="font-body text-[11.5px] text-accent mt-0.5 truncate">
-                        {ev.depTime && `Departs ${ev.depTime}`}{ev.depTime && ev.arrTime && " · "}{ev.arrTime && `Arrives ${ev.arrTime}`}
-                      </p>
-                    )}
-                  </>
-                ) : (
-                  ev.subtitle && <p className="font-body text-[12px] text-muted-foreground mt-0.5 truncate">{ev.subtitle}</p>
-                )}
-                <span className="inline-block mt-1.5 font-body text-[10px] text-olive bg-[#EFE9DF] px-2 py-0.5 rounded-full">
-                  {daysUntil > 0 ? `In ${daysUntil} Day${daysUntil > 1 ? "s" : ""}` : "Today"}
-                </span>
-              </div>
-              <button
-                onClick={() => onNavigate("Itinerary", ev.dateStr)}
-                className="font-body text-[12px] text-foreground hover:text-olive inline-flex items-center gap-0.5 transition-colors flex-shrink-0"
-              >
-                View Details <ArrowRight className="w-3 h-3" />
+                <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                  <div>
+                    <p className="font-heading text-[24px] leading-none text-foreground">{f.depCode || shortLocation(f.depCity) || "—"}</p>
+                    <p className="font-body text-[12px] text-muted-foreground mt-1">{ev.depTime || shortLocation(f.depCity)}</p>
+                  </div>
+                  <div className="flex flex-col items-center text-[#A7773F]">
+                    <div className="w-full flex items-center gap-1">
+                      <span className="flex-1 border-t border-dashed border-[#CFC5B8]" />
+                      <Plane className="w-3.5 h-3.5" strokeWidth={1.8} />
+                      <span className="flex-1 border-t border-dashed border-[#CFC5B8]" />
+                    </div>
+                    {f.duration && <span className="font-body text-[10.5px] text-muted-foreground mt-1">{f.duration}</span>}
+                  </div>
+                  <div className="text-right">
+                    <p className="font-heading text-[24px] leading-none text-foreground">{f.arrCode || shortLocation(f.arrCity) || "—"}</p>
+                    <p className="font-body text-[12px] text-muted-foreground mt-1">{ev.arrTime || shortLocation(f.arrCity)}</p>
+                  </div>
+                </div>
               </button>
-            </div>
+            );
+          }
+          const Icon = iconForEvent(ev.title);
+          return (
+            <button key={i} onClick={open} className={`w-full text-left flex items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-border/40" : ""}`}>
+              <div className="flex flex-col items-center justify-center w-12 h-12 rounded-[12px] bg-[#F4EFE7] flex-shrink-0">
+                <span className="font-body text-[11px] text-muted-foreground leading-none">{format(ev.date, "MMM")}</span>
+                <span className="font-heading text-[18px] text-foreground leading-none mt-1">{format(ev.date, "d")}</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="font-body text-[14px] text-foreground font-medium leading-tight truncate flex items-center gap-1.5"><Icon className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />{ev.title}</p>
+                {ev.subtitle && <p className="font-body text-[12px] text-muted-foreground mt-0.5 truncate">{ev.subtitle}</p>}
+              </div>
+              <span className="font-body text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE9DF] text-olive flex-shrink-0">{when}</span>
+            </button>
           );
         })}
       </div>
