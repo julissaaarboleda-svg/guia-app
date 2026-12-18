@@ -15,6 +15,7 @@
 // (FOLLOW_FROM_EMAIL optional, e.g. "Guía <hello@yourdomain.com>").
 
 const { getStore, connectLambda } = require("@netlify/blobs");
+const push = require("../lib/push.cjs");
 
 const CORS = {
   "Content-Type": "application/json",
@@ -28,7 +29,7 @@ const okEmail = (e) => typeof e === "string" && e.length < 200 && /^[^\s@]+@[^\s
 const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 function publicView(doc) {
-  const { owner, followers, subscribers, photos, ...rest } = doc; // eslint-disable-line no-unused-vars
+  const { owner, followers, subscribers, photos, app_followers, ...rest } = doc; // eslint-disable-line no-unused-vars
   return rest;
 }
 
@@ -123,8 +124,26 @@ exports.handler = async (event, context) => {
 
     const user = context.clientContext && context.clientContext.user;
     if (!user) return json(401, { error: "Not authenticated" });
-    const owner = user.sub || user.email;
+    const me = user.sub || user.email;
+
+    // Someone with Guía following (or unfollowing) a trip shared with them.
+    if (action === "follow" || action === "unfollow") {
+      if (!existing || existing.stopped) return json(404, { error: "This trip isn't being shared." });
+      const list = (existing.app_followers || []).filter((f) => f.uid !== me);
+      if (action === "follow") {
+        if (list.length >= 50) return json(400, { error: "This trip has too many followers." });
+        list.push({ uid: me, name: String(body.name || user.user_metadata?.full_name || "").slice(0, 60), at: Date.now() });
+      }
+      await store.setJSON(token, { ...existing, app_followers: list });
+      return json(200, { ok: true });
+    }
+
+    const owner = me;
     if (existing && existing.owner !== owner) return json(403, { error: "Not yours" });
+
+    if (action === "owner_info") {
+      return json(200, { app_followers: (existing?.app_followers || []).map((f) => ({ name: f.name, at: f.at })), subscribers: (existing?.subscribers || []).length });
+    }
 
     if (action === "stop") {
       if (existing) await store.delete(token);
@@ -139,6 +158,7 @@ exports.handler = async (event, context) => {
         ...snap,
         owner,
         subscribers: existing?.subscribers || [],
+        app_followers: existing?.app_followers || [],
         photos: existing?.photos || {},
         updated: Date.now(),
       };
@@ -148,6 +168,19 @@ exports.handler = async (event, context) => {
         const origin = (event.headers && (event.headers.origin || (event.headers.host ? `https://${event.headers.host}` : ""))) || "https://guiaapp.netlify.app";
         const base = /^https:\/\//.test(origin) ? origin : "https://guiaapp.netlify.app";
         mail = await sendEmails(doc, body.checkin, `${base}/f/${token}`);
+        // Family with Guía: a phone alert (when push is set up and they allowed it).
+        const social = getStore("guia-social");
+        const c = body.checkin;
+        let pushed = 0;
+        for (const f of (doc.app_followers || []).slice(0, 50)) {
+          pushed += await push.sendPush(social, f.uid, "shares", {
+            title: `${doc.name || "Your traveler"}: ${c.label}`,
+            body: [c.place, c.note ? `"${c.note}"` : ""].filter(Boolean).join(" · ") || doc.title || "",
+            url: `/follow/${token}`,
+            tag: `follow-${token}`,
+          }).catch(() => 0);
+        }
+        mail = { ...(mail || {}), pushed };
       }
       return json(200, { ok: true, mail });
     }

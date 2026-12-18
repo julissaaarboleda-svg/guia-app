@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { format, parseISO, formatDistanceToNow, differenceInCalendarDays } from "date-fns";
-import { MapPin, PlaneLanding, CheckCircle2, Mail, Loader2, Plane, Building2, Utensils, Camera } from "lucide-react";
+import { MapPin, PlaneLanding, CheckCircle2, Mail, Loader2, Plane, Building2, Utensils, Camera, ArrowLeft, Sun } from "lucide-react";
 import { loadLeaflet } from "@/components/travel/memories/TripRouteMap";
-import { fetchFollow, followPhoto, subscribeFollow } from "@/lib/follow";
+import { fetchFollow, followPhoto, subscribeFollow, unfollowTrip } from "@/lib/follow";
+import { ent } from "@/lib/freshEntities";
 
 // The page family opens from a shared link — no account, no app needed.
 // It shows only what the traveler chose to share: the plan and check-ins.
@@ -88,7 +89,7 @@ function Subscribe({ token, name }) {
   );
 }
 
-export default function FamilyFollow({ token }) {
+export default function FamilyFollow({ token, inApp = false, onBack }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
 
@@ -138,8 +139,10 @@ export default function FamilyFollow({ token }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-md mx-auto px-4 pt-8 pb-12 text-foreground">
-        <p className="text-center font-heading text-[13px] tracking-[0.14em] text-muted-foreground">GUÍA</p>
+      <div className={`max-w-md mx-auto px-4 ${inApp ? "pt-4" : "pt-8"} pb-12 text-foreground`}>
+        {inApp
+          ? <button onClick={onBack} className="inline-flex items-center gap-1 font-body text-[13px] text-muted-foreground"><ArrowLeft className="w-4 h-4" /> Journeys</button>
+          : <p className="text-center font-heading text-[13px] tracking-[0.14em] text-muted-foreground">GUÍA</p>}
         <h1 className="font-heading text-[28px] leading-tight mt-3">{data.name ? `${data.name} in ${data.country || data.title}` : data.title}</h1>
         <p className="text-[12.5px] text-muted-foreground">{[range, (data.cities || []).slice(0, 3).join(" · "), when].filter(Boolean).join(" · ")}</p>
 
@@ -227,7 +230,28 @@ export default function FamilyFollow({ token }) {
           </>
         )}
 
-        <Subscribe token={token} name={data.name} />
+        {inApp ? (
+          <button
+            onClick={async () => {
+              await unfollowTrip(token).catch(() => {});
+              const list = await ent.FollowedTrip.list().catch(() => []);
+              for (const r of (list || []).filter((x) => x.token === token)) await ent.FollowedTrip.delete(r.id).catch(() => {});
+              onBack?.();
+            }}
+            className="w-full mt-5 font-body text-[13px] text-[#8F6368]"
+          >
+            Stop following
+          </button>
+        ) : (
+          <>
+            <a href={`/travel?follow=${token}`} className="mt-4 flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-[13px] text-foreground">
+              <Sun className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} />
+              <span className="flex-1">Have Guía? <span className="font-medium">Follow in the app</span></span>
+              <span className="text-muted-foreground">›</span>
+            </a>
+            <Subscribe token={token} name={data.name} />
+          </>
+        )}
         <p className="text-center text-[11px] text-muted-foreground mt-4">Only shows what {data.name || "the traveler"} shares. No live tracking.</p>
       </div>
     </div>

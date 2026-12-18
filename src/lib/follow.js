@@ -53,7 +53,7 @@ export function buildSnapshot(trip, ownerName) {
     show_hotels: !!f.show_hotels,
     show_full_plan: !!f.show_full_plan,
     checkins: (f.checkins || []).slice(-60),
-    followers: (f.followers || []).filter((x) => x && x.email),
+    followers: (f.followers || []).filter((x) => x && x.email).map((x) => ({ name: x.name || "", email: x.email })),
     days,
   };
 }
@@ -111,4 +111,36 @@ export async function placeName({ lat, lng }) {
     const town = a.city || a.town || a.village || a.municipality || "";
     return [spot, town].filter(Boolean).filter((x, i, arr) => arr.indexOf(x) === i).join(", ") || d.display_name?.split(",").slice(0, 2).join(",") || "";
   } catch { return ""; }
+}
+
+// Family who use Guía follow from the link and see the trip in their Journeys.
+export const followTrip = (token, name) => post({ action: "follow", token, name });
+export const unfollowTrip = (token) => post({ action: "unfollow", token });
+export const followOwnerInfo = (token) => post({ action: "owner_info", token });
+
+// A person on the list: phone → text from your Messages app; email → email.
+export const isPhone = (v) => /^[+()\-.\s\d]{7,}$/.test(String(v || "").trim()) && String(v).replace(/\D/g, "").length >= 7;
+export const cleanPhone = (v) => {
+  const d = String(v || "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) return d;
+  const digits = d.replace(/\D/g, "");
+  return digits.length === 10 ? `+1${digits}` : digits.length === 11 && digits.startsWith("1") ? `+${digits}` : `+${digits}`;
+};
+export const prettyPhone = (v) => {
+  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(v || "");
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : v;
+};
+
+// Opens your Messages app with the check-in written and the people filled in.
+export function openTextMessage(phones, body) {
+  if (!phones.length) return;
+  const ios = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) && "ontouchend" in document;
+  const url = ios || /iPhone|iPad|iPod/.test(navigator.userAgent)
+    ? (phones.length === 1 ? `sms:${phones[0]}&body=${encodeURIComponent(body)}` : `sms:/open?addresses=${phones.join(",")}&body=${encodeURIComponent(body)}`)
+    : `sms:${phones.join(",")}?body=${encodeURIComponent(body)}`;
+  window.location.href = url;
+}
+
+export function checkinText(c, link) {
+  return `${c.label}${c.place ? ` in ${c.place.split(",").pop().trim()}` : ""} 💛${c.note ? ` ${c.note}` : ""}\nFollow along: ${link}`;
 }

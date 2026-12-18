@@ -1,12 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
-import { Users, PlaneLanding, MapPin, ChevronRight, X, Share2, Copy, Camera, Loader2, Trash2 } from "lucide-react";
+import { Users, PlaneLanding, MapPin, ChevronRight, X, Share2, Copy, Camera, Loader2, Trash2, MessageCircle, Mail, Sun } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import {
   CHECKIN_LABELS, newFollowToken, followLink, publishFollow, checkInFollow, stopFollow, currentPosition, placeName,
+  followOwnerInfo, isPhone, cleanPhone, prettyPhone, openTextMessage, checkinText,
 } from "@/lib/follow";
 
 const Toggle = ({ on, onChange, label, sub }) => (
@@ -75,7 +76,16 @@ export default function FollowCard({ trip, onUpdate }) {
   }, [on, planKey, ownerName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const last = (f.checkins || [])[(f.checkins || []).length - 1];
-  const followers = (f.followers || []).map((x) => x.name || x.email.split("@")[0]);
+  const people = f.followers || [];
+  const texters = people.filter((x) => x.phone);
+  const [appFollowers, setAppFollowers] = useState([]);
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    followOwnerInfo(f.token).then((r) => { if (alive) setAppFollowers(r?.app_followers || []); }).catch(() => {});
+    return () => { alive = false; };
+  }, [on, f.token, settings]);
+  const followers = [...people.map((x) => x.name || x.email || prettyPhone(x.phone)), ...appFollowers.map((x) => x.name || "Someone")];
 
   if (!on) {
     return (
@@ -100,7 +110,7 @@ export default function FollowCard({ trip, onUpdate }) {
           <button onClick={() => setSettings(true)} className="font-body text-[12px] text-[#A7773F]">Share link</button>
         </div>
         <p className="font-body text-[11.5px] text-muted-foreground mt-0.5">
-          {followers.length ? `${followers.slice(0, 3).join(", ")}${followers.length > 3 ? ` +${followers.length - 3}` : ""} ${followers.length === 1 ? "gets" : "get"} your check-ins` : "Anyone with the link can see your plan and check-ins"}
+          {followers.length ? `${followers.slice(0, 3).join(", ")}${followers.length > 3 ? ` +${followers.length - 3}` : ""} ${followers.length === 1 ? "is" : "are"} following` : "Anyone with the link can see your plan and check-ins"}
         </p>
         <div className="flex gap-1.5 mt-2.5">
           <button onClick={() => setCheckin({ label: "Landed safe" })} className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-full bg-[#2E2A27] text-[#F7F3EC] font-body text-[12.5px]">
@@ -117,11 +127,12 @@ export default function FollowCard({ trip, onUpdate }) {
         )}
       </div>
 
-      {settings && <FollowSettings trip={trip} f={f} onClose={() => setSettings(false)} saveFollow={saveFollow} />}
+      {settings && <FollowSettings trip={trip} f={f} appFollowers={appFollowers} onClose={() => setSettings(false)} saveFollow={saveFollow} />}
       {checkin && (
         <CheckInSheet
           initialLabel={checkin.label}
-          followers={followers.length}
+          texters={texters}
+          inGuia={appFollowers.length}
           onClose={() => setCheckin(null)}
           onDone={async (c) => {
             const follow = { ...f, checkins: [...(f.checkins || []), c].slice(-60) };
@@ -130,7 +141,9 @@ export default function FollowCard({ trip, onUpdate }) {
             onUpdate(t);
             const res = await checkInFollow(t, ownerName, c);
             setCheckin(null);
-            toast.success(res?.mail?.sent ? `Checked in · emailed ${res.mail.sent}` : "Checked in");
+            const told = [res?.mail?.pushed ? `${res.mail.pushed} alerted in Guía` : "", res?.mail?.sent ? `emailed ${res.mail.sent}` : ""].filter(Boolean).join(" · ");
+            toast.success(told ? `Checked in · ${told}` : "Checked in");
+            if (texters.length) openTextMessage(texters.map((x) => x.phone), checkinText(c, followLink(f.token)));
           }}
         />
       )}
@@ -138,13 +151,14 @@ export default function FollowCard({ trip, onUpdate }) {
   );
 }
 
-function FollowSettings({ trip, f, onClose, saveFollow }) {
+function FollowSettings({ trip, f, appFollowers = [], onClose, saveFollow }) {
   const link = followLink(f.token);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [contact, setContact] = useState("");
   const [adding, setAdding] = useState(false);
 
   const share = async () => {
+    // Family with Guía open the link and tap Follow; everyone else just views it.
     const text = `Follow my trip${trip.title ? `, ${trip.title},` : ""} on Guía`;
     try {
       if (navigator.share) { await navigator.share({ title: trip.title || "My trip", text, url: link }); return; }
@@ -153,11 +167,16 @@ function FollowSettings({ trip, f, onClose, saveFollow }) {
   };
 
   const add = async () => {
-    const e = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) { toast.error("Enter a valid email"); return; }
-    await saveFollow({ followers: [...(f.followers || []).filter((x) => x.email !== e), { name: name.trim(), email: e }] });
-    setName(""); setEmail(""); setAdding(false);
+    const v = contact.trim();
+    let person;
+    if (isPhone(v)) person = { name: name.trim(), phone: cleanPhone(v) };
+    else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) person = { name: name.trim(), email: v.toLowerCase() };
+    else { toast.error("Enter a phone number or an email"); return; }
+    const same = (x) => (person.phone && x.phone === person.phone) || (person.email && x.email === person.email);
+    await saveFollow({ followers: [...(f.followers || []).filter((x) => !same(x)), person] });
+    setName(""); setContact(""); setAdding(false);
   };
+  const keyOf = (p) => p.phone || p.email;
 
   return (
     <Sheet title="Family can follow" sub="They'll see your plan and your check-ins. Never live tracking." onClose={onClose}>
@@ -168,21 +187,34 @@ function FollowSettings({ trip, f, onClose, saveFollow }) {
         </button>
       </div>
 
-      <p className="text-[10.5px] tracking-[0.12em] uppercase text-muted-foreground mt-5 mb-1.5 px-1">Email them when I check in</p>
+      <p className="text-[10.5px] tracking-[0.12em] uppercase text-muted-foreground mt-5 mb-1.5 px-1">Tell them when I check in</p>
       <div className="bg-card border border-border rounded-2xl divide-y divide-border/60">
         {(f.followers || []).map((p) => (
-          <div key={p.email} className="flex items-center gap-2 px-3.5 py-2.5">
+          <div key={keyOf(p)} className="flex items-center gap-2 px-3.5 py-2.5">
             <span className="flex-1 min-w-0">
-              <span className="block font-body text-[13.5px] text-foreground truncate">{p.name || p.email}</span>
-              {p.name && <span className="block font-body text-[11.5px] text-muted-foreground truncate">{p.email}</span>}
+              <span className="block font-body text-[13.5px] text-foreground truncate">{p.name || (p.phone ? prettyPhone(p.phone) : p.email)}</span>
+              {p.name && <span className="block font-body text-[11.5px] text-muted-foreground truncate">{p.phone ? prettyPhone(p.phone) : p.email}</span>}
             </span>
-            <button onClick={() => saveFollow({ followers: (f.followers || []).filter((x) => x.email !== p.email) })} aria-label={`Remove ${p.name || p.email}`} className="p-1 text-muted-foreground/70"><X className="w-4 h-4" /></button>
+            {p.phone
+              ? <span className="inline-flex items-center gap-1 font-body text-[11px] px-2 py-0.5 rounded-full bg-[#F2EAE0] text-[#8A5E2C]"><MessageCircle className="w-3 h-3" /> Text</span>
+              : <span className="inline-flex items-center gap-1 font-body text-[11px] px-2 py-0.5 rounded-full bg-[#ECE7E0] text-foreground"><Mail className="w-3 h-3" /> Email</span>}
+            <button onClick={() => saveFollow({ followers: (f.followers || []).filter((x) => keyOf(x) !== keyOf(p)) })} aria-label={`Remove ${p.name || keyOf(p)}`} className="p-1 text-muted-foreground/70"><X className="w-4 h-4" /></button>
+          </div>
+        ))}
+        {appFollowers.map((p, i) => (
+          <div key={`app-${i}`} className="flex items-center gap-2 px-3.5 py-2.5">
+            <span className="flex-1 min-w-0">
+              <span className="block font-body text-[13.5px] text-foreground truncate">{p.name || "Someone"}</span>
+              <span className="block font-body text-[11.5px] text-muted-foreground">Follows in Guía</span>
+            </span>
+            <span className="inline-flex items-center gap-1 font-body text-[11px] px-2 py-0.5 rounded-full bg-[#E8EDDD] text-[#4E5A2E]"><Sun className="w-3 h-3" /> In Guía</span>
           </div>
         ))}
         {adding ? (
           <div className="px-3.5 py-3 space-y-2">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Mom" className="w-full bg-secondary border border-border rounded-xl px-3 h-10 text-[14px] outline-none" />
-            <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" placeholder="Email" className="w-full bg-secondary border border-border rounded-xl px-3 h-10 text-[14px] outline-none" />
+            <input value={contact} onChange={(e) => setContact(e.target.value)} type="text" inputMode="email" autoComplete="off" placeholder="Phone number or email" className="w-full bg-secondary border border-border rounded-xl px-3 h-10 text-[14px] outline-none" />
+            <p className="font-body text-[11px] text-muted-foreground">A phone number gets a text from your Messages app when you check in.</p>
             <div className="flex gap-2">
               <button onClick={add} className="flex-1 h-9 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px]">Add</button>
               <button onClick={() => setAdding(false)} className="px-3 text-[13px] text-muted-foreground">Cancel</button>
@@ -208,7 +240,7 @@ function FollowSettings({ trip, f, onClose, saveFollow }) {
   );
 }
 
-function CheckInSheet({ initialLabel, followers, onClose, onDone }) {
+function CheckInSheet({ initialLabel, texters = [], inGuia = 0, onClose, onDone }) {
   const [label, setLabel] = useState(initialLabel);
   const [note, setNote] = useState("");
   const [pos, setPos] = useState(null);
@@ -287,8 +319,13 @@ function CheckInSheet({ initialLabel, followers, onClose, onDone }) {
       <button onClick={submit} disabled={saving || (!pos && !locErr)}
         className="w-full mt-4 h-11 rounded-2xl bg-[#2E2A27] text-[#F7F3EC] font-body text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-60">
         {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-        Check in{followers ? ` · emails ${followers} ${followers === 1 ? "person" : "people"}` : ""}
+        {texters.length ? `Check in & text ${texters.length === 1 ? (texters[0].name || "1 person") : `${texters.length} people`}` : "Check in"}
       </button>
+      {(texters.length > 0 || inGuia > 0) && (
+        <p className="font-body text-[11.5px] text-muted-foreground text-center mt-1.5">
+          {[texters.length ? "Your Messages app opens next. Tap Send." : "", inGuia ? `${inGuia} ${inGuia === 1 ? "person sees" : "people see"} it in Guía.` : ""].filter(Boolean).join(" ")}
+        </p>
+      )}
     </Sheet>
   );
 }

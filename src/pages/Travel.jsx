@@ -12,6 +12,7 @@ import PastJourneyCard from "@/components/journeys/PastJourneyCard";
 import NewJourneySheet from "@/components/journeys/NewJourneySheet";
 import CoverCustomizer from "@/components/journeys/CoverCustomizer";
 import KnowBeforeYouGo from "@/components/travel/KnowBeforeYouGo";
+import FollowingSection from "@/components/journeys/FollowingSection";
 import { Plus, Search, Plane } from "lucide-react";
 import { parseISO } from "date-fns";
 import { computePlanningProgress } from "@/lib/journeyAi";
@@ -267,6 +268,7 @@ export default function Travel() {
       </div>
 
       <div className="px-4 md:px-8 pt-4 pb-10 space-y-4">
+        {!q && <FollowingSection />}
         {trips.length === 0 ? (
           <div className="text-center py-20">
             <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mx-auto mb-4">

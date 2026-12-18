@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster"
 import LoadingMark from "@/components/LoadingMark";
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useParams, useNavigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -128,6 +128,7 @@ const AuthenticatedApp = () => {
         <Route path="/business" element={<Work />} />
         <Route path="/finance" element={<Finance />} />
         <Route path="/travel" element={<Travel />} />
+        <Route path="/follow/:token" element={<FollowRoute />} />
         <Route path="/calendar" element={<CalendarPage />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/recap" element={<Recap />} />
@@ -143,6 +144,12 @@ const AuthenticatedApp = () => {
     </Routes>
   );
 };
+
+function FollowRoute() {
+  const { token } = useParams();
+  const navigate = useNavigate();
+  return <FamilyFollow token={token} inApp onBack={() => navigate("/travel")} />;
+}
 
 // A family member opening a shared trip link: no sign-in, no app chrome.
 const followToken = (() => {
