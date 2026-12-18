@@ -30,7 +30,7 @@ export default function Travel() {
   const [showCover, setShowCover] = useState(null);
   const [showSearch, setShowSearch] = useState(false);
   const [query, setQuery] = useState("");
-  const [viewTab, setViewTab] = useState("current");
+  const [moreTab, setMoreTab] = useState("upcoming");
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [knowData, setKnowData] = useState(null);
@@ -217,7 +217,6 @@ export default function Travel() {
   const undated = active.filter((t) => !t.start_date && t.id !== current?.id);
   const upcoming = [...upcomingSorted.filter((t) => t.id !== current?.id), ...undated].slice(0, 6);
   const pastAll = trips.filter((t) => t.status === "completed");
-  const past = pastAll.slice(0, 4);
 
   const q = query.trim().toLowerCase();
   const matches = (t) =>
@@ -294,23 +293,7 @@ export default function Travel() {
           </div>
         ) : (
           <>
-            {viewTab === "past" && (
-              <button onClick={() => setViewTab("current")} className="font-body text-[13px] text-muted-foreground hover:text-foreground">← Back</button>
-            )}
-
-            {viewTab === "past" ? (
-              pastAll.length > 0 ? (
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {pastAll.map((trip) => (
-                    <PastJourneyCard key={trip.id} trip={trip} onOpen={() => openTrip(trip, "Itinerary")} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-16">
-                  <p className="font-body text-[14px] text-muted-foreground">No past journeys yet.</p>
-                </div>
-              )
-            ) : (
+            {(
               <>
                 {current ? (
                   <>
@@ -331,40 +314,39 @@ export default function Travel() {
                     <p className="font-body text-[14px] text-muted-foreground">No current journey. Create one to begin planning.</p>
                   </div>
                 )}
-                {upcoming.length > 0 && (
+                {(upcoming.length > 0 || pastAll.length > 0) && (
                   <section>
-                    <h2 className="font-heading text-[17px] text-foreground leading-tight mb-3">Also coming up</h2>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                      {upcoming.map((trip) => (
-                        <JourneyCard key={trip.id} trip={trip} progress={computePlanningProgress(trip)} onOpen={() => openTrip(trip, "Itinerary")} />
-                      ))}
+                    <div className="flex items-center justify-between gap-3 mb-3">
+                      <h2 className="font-heading text-[18px] text-foreground leading-tight">More journeys</h2>
+                      <div className="flex bg-[#ECE6DC] rounded-full p-[3px]" role="tablist">
+                        {[["upcoming", "Upcoming", upcoming.length], ["past", "Past", pastAll.length]].map(([k, label, n]) => (
+                          <button key={k} role="tab" aria-selected={moreTab === k} onClick={() => setMoreTab(k)}
+                            className={`px-3 py-1.5 rounded-full font-body text-[12.5px] transition-colors ${moreTab === k ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>
+                            {label} · {n}
+                          </button>
+                        ))}
+                      </div>
                     </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5">
+                      {moreTab === "upcoming"
+                        ? upcoming.map((trip) => (
+                          <JourneyCard key={trip.id} trip={trip} progress={computePlanningProgress(trip)} onOpen={() => openTrip(trip, "Itinerary")} />
+                        ))
+                        : pastAll.map((trip) => (
+                          <PastJourneyCard key={trip.id} trip={trip} onOpen={() => openTrip(trip, "Itinerary")} />
+                        ))}
+                      {moreTab === "upcoming" && upcoming.length % 2 === 0 && upcoming.length > 0 ? null : moreTab === "upcoming" && (
+                        <button onClick={() => setShowAdd(true)} className="aspect-[3/4] rounded-[18px] border border-dashed border-[#CFC5B8] flex flex-col items-center justify-center gap-1 text-muted-foreground font-body text-[12.5px] hover:bg-secondary/40">
+                          <Plus className="w-5 h-5" strokeWidth={1.6} /> Plan a trip
+                        </button>
+                      )}
+                    </div>
+                    {moreTab === "past" && pastAll.length === 0 && (
+                      <p className="font-body text-[13px] text-muted-foreground">Finished trips will show up here.</p>
+                    )}
                   </section>
                 )}
               </>
-            )}
-
-            {/* Past Journeys — always visible */}
-            {viewTab !== "past" && past.length > 0 && (
-              <section>
-                <div className="flex items-end justify-between mb-3">
-                  <h2 className="font-heading text-[17px] text-foreground leading-tight">Past journeys</h2>
-                  {pastAll.length > 4 && (
-                    <button onClick={() => setViewTab("past")} className="font-body text-[12px] font-medium text-[#A7773F] inline-flex items-center gap-0.5 transition-colors">
-                      View all →
-                    </button>
-                  )}
-                </div>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {past.map((trip) => (
-                    <PastJourneyCard
-                      key={trip.id}
-                      trip={trip}
-                      onOpen={() => openTrip(trip, "Itinerary")}
-                    />
-                  ))}
-                </div>
-              </section>
             )}
           </>
         )}

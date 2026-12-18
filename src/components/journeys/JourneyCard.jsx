@@ -9,7 +9,7 @@ export default function JourneyCard({ trip, progress, onOpen }) {
   return (
     <button
       onClick={onOpen}
-      className="relative flex-shrink-0 w-[180px] h-[240px] rounded-2xl overflow-hidden text-left group shadow-[0_12px_32px_-20px_rgba(0,0,0,0.35)]"
+      className="relative w-full aspect-[3/4] rounded-[18px] overflow-hidden text-left group shadow-[0_12px_32px_-20px_rgba(0,0,0,0.35)]"
     >
       {trip.hero_image_url ? (
         <AdjustableImage src={trip.hero_image_url} pos={trip.hero_image_pos} className="absolute inset-0" />
