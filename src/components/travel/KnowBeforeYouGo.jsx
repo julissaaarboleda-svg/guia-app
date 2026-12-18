@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Sun, DollarSign, Bus, IdCard, ShieldCheck, X, ExternalLink } from "lucide-react";
+import { Sun, DollarSign, Bus, IdCard, ShieldCheck, X, ExternalLink, ChevronDown } from "lucide-react";
 import { format } from "date-fns";
 import { getTripWeather } from "@/lib/packingAi";
 import { getUsdRate, currencyCode, formatRate } from "@/lib/countryInfo";
@@ -20,26 +20,33 @@ function safetyTone(level) {
   return "bg-[#F8E3DC] text-[#8A3B22]";
 }
 
-function InfoCard({ Icon, title, badge, badgeClass, points, loading }) {
+// One row per topic, closed by default so the page stays calm; tap to open.
+function InfoRow({ Icon, title, badge, badgeClass, points, loading, open, onToggle, first }) {
+  const hint = !badge && points?.length ? `${points.length} tip${points.length !== 1 ? "s" : ""}` : "";
   return (
-    <div className="bg-card border border-border rounded-2xl px-3.5 py-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-body text-[13.5px] font-medium text-foreground flex items-center gap-1.5">
-          <Icon className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} /> {title}
+    <div className={first ? "" : "border-t border-border/60"}>
+      <button onClick={onToggle} className="w-full flex items-center gap-2 px-3.5 py-3 text-left" aria-expanded={open}>
+        <Icon className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />
+        <span className="font-body text-[13.5px] font-medium text-foreground flex-shrink-0">{title}</span>
+        <span className="flex-1 min-w-0 flex justify-end">
+          {loading ? (
+            <span className="h-3 w-24 rounded bg-secondary animate-pulse" />
+          ) : badge ? (
+            <span className={`font-body text-[11px] px-2 py-0.5 rounded-full truncate ${badgeClass}`}>{badge}</span>
+          ) : hint ? (
+            <span className="font-body text-[11.5px] text-muted-foreground">{hint}</span>
+          ) : null}
         </span>
-        {badge && <span className={`font-body text-[11px] px-2 py-0.5 rounded-full text-right ${badgeClass}`}>{badge}</span>}
-      </div>
-      {loading ? (
-        <div className="mt-2 space-y-1.5">
-          <div className="h-3 w-4/5 rounded bg-secondary animate-pulse" />
-          <div className="h-3 w-3/5 rounded bg-secondary animate-pulse" />
-        </div>
-      ) : points?.length ? (
-        <ul className="mt-2 space-y-1 font-body text-[13px] text-foreground/80 leading-snug list-disc pl-4 marker:text-[#A7773F]">
-          {points.map((p, i) => <li key={i}>{p}</li>)}
-        </ul>
-      ) : (
-        <p className="mt-1.5 font-body text-[12.5px] text-muted-foreground">Check the official page below.</p>
+        <ChevronDown className={`w-4 h-4 text-muted-foreground/60 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && !loading && (
+        points?.length ? (
+          <ul className="px-3.5 pb-3 -mt-1 space-y-1 font-body text-[13px] text-foreground/80 leading-snug list-disc pl-[38px] marker:text-[#A7773F]">
+            {points.map((p, i) => <li key={i}>{p}</li>)}
+          </ul>
+        ) : (
+          <p className="px-3.5 pb-3 -mt-1 pl-[38px] font-body text-[12.5px] text-muted-foreground">Check the official page below.</p>
+        )
       )}
     </div>
   );
@@ -47,6 +54,7 @@ function InfoCard({ Icon, title, badge, badgeClass, points, loading }) {
 
 export default function KnowBeforeYouGo({ trip, know, loading, error }) {
   const [open, setOpen] = useState(null);
+  const [row, setRow] = useState(null);
   const [weather, setWeather] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(true);
 
@@ -98,13 +106,13 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
         </button>
       </div>
 
-      <div className="mt-2 space-y-2">
-        <InfoCard Icon={IdCard} title={know?.domestic ? "ID" : "Visa"} loading={loading}
+      <div className="mt-2 bg-card border border-border rounded-2xl overflow-hidden">
+        <InfoRow first Icon={IdCard} title={know?.domestic ? "ID" : "Visa"} loading={loading} open={row === "visa"} onToggle={() => setRow(row === "visa" ? null : "visa")}
           badge={know?.visa?.status} badgeClass={visaTone(know?.visa?.status || "")} points={know?.visa?.points} />
-        <InfoCard Icon={ShieldCheck} title="Safety" loading={loading}
+        <InfoRow Icon={ShieldCheck} title="Safety" loading={loading} open={row === "safety"} onToggle={() => setRow(row === "safety" ? null : "safety")}
           badge={know?.safety?.level ? `Level ${know.safety.level}${know.safety.label ? ` · ${know.safety.label}` : ""}` : ""}
           badgeClass={safetyTone(know?.safety?.level || 0)} points={know?.safety?.points} />
-        <InfoCard Icon={Bus} title="Getting around" loading={loading} points={know?.transport?.points} />
+        <InfoRow Icon={Bus} title="Getting around" loading={loading} open={row === "transport"} onToggle={() => setRow(row === "transport" ? null : "transport")} points={know?.transport?.points} />
       </div>
       {(know || error) && !loading && (
         <p className="mt-2 font-body text-[11px] text-muted-foreground">
