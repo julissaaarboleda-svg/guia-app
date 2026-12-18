@@ -16,7 +16,7 @@ import { Plus, Search, Plane } from "lucide-react";
 import { parseISO } from "date-fns";
 import { computePlanningProgress } from "@/lib/journeyAi";
 import { getCachedExplore, setCachedExplore } from "@/lib/exploreAi";
-import { getCountryInfo, buildKnowBeforeYouGo } from "@/lib/countryInfo";
+import { lookupKnowBeforeYouGo, KNOW_VERSION } from "@/lib/countryInfo";
 
 export default function Travel() {
   const [trips, setTrips] = useState([]);
@@ -143,12 +143,14 @@ export default function Travel() {
     const city = (cur.cities || [])[0] || cur.country || "";
     if (!city) { setKnowData(null); return; }
     const cached = getCachedExplore(cur.id, city);
-    if (cached?.know) { setKnowData(cached.know); setKnowLoading(false); setKnowError(false); return; }
+    if (cached?.know?.v === KNOW_VERSION) { setKnowData(cached.know); setKnowLoading(false); setKnowError(false); return; }
     // Second-level cache: saved on the trip itself, so once any device
     // successfully generates this, every device (and every future reload)
     // loads it instantly with no re-fetch.
+    // Saved on the trip itself, so every device loads it instantly. Looked up
+    // again after two weeks, since entry rules and advisories change.
     const saved = cur.explore_know;
-    if (saved && saved.city === city && saved.know) {
+    if (saved && saved.city === city && saved.know?.v === KNOW_VERSION && Date.now() - (saved.know.at || 0) < 14 * 86400000) {
       setKnowData(saved.know);
       setKnowLoading(false);
       setKnowError(false);
@@ -156,23 +158,19 @@ export default function Travel() {
       return;
     }
     setKnowLoading(true); setKnowData(null); setKnowError(false);
-    getCountryInfo(cur.country)
-      .then((countryInfo) => {
+    lookupKnowBeforeYouGo({ country: cur.country, city: city.split(",")[0].trim() })
+      .then((know) => {
         if (!alive) return;
-        const know = buildKnowBeforeYouGo(cur.country, countryInfo);
         setKnowData(know);
         setKnowLoading(false);
-        // Don't remember a failed lookup — otherwise "unavailable" would stick forever.
-        if (!countryInfo) return;
         setCachedExplore(cur.id, city, { know });
-        const payload = { city, know, generatedAt: Date.now() };
-        ent.Trip.update(cur.id, { explore_know: payload })
+        ent.Trip.update(cur.id, { explore_know: { city, know, generatedAt: Date.now() } })
           .then((updated) => {
             setTrips((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
           })
           .catch((err) => console.error("Failed to save explore_know to trip:", err));
       })
-      .catch((err) => { console.error("getCountryInfo failed:", err); if (alive) { setKnowLoading(false); setKnowError(true); } });
+      .catch((err) => { console.error("Know before you go lookup failed:", err); if (alive) { setKnowLoading(false); setKnowError(true); } });
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trips]);

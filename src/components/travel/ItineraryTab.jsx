@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { Edit2, Check, X, Plus, Trash, Calendar, MapPin, MoreVertical, FileText } from "lucide-react";
+import { Edit2, Check, X, Plus, Trash, Calendar, MapPin, MoreVertical, Sun, FileUp, ChevronRight } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
@@ -79,7 +79,9 @@ function todayIndex(itinerary, preferredDate) {
   return idx >= 0 ? idx : 0;
 }
 
-export default function ItineraryTab({ trip, onUpdate, cityOrder, initialDate, initialAdd }) {
+const PLAN_HINTS = { flight: "Getting there", hotel: "Where you'll sleep", restaurant: "A table booked", activity: "Tours, events, plans" };
+
+export default function ItineraryTab({ trip, onUpdate, cityOrder, initialDate, initialAdd, onGoToTab }) {
   const [itinerary, setItinerary] = useState(trip.itinerary || []);
   const [activeIdx, setActiveIdx] = useState(() => todayIndex(trip.itinerary || [], initialDate));
   const [dayView, setDayView] = useState("schedule"); // "schedule" | "notes"
@@ -630,20 +632,40 @@ Only include real travel/booking/event items. Return as { activities: [...] }.`,
               })}
             </div>
           ) : (
-            <div className="bg-card border border-dashed border-border rounded-2xl p-5 text-center">
-              <p className="font-heading text-base text-foreground mb-3">Start this day</p>
-              <div className="flex flex-wrap gap-2 justify-center">
+            <div className="bg-card border border-border rounded-2xl px-4 py-5">
+              <div className="text-center mb-4">
+                <span className="inline-flex w-10 h-10 rounded-full bg-[#F2EAE0] text-[#A7773F] items-center justify-center">
+                  <Sun className="w-5 h-5" strokeWidth={1.7} />
+                </span>
+                <p className="font-heading text-[20px] text-foreground mt-1.5 leading-tight">Plan this day</p>
+                <p className="font-body text-[12.5px] text-muted-foreground mt-0.5">
+                  {day?.date ? format(parseISO(day.date), "EEEE") : "This day"}{city ? ` in ${city.split("→").pop().trim()}` : ""}. What's happening?
+                </p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
                 {ADD_TYPES.filter((t) => t.key !== "note").map(({ key, label, Icon }) => (
-                  <button key={key} onClick={() => pickAddType(key)} className="inline-flex items-center gap-1.5 bg-[#F0E6D6] text-[#8B6B3E] rounded-full px-3.5 py-2 text-[13px] font-medium">
-                    <Icon className="w-3.5 h-3.5" strokeWidth={1.8} /> {label}
+                  <button key={key} onClick={() => pickAddType(key)} className="text-left bg-background rounded-2xl px-3 py-3 hover:bg-secondary/60 transition-colors">
+                    <Icon className="w-5 h-5 text-[#A7773F]" strokeWidth={1.7} />
+                    <span className="block font-body text-[14px] font-medium text-foreground mt-1.5">{label}</span>
+                    <span className="block font-body text-[11.5px] text-muted-foreground">{PLAN_HINTS[key]}</span>
                   </button>
                 ))}
               </div>
-              <label className={`inline-flex items-center gap-1.5 mt-3 text-[12px] text-muted-foreground ${importing ? "opacity-60" : "cursor-pointer hover:text-foreground"}`}>
-                <FileText className="w-3.5 h-3.5" /> {importing ? "Reading your file…" : "or import from an email or PDF"}
-                <input type="file" className="hidden" disabled={importing} accept=".pdf,.txt,.doc,.docx,.html,.htm,.csv,.json,image/*"
+              <label className={`mt-3 flex items-center gap-2.5 px-3 py-2.5 border border-dashed border-border rounded-2xl ${importing ? "opacity-60" : "cursor-pointer hover:bg-secondary/40"}`}>
+                <FileUp className="w-[18px] h-[18px] text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-body text-[13px] text-foreground">{importing ? "Reading your file…" : "Import a confirmation"}</span>
+                  <span className="block font-body text-[11px] text-muted-foreground">Email, PDF or screenshot</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-muted-foreground/60" />
+                <input type="file" className="hidden" disabled={importing} accept=".pdf,.txt,.doc,.docx,.html,.htm,.csv,.json,image/*,image/heic,image/heif,.heic,.heif"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f); e.target.value = ""; }} />
               </label>
+              {onGoToTab && (
+                <button onClick={() => onGoToTab("About")} className="block mx-auto mt-3 font-body text-[12px] text-[#A7773F] hover:opacity-80">
+                  Need ideas? See Explore{city ? ` for ${city.split("→").pop().trim()}` : ""} →
+                </button>
+              )}
             </div>
           )}
 

@@ -500,7 +500,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
 
         {/* Tab content */}
         <div className="pt-5">
-          {tab === "Itinerary" && <ItineraryTab trip={trip} onUpdate={onUpdate} cityOrder={orderedCities} initialDate={initialDate} initialAdd={initialAdd} />}
+          {tab === "Itinerary" && <ItineraryTab trip={trip} onUpdate={onUpdate} cityOrder={orderedCities} initialDate={initialDate} initialAdd={initialAdd} onGoToTab={setTab} />}
 
           {tab === "Packing" && <PackingTab trip={trip} onUpdate={onUpdate} />}
 
