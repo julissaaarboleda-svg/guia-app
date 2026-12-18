@@ -517,7 +517,7 @@ export default function Notes({ placesOnly = false }) {
       ent.SavedPlace.update(id, { ...rest, lat: c.lat, lng: c.lng }).catch(() => {});
     });
   }, [savedPlaces]);
-  const openAddPlace = (hit) => setPlaceForm({ name: "", type: "", address: "", place_id: "", maps_url: "", photo_url: "", photo_credit: "", notes: "", visited: false, rating: 0, visited_on: "", source_url: "", source_kind: "", website_url: "", instagram_url: "", tiktok_url: "" , _hit: hit && hit.placeId ? hit : undefined });
+  const openAddPlace = (hit) => setPlaceForm({ name: "", type: "", address: "", place_id: "", maps_url: "", photo_url: "", photo_credit: "", notes: "", visited: false, rating: 0, visited_on: "", source_url: "", source_kind: "", website_url: "", instagram_url: "", tiktok_url: "" , _hit: hit && hit.placeId ? hit : undefined, _link: !!(hit && hit.link) });
   const openEditPlace = (p) => { setPlaceMenu(null); setPlaceForm({ id: p.id, name: p.name || "", type: p.type || "", address: p.address || "", place_id: p.place_id || "", maps_url: p.maps_url || "", photo_url: p.photo_url || "", photo_credit: p.photo_credit || "", notes: p.notes || "", visited: !!p.visited, rating: Number(p.rating) || 0, visited_on: p.visited_on || "", source_url: p.source_url || "", source_kind: p.source_kind || "", website_url: p.website_url || "", instagram_url: p.instagram_url || "", tiktok_url: p.tiktok_url || "" }); };
 
   // A place a friend shared (public details only) becomes your own saved place.
@@ -1018,7 +1018,7 @@ export default function Notes({ placesOnly = false }) {
         socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} startOpen={socialOpen} toast={toast} />}
       />
       {placesOnly
-        ? <SpotlightTour id="places" ready={!loading} />
+        ? <SpotlightTour id="places-2" ready={!loading} />
         : <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />}
       <NewCollectionSheet
         open={showNewCollection}
@@ -1157,7 +1157,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
   const [nameHits, setNameHits] = useState([]);
   const [nameSearching, setNameSearching] = useState(false);
   const [typedName, setTypedName] = useState(false);
-  const [showLink, setShowLink] = useState(false);
+  const [showLink, setShowLink] = useState(() => !!form?._link);
   const [moreTypes, setMoreTypes] = useState(false);
   const [extras, setExtras] = useState(() => !!(form?.id && (form.visited || form.website_url || form.instagram_url || form.tiktok_url)));
   const [manual, setManual] = useState(false);
@@ -1256,7 +1256,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative w-full sm:max-w-sm bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-border max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <p className="font-heading text-lg text-foreground">{form.id ? "Edit place" : "Save a place"}</p>
+          <p className="font-heading text-lg text-foreground">{form.id ? "Edit place" : form._link && !chosen ? "Add from a link" : "Save a place"}</p>
           <button onClick={onClose} aria-label="Close" className="w-8 h-8 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
             <X className="w-4 h-4" />
           </button>
@@ -1264,7 +1264,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
         <div className="px-5 pb-6 pt-2 space-y-3">
           {!chosen && (
             <>
-              <div className="relative">
+              {!form._link && <div className="relative">
                 <div className="flex items-center gap-2 bg-secondary border border-border rounded-xl px-3.5">
                   <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
                   <input
@@ -1295,9 +1295,10 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
                     Not listed? Save “{form.name.trim()}” by hand
                   </button>
                 )}
-              </div>
+              </div>}
               {showLink ? (
                 <LinkPlaceImport
+                  bare={!!form._link}
                   onPickOne={(p, src) => { patch({ source_url: src?.url || "", source_kind: src?.kind || "", notes: p.why ? cleanNote(`From the post: "${p.why}"`) || formRef.current.notes : formRef.current.notes }); choosePlace({ placeId: p.placeId, name: p.name, secondary: p.address, types: p.types }); }}
                   onSaveMany={onSaveMany} />
               ) : (

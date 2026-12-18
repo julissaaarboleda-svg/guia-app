@@ -3,7 +3,7 @@ import BoardsTab from "@/components/notes/boards/BoardsTab";
 import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
 import SpotlightTour from "@/components/tour/SpotlightTour";
-import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus } from "lucide-react";
+import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus, Link2 } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
 import PostIdeasTile from "@/components/posts/PostIdeasTile";
 import CollectionCard, { collectionColor, TILE } from "./CollectionCard";
@@ -280,7 +280,7 @@ export default function NotesLanding({
   const viewCount = view === "notes" ? plainNotes.length : view === "checklists" ? checklistNotes.length : view === "boards" ? boardCount : savedPlaces.length;
   const countWord = { notes: ["note", "notes"], checklists: ["checklist", "checklists"], boards: ["board", "boards"], places: ["place", "places"] }[view];
   const addLabel = { notes: "Note", checklists: "Checklist", boards: "Board", places: "Place" }[view];
-  const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : view === "boards" ? setNewBoard((n) => n + 1) : onAddPlace());
+  const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : view === "boards" ? setNewBoard((n) => n + 1) : onAddPlace({ link: true }));
 
   // The same header as every other tab: title, italic line, count on the right.
   const countEl = !loading ? <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span> : null;
@@ -324,7 +324,7 @@ export default function NotesLanding({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={view === "places" ? "Search or add a place…" : view === "checklists" ? "Search checklists…" : view === "boards" ? "Search boards…" : "Search notes…"}
+            placeholder={view === "places" ? "Search or add…" : view === "checklists" ? "Search checklists…" : view === "boards" ? "Search boards…" : "Search notes…"}
             className="flex-1 min-w-0 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
           />
         </div>
@@ -347,10 +347,12 @@ export default function NotesLanding({
         <button
           data-tour="notes-new"
           onClick={onAdd}
-          aria-label={`New ${addLabel.toLowerCase()}`}
+          aria-label={view === "places" ? "Paste a TikTok, Instagram or Maps link" : `New ${addLabel.toLowerCase()}`}
           className="h-10 pl-3 pr-4 rounded-full bg-[#2E2A27] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
         >
-          <Plus className="w-4 h-4" strokeWidth={2} /> New
+          {view === "places"
+            ? <><Link2 className="w-4 h-4" strokeWidth={2} /> Paste link</>
+            : <><Plus className="w-4 h-4" strokeWidth={2} /> New</>}
         </button>
       </div>
 

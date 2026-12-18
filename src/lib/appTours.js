@@ -74,10 +74,10 @@ export const TOURS = {
     { target: "cal-posts-month", title: "Tap a day", body: "Days with a post show its photo. Tap one to see the caption, sound and shoot spot, copy it for posting, or mark it posted. A small camera marks shoot days." },
     { target: "cal-posts-add", title: "Plan the next one", body: "Add post puts it on a day. Clear the date to keep it as an idea in Notes until you're ready." },
   ],
-  places: [
+  "places-2": [
     { target: "places-map", title: "Your map", body: "Every saved place gets a pin. Olive pins are places you've been. Tap a pin to open the place." },
-    { target: "notes-new", title: "Save a place", body: "Paste a TikTok, Instagram or Maps link, or type a name, and Guía finds it.", round: true },
-    { target: "notes-search", title: "Find one", body: "Search by name, or use the filter next to it to narrow by city or type.", round: true },
+    { target: "notes-search", title: "Find or add a place", body: "Search shows your saved places first, then new ones you can add with +. The city chip keeps results in one city.", round: true },
+    { target: "notes-new", title: "Two ways to save a place", body: "Have a TikTok or Instagram post? Tap Paste link and Guía finds the place.", round: true },
   ],
   "notes-checklist": [
     { target: "list-add", title: "Add items", body: "Type an item and tap +. Tap an item to check it off." },

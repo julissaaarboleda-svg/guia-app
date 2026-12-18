@@ -22,7 +22,7 @@ export async function imagePayload(file) {
 
 // Top of "Save a place": paste a TikTok / Instagram / Maps link (or add a
 // screenshot) and Guía finds the places in it.
-export default function LinkPlaceImport({ onPickOne, onSaveMany }) {
+export default function LinkPlaceImport({ onPickOne, onSaveMany, bare = false }) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -106,9 +106,10 @@ export default function LinkPlaceImport({ onPickOne, onSaveMany }) {
   }
 
   return (
-    <div className="rounded-2xl border border-[#A7773F]/50 bg-[#FBF8F3] p-3">
+    <div className={bare ? "" : "rounded-2xl border border-[#A7773F]/50 bg-[#FBF8F3] p-3"}>
+      {bare ? <p className="text-[12.5px] text-muted-foreground mb-2.5">TikTok, Instagram or Google Maps. In the app, tap Share, then Copy link.</p> : <>
       <p className="text-[13px] text-foreground">Add from a TikTok, Instagram or Maps link</p>
-      <p className="text-[11.5px] text-muted-foreground mb-2">In the app, tap Share, then Copy link.</p>
+      <p className="text-[11.5px] text-muted-foreground mb-2">In the app, tap Share, then Copy link.</p></>}
       <div className="flex gap-2">
         <div className="flex-1 min-w-0 flex items-center gap-2 bg-card border border-border rounded-xl px-3 h-10">
           <Link2 className="w-4 h-4 text-muted-foreground flex-shrink-0" />
@@ -120,7 +121,7 @@ export default function LinkPlaceImport({ onPickOne, onSaveMany }) {
         {link.trim() ? (
           <button type="button" onClick={() => fromLink()} disabled={busy} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] disabled:opacity-60">Find</button>
         ) : (
-          <button type="button" onClick={paste} disabled={busy} className="h-10 px-3 rounded-xl border border-[#A7773F] text-[#8A5F2F] text-[13px] inline-flex items-center gap-1.5 disabled:opacity-60">
+          <button type="button" onClick={paste} disabled={busy} className="h-10 px-3 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] inline-flex items-center gap-1.5 disabled:opacity-60">
             <ClipboardPaste className="w-4 h-4" />Paste
           </button>
         )}
