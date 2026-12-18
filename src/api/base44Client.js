@@ -362,12 +362,12 @@ async function LinkPreview({ url }) {
 // Places) — same Google Places API key as GetPlacePhoto, different endpoint.
 // kind "place" = looking for a business by name (cities and streets go last).
 // Results lean toward the user's home city when one is set for the weather.
-async function SearchPlacesAutocomplete({ input, kind }) {
+async function SearchPlacesAutocomplete({ input, kind, city }) {
   const headers = await authHeaders();
   let near = null;
   try { const wp = JSON.parse(localStorage.getItem("guia:nav-prefs") || "null")?.weather_place; if (wp && Number.isFinite(+wp.lat) && Number.isFinite(+wp.lon)) near = { lat: +wp.lat, lon: +wp.lon }; } catch { /* optional */ }
   const res = await checkOk(
-    await fetch(`${API_BASE}/places-autocomplete`, { method: "POST", headers, body: JSON.stringify({ input, kind, near }) })
+    await fetch(`${API_BASE}/places-autocomplete`, { method: "POST", headers, body: JSON.stringify({ input, kind, near, city: city || "" }) })
   );
   return res.json(); // { predictions: [{ description, placeId }] }
 }

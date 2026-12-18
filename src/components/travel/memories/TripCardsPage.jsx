@@ -171,7 +171,7 @@ function RouteArt({ points, loading, pendingRef }) {
       for (let tx = Math.floor(tlx / TILE); tx <= Math.floor((tlx + box.w) / TILE); tx += 1) {
         if (ty < 0 || ty >= max) continue;
         const wx = ((tx % max) + max) % max;
-        tiles.push({ key: `${z}/${tx}/${ty}`, url: `https://tile.openstreetmap.org/${z}/${wx}/${ty}.png`, left: tx * TILE - tlx, top: ty * TILE - tly });
+        tiles.push({ key: `${z}/${tx}/${ty}`, url: `https://a.basemaps.cartocdn.com/rastertiles/voyager/${z}/${wx}/${ty}.png`, left: tx * TILE - tlx, top: ty * TILE - tly });
       }
     }
     const pts = points.map((p, i) => ({ name: p.name, x: w[i].x - tlx, y: w[i].y - tly }));
@@ -227,7 +227,7 @@ function RouteArt({ points, loading, pendingRef }) {
               );
             })}
           </svg>
-          <span className="font-body" style={{ position: "absolute", right: 4, bottom: 3, fontSize: 7, color: "#5F5A52", background: "rgba(255,255,255,0.7)", padding: "1px 4px", borderRadius: 3 }}>© OpenStreetMap</span>
+          <span className="font-body" style={{ position: "absolute", right: 4, bottom: 3, fontSize: 7, color: "#5F5A52", background: "rgba(255,255,255,0.7)", padding: "1px 4px", borderRadius: 3 }}>© OpenStreetMap © CARTO</span>
         </>
       )}
     </div>

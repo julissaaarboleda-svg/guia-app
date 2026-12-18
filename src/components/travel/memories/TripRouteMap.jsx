@@ -77,8 +77,8 @@ export default function TripRouteMap({ trip }) {
         }
 
         const map = L.map(mapContainerRef.current, { zoomControl: true, attributionControl: true });
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: "© OpenStreetMap contributors",
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          attribution: "© OpenStreetMap contributors © CARTO", subdomains: "abcd",
           maxZoom: 18,
         }).addTo(map);
 

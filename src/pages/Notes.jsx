@@ -18,7 +18,7 @@ import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import {
   Plus, Trash2, List, FileText, Check, ArrowLeft, Paperclip, Pencil,
-  Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon, CalendarPlus,
+  Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon, CalendarPlus, Search, ChevronDown,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
@@ -517,7 +517,7 @@ export default function Notes({ placesOnly = false }) {
       ent.SavedPlace.update(id, { ...rest, lat: c.lat, lng: c.lng }).catch(() => {});
     });
   }, [savedPlaces]);
-  const openAddPlace = () => setPlaceForm({ name: "", type: "", address: "", place_id: "", maps_url: "", photo_url: "", photo_credit: "", notes: "", visited: false, rating: 0, visited_on: "", source_url: "", source_kind: "", website_url: "", instagram_url: "", tiktok_url: "" });
+  const openAddPlace = (hit) => setPlaceForm({ name: "", type: "", address: "", place_id: "", maps_url: "", photo_url: "", photo_credit: "", notes: "", visited: false, rating: 0, visited_on: "", source_url: "", source_kind: "", website_url: "", instagram_url: "", tiktok_url: "" , _hit: hit && hit.placeId ? hit : undefined });
   const openEditPlace = (p) => { setPlaceMenu(null); setPlaceForm({ id: p.id, name: p.name || "", type: p.type || "", address: p.address || "", place_id: p.place_id || "", maps_url: p.maps_url || "", photo_url: p.photo_url || "", photo_credit: p.photo_credit || "", notes: p.notes || "", visited: !!p.visited, rating: Number(p.rating) || 0, visited_on: p.visited_on || "", source_url: p.source_url || "", source_kind: p.source_kind || "", website_url: p.website_url || "", instagram_url: p.instagram_url || "", tiktok_url: p.tiktok_url || "" }); };
 
   // A place a friend shared (public details only) becomes your own saved place.
@@ -1045,6 +1045,7 @@ export default function Notes({ placesOnly = false }) {
       {groupSheetEl}
       {shareListEl}
       <PlaceFormSheet
+        key={placeForm ? placeForm.id || "new" : "closed"}
         form={placeForm}
         onChange={setPlaceForm}
         onClose={() => setPlaceForm(null)}
@@ -1156,6 +1157,11 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
   const [nameHits, setNameHits] = useState([]);
   const [nameSearching, setNameSearching] = useState(false);
   const [typedName, setTypedName] = useState(false);
+  const [showLink, setShowLink] = useState(false);
+  const [moreTypes, setMoreTypes] = useState(false);
+  const [extras, setExtras] = useState(() => !!(form?.id && (form.visited || form.website_url || form.instagram_url || form.tiktok_url)));
+  const [manual, setManual] = useState(false);
+  const scopeCity = (() => { try { const v = localStorage.getItem("guia-place-scope") || ""; return v === "Anywhere" ? "" : v; } catch { return ""; } })();
   const [suggestions, setSuggestions] = useState([]);
   const [searching, setSearching] = useState(false);
   const [filling, setFilling] = useState(false);
@@ -1172,7 +1178,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
     nameTimer.current = setTimeout(async () => {
       setNameSearching(true);
       try {
-        const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: form.name, kind: "place" });
+        const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: form.name, kind: "place", city: scopeCity });
         setNameHits(predictions || []);
       } catch { setNameHits([]); } finally { setNameSearching(false); }
     }, 300);
@@ -1197,7 +1203,13 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
     return () => clearTimeout(debounceTimer.current);
   }, [form?.address]);
 
+  // Opened from a search result: fill it in straight away.
+  useEffect(() => {
+    if (form?._hit) { const h = form._hit; patch({ _hit: undefined }); choosePlace(h); }
+  }, [form?._hit]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!form) return null;
+  const chosen = !!(form.id || form.place_id || manual || filling);
 
   const pickSuggestion = (description) => {
     patch({ address: description, place_id: "" });
@@ -1250,43 +1262,53 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
           </button>
         </div>
         <div className="px-5 pb-6 pt-2 space-y-3">
-          {!form.id && !form.place_id && !form.name && (
+          {!chosen && (
             <>
-              <LinkPlaceImport
-                onPickOne={(p, src) => { patch({ source_url: src?.url || "", source_kind: src?.kind || "", notes: p.why ? cleanNote(`From the post: "${p.why}"`) || formRef.current.notes : formRef.current.notes }); choosePlace({ placeId: p.placeId, name: p.name, secondary: p.address, types: p.types }); }}
-                onSaveMany={onSaveMany} />
-              <p className="text-center text-[11px] text-muted-foreground">or search by name</p>
-            </>
-          )}
-          {form.source_url && !form.id && (
-            <p className="text-[11.5px] text-muted-foreground">From {form.source_kind === "tiktok" ? "TikTok" : form.source_kind === "instagram" ? "Instagram" : "a link"}. Check it's right, then save.</p>
-          )}
-          <div className="relative">
-            <label className="font-body text-[12px] text-muted-foreground mb-1 block">Name</label>
-            <input
-              autoFocus={!!form.id}
-              value={form.name}
-              onChange={(e) => { setTypedName(true); patch({ name: e.target.value, place_id: "" }); }}
-              placeholder="Search a place, e.g. Nari"
-              autoComplete="off"
-              className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-[14px] text-foreground outline-none focus:border-ring transition-colors"
-            />
-            {(nameHits.length > 0 || nameSearching) && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-card border border-border rounded-xl shadow-lg z-10 py-1 max-h-60 overflow-y-auto">
-                {nameSearching && nameHits.length === 0 ? (
-                  <p className="px-3 py-2 font-body text-[12px] text-muted-foreground">Searching…</p>
-                ) : (
-                  nameHits.map((h) => (
-                    <button key={h.placeId} onClick={() => choosePlace(h)} className="w-full text-left px-3 py-2 hover:bg-secondary transition-colors">
-                      <span className="block font-body text-[13.5px] text-foreground truncate">{h.name || h.description}</span>
-                      {h.secondary && <span className="block font-body text-[11.5px] text-muted-foreground truncate">{h.secondary}</span>}
-                    </button>
-                  ))
+              <div className="relative">
+                <div className="flex items-center gap-2 bg-secondary border border-border rounded-xl px-3.5">
+                  <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
+                  <input
+                    autoFocus
+                    value={form.name}
+                    onChange={(e) => { setTypedName(true); patch({ name: e.target.value, place_id: "" }); }}
+                    placeholder={`Search a place${scopeCity ? ` in ${scopeCity}` : ""}`}
+                    autoComplete="off"
+                    className="flex-1 min-w-0 bg-transparent py-2.5 text-[14px] text-foreground outline-none"
+                  />
+                </div>
+                {(nameHits.length > 0 || nameSearching) && (
+                  <div className="mt-1 bg-card border border-border rounded-xl py-1 max-h-64 overflow-y-auto">
+                    {nameSearching && nameHits.length === 0 ? (
+                      <p className="px-3 py-2 font-body text-[12px] text-muted-foreground">Searching…</p>
+                    ) : (
+                      nameHits.map((h) => (
+                        <button key={h.placeId} onClick={() => choosePlace(h)} className="w-full text-left px-3 py-2 hover:bg-secondary transition-colors">
+                          <span className="block font-body text-[13.5px] text-foreground truncate">{h.name || h.description}</span>
+                          {h.secondary && <span className="block font-body text-[11.5px] text-muted-foreground truncate">{h.secondary}</span>}
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+                {form.name.trim().length > 1 && !nameSearching && (
+                  <button onClick={() => { setManual(true); setNameHits([]); }} className="mt-2 font-body text-[12px] text-muted-foreground hover:text-foreground">
+                    Not listed? Save “{form.name.trim()}” by hand
+                  </button>
                 )}
               </div>
-            )}
-          </div>
-
+              {showLink ? (
+                <LinkPlaceImport
+                  onPickOne={(p, src) => { patch({ source_url: src?.url || "", source_kind: src?.kind || "", notes: p.why ? cleanNote(`From the post: "${p.why}"`) || formRef.current.notes : formRef.current.notes }); choosePlace({ placeId: p.placeId, name: p.name, secondary: p.address, types: p.types }); }}
+                  onSaveMany={onSaveMany} />
+              ) : (
+                <button onClick={() => setShowLink(true)} className="w-full flex items-center justify-center gap-1.5 py-2 font-body text-[12.5px] text-[#A7773F]">
+                  <Link2 className="w-3.5 h-3.5" strokeWidth={1.8} /> Or paste a TikTok, Instagram or Maps link
+                </button>
+              )}
+            </>
+          )}
+          {chosen && (
+            <>
           {(form.photo_url || filling) && (
             <div className="relative h-32 rounded-2xl overflow-hidden bg-secondary">
               {form.photo_url && <img src={form.photo_url} alt="" className="w-full h-full object-cover" />}
@@ -1302,31 +1324,19 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
             </div>
           )}
 
-          <div>
-            <label className="font-body text-[12px] text-muted-foreground mb-1.5 block">Type</label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {PLACE_TYPES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => patch({ type: form.type === t ? "" : t })}
-                  className={`py-2 rounded-lg text-[12px] font-medium transition-colors ${
-                    form.type === t ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-secondary text-foreground hover:bg-secondary/70"
-                  }`}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          </div>
+          <input
+            value={form.name}
+            onChange={(e) => patch({ name: e.target.value })}
+            placeholder="Name"
+            className="w-full bg-transparent border-0 p-0 font-heading text-[20px] text-foreground outline-none"
+          />
           <div className="relative">
-            <label className="font-body text-[12px] text-muted-foreground mb-1 block">Address</label>
             <input
               value={form.address}
               onChange={(e) => patch({ address: e.target.value, place_id: "" })}
-              placeholder="Search worldwide…"
+              placeholder="Address"
               autoComplete="off"
-              className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-[14px] text-foreground outline-none focus:border-ring transition-colors"
+              className="w-full bg-transparent border-0 p-0 -mt-2 text-[12.5px] text-muted-foreground outline-none"
             />
             {(suggestions.length > 0 || searching) && (
               <div className="absolute left-0 right-0 bottom-full mb-1 bg-card border border-border rounded-xl shadow-lg z-10 py-1 max-h-52 overflow-y-auto">
@@ -1346,6 +1356,31 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
               </div>
             )}
           </div>
+          {form.source_url && !form.id && (
+            <p className="text-[11.5px] text-muted-foreground">From {form.source_kind === "tiktok" ? "TikTok" : form.source_kind === "instagram" ? "Instagram" : "a link"}. Check it's right, then save.</p>
+          )}
+          <div className="flex flex-wrap gap-1.5">
+            {(moreTypes ? PLACE_TYPES : [...new Set([...(form.type && PLACE_TYPES.includes(form.type) ? [form.type] : []), ...PLACE_TYPES.slice(0, 3)])]).map((t) => (
+              <button key={t} type="button" onClick={() => patch({ type: form.type === t ? "" : t })}
+                className={`px-3 py-1.5 rounded-full text-[12.5px] font-medium transition-colors ${form.type === t ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border text-foreground"}`}>
+                {t}
+              </button>
+            ))}
+            {!moreTypes && <button type="button" onClick={() => setMoreTypes(true)} className="px-3 py-1.5 rounded-full text-[12.5px] border border-border text-muted-foreground">More</button>}
+          </div>
+          <textarea
+            value={form.notes || ""}
+            onChange={(e) => patch({ notes: e.target.value })}
+            rows={2}
+            placeholder="Note: what to order, who recommended it…"
+            className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-[14px] text-foreground outline-none focus:border-ring transition-colors resize-none"
+          />
+          <button type="button" onClick={() => setExtras((v) => !v)} className="w-full flex items-center justify-between py-1 font-body text-[13px] text-muted-foreground">
+            <span>Links, been there</span>
+            <ChevronDown className={`w-4 h-4 transition-transform ${extras ? "rotate-180" : ""}`} />
+          </button>
+          {extras && (
+            <>
           <div>
             <label className="font-body text-[12px] text-muted-foreground mb-1 block">Links</label>
             <div className="space-y-1.5">
@@ -1358,20 +1393,10 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
               ))}
             </div>
           </div>
-          <div>
-            <label className="font-body text-[12px] text-muted-foreground mb-1 block">Notes</label>
-            <textarea
-              value={form.notes || ""}
-              onChange={(e) => patch({ notes: e.target.value })}
-              rows={3}
-              placeholder="What to order, who recommended it, when to go…"
-              className="w-full bg-secondary border border-border rounded-xl px-4 py-2.5 text-[14px] text-foreground outline-none focus:border-ring transition-colors resize-none"
-            />
-          </div>
           <button type="button" onClick={() => patch({ visited: !form.visited, visited_on: !form.visited && !form.visited_on ? new Date().toISOString().slice(0, 10) : form.visited_on })}
             className="w-full flex items-center justify-between bg-secondary border border-border rounded-xl px-4 py-2.5">
             <span className="text-[14px] text-foreground">Been there</span>
-            <span className="relative w-10 h-6 rounded-full transition-colors" style={{ backgroundColor: form.visited ? "#A7773F" : "#E7D9C6" }}>
+            <span className="relative w-10 h-6 rounded-full transition-colors" style={{ backgroundColor: form.visited ? "#2E2A27" : "#E7D9C6" }}>
               <span className="absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-all" style={{ left: form.visited ? "18px" : "2px" }} />
             </span>
           </button>
@@ -1393,13 +1418,17 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
               </div>
             </div>
           )}
-          <button
+            </>
+          )}
+            </>
+          )}
+          {chosen && <button
             onClick={onSave}
             disabled={!form.name.trim() || filling}
             className="w-full py-2.5 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[14px] font-medium flex items-center justify-center gap-1.5 disabled:opacity-40"
           >
             <Check className="w-4 h-4" /> {filling ? "One moment…" : "Save"}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

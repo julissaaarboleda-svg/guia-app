@@ -10,6 +10,8 @@ import CollectionCard, { collectionColor, TILE } from "./CollectionCard";
 import PlanTabs from "@/components/PlanTabs";
 import PageHeader from "@/components/PageHeader";
 import SavedPlacesMap from "./SavedPlacesMap";
+import { base44 } from "@/api/base44Client";
+import { ent } from "@/lib/freshEntities";
 import { COLLECTION_ACCENTS } from "./collectionAccents";
 
 const noteDateLabel = (d) => {
@@ -51,6 +53,18 @@ const HINT_KEY = "guia-notes-hold-hint";
 // or falls back to the browser. Same approach used for itinerary addresses.
 function mapsUrl(address) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+}
+
+// Any other city, typed in.
+function CityTyper({ onPick }) {
+  const [v, setV] = useState("");
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) onPick(v.trim()); }} className="mt-4 flex gap-2">
+      <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Another city, e.g. Austin"
+        className="flex-1 min-w-0 bg-card border border-border rounded-full px-4 h-10 text-[14px] outline-none" />
+      <button type="submit" className="px-4 h-10 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px] font-medium">Use</button>
+    </form>
+  );
 }
 
 export default function NotesLanding({
@@ -225,6 +239,44 @@ export default function NotesLanding({
     return Object.keys(n).sort((a, b) => (a === "Other") - (b === "Other") || n[b] - n[a] || a.localeCompare(b)).map((t) => ({ t, n: n[t] }));
   }, [savedPlaces]);
 
+  // Typing in the places search also finds NEW places to add, kept to one city.
+  const [tripCities, setTripCities] = useState([]);
+  useEffect(() => {
+    if (view !== "places") return;
+    let alive = true;
+    ent.Trip.list().then((ts) => {
+      if (!alive) return;
+      const today = new Date().toISOString().slice(0, 10);
+      setTripCities([...new Set((ts || []).filter((t) => !t.end_date || t.end_date >= today).flatMap((t) => t.cities || []).map((c) => String(c).split(",")[0].trim()).filter(Boolean))]);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [view]);
+  const scopeOptions = useMemo(() => {
+    const mine = placeCities.map((c) => c.t).filter((c) => c !== "Other places");
+    return [...new Set([...mine, ...tripCities])];
+  }, [placeCities, tripCities]);
+  const [scope, setScopeState] = useState(() => { try { return localStorage.getItem("guia-place-scope") || ""; } catch { return ""; } });
+  const setScope = (c) => { setScopeState(c); try { localStorage.setItem("guia-place-scope", c); } catch { /* optional */ } };
+  const scopeCity = scope === "Anywhere" ? "" : scope || scopeOptions[0] || "";
+  const [scopeOpen, setScopeOpen] = useState(false);
+  const [newHits, setNewHits] = useState([]);
+  const [newSearching, setNewSearching] = useState(false);
+  useEffect(() => {
+    const q = query.trim();
+    if (view !== "places" || q.length < 2) { setNewHits([]); return; }
+    let alive = true;
+    setNewSearching(true);
+    const t = setTimeout(async () => {
+      try {
+        const { predictions } = await base44.integrations.Core.SearchPlacesAutocomplete({ input: q, kind: "place", city: scopeCity });
+        const have = new Set(savedPlaces.map((p) => p.place_id).filter(Boolean));
+        if (alive) setNewHits((predictions || []).filter((h) => !have.has(h.placeId)));
+      } catch { if (alive) setNewHits([]); }
+      finally { if (alive) setNewSearching(false); }
+    }, 350);
+    return () => { alive = false; clearTimeout(t); };
+  }, [query, scopeCity, view]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const viewCount = view === "notes" ? plainNotes.length : view === "checklists" ? checklistNotes.length : view === "boards" ? boardCount : savedPlaces.length;
   const countWord = { notes: ["note", "notes"], checklists: ["checklist", "checklists"], boards: ["board", "boards"], places: ["place", "places"] }[view];
   const addLabel = { notes: "Note", checklists: "Checklist", boards: "Board", places: "Place" }[view];
@@ -272,11 +324,18 @@ export default function NotesLanding({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={view === "places" ? "Search saved places…" : view === "checklists" ? "Search checklists…" : view === "boards" ? "Search boards…" : "Search notes…"}
+            placeholder={view === "places" ? "Search or add a place…" : view === "checklists" ? "Search checklists…" : view === "boards" ? "Search boards…" : "Search notes…"}
             className="flex-1 min-w-0 bg-transparent text-[14px] text-foreground outline-none placeholder:text-muted-foreground"
           />
         </div>
-        {view !== "boards" && <button
+        {view === "places" && query.trim() ? (
+          <button onClick={() => setScopeOpen(true)} aria-label="Choose the city to search"
+            className="h-10 px-3 rounded-full bg-[#2E2A27] text-[#F7F3EC] font-body text-[12.5px] flex-shrink-0 inline-flex items-center gap-1 max-w-[132px]">
+            <MapPin className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.8} />
+            <span className="truncate">{scopeCity || "Anywhere"}</span>
+            <ChevronDown className="w-3 h-3 flex-shrink-0" />
+          </button>
+        ) : view !== "boards" && <button
           onClick={() => (view === "places" ? setFilterOpen(true) : setSortNewest((s) => !s))}
           aria-label={view === "places" ? "Filter places" : sortNewest ? "Sorted newest first" : "Sorted oldest first"}
           title={view === "places" ? "Filter" : sortNewest ? "Newest first" : "Oldest first"}
@@ -479,7 +538,7 @@ export default function NotesLanding({
       {/* ---------------- SAVED PLACES VIEW ---------------- */}
       {view === "places" && (
         <>
-          {!loading && <SavedPlacesMap places={filteredPlaces} onOpen={(p) => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} onCoords={onPlaceCoords} />}
+          {!loading && !query.trim() && <SavedPlacesMap places={filteredPlaces} onOpen={(p) => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} onCoords={onPlaceCoords} />}
           {!query && socialSlot}
           {activeFilters > 0 && (
             <div className="flex gap-1.5 flex-wrap">
@@ -526,6 +585,9 @@ export default function NotesLanding({
               </div>
             </div>
           )}
+          {query.trim() && !loading && (
+            <p className="text-[10.5px] tracking-[0.12em] uppercase text-muted-foreground px-1 -mb-1">Your saved places</p>
+          )}
           {loading ? (
             <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">
               {[0, 1, 2].map((i) => (
@@ -539,10 +601,12 @@ export default function NotesLanding({
                 <div className="min-w-0"><p className="font-heading text-[16px] text-foreground">A café to try</p><p className="font-body text-[12px] text-muted-foreground">Café · saved from a TikTok link</p></div>
               </div>
             </ExampleCard>
+          ) : filteredPlaces.length === 0 && query.trim() ? (
+            <p className="font-body text-[12.5px] text-muted-foreground px-1">None of your saved places match.</p>
           ) : filteredPlaces.length === 0 ? (
             <div data-tour="notes-places" className="bg-card border border-border/60 rounded-2xl py-8 text-center">
               <p className="font-body text-[14px] text-[#7C7A76]">
-                {query ? "No saved places match your search." : "Save a spot from a TikTok, Instagram or Maps link"}
+                {query ? "None of your saved places match." : "Save a spot from a TikTok, Instagram or Maps link"}
               </p>
               {!query && <button type="button" onClick={onAddPlace} className="mt-3 px-4 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px]">Save a place</button>}
             </div>
@@ -590,6 +654,53 @@ export default function NotesLanding({
                   ); })}
                 </div>
               ))}
+            </div>
+          )}
+          {query.trim().length >= 2 && (
+            <>
+              <p className="text-[10.5px] tracking-[0.12em] uppercase text-muted-foreground px-1 -mb-1">
+                Add a new place{scopeCity ? ` in ${scopeCity}` : ""}
+              </p>
+              <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">
+                {newSearching && newHits.length === 0 ? (
+                  <p className="px-4 py-3 font-body text-[12.5px] text-muted-foreground">Searching…</p>
+                ) : newHits.length === 0 ? (
+                  <p className="px-4 py-3 font-body text-[12.5px] text-muted-foreground">
+                    Nothing found{scopeCity ? ` in ${scopeCity}` : ""}.{scopeCity && <button onClick={() => setScope("Anywhere")} className="ml-1 text-[#A7773F]">Search anywhere</button>}
+                  </p>
+                ) : newHits.map((h, i) => (
+                  <button key={h.placeId} onClick={() => onAddPlace(h)}
+                    className={`w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-secondary/40 ${i ? "border-t border-border/40" : ""}`}>
+                    <span className="flex-1 min-w-0">
+                      <span className="block font-body text-[14px] text-foreground truncate">{h.name || h.description}</span>
+                      {h.secondary && <span className="block font-body text-[11.5px] text-muted-foreground truncate">{h.secondary}</span>}
+                    </span>
+                    <span className="w-8 h-8 rounded-full bg-[#2E2A27] text-[#F7F3EC] flex items-center justify-center flex-shrink-0" aria-label={`Save ${h.name || "place"}`}>
+                      <Plus className="w-4 h-4" strokeWidth={2} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {scopeOpen && (
+            <div className="fixed inset-0 z-[70] bg-black/30 flex items-end md:items-center justify-center" onClick={() => setScopeOpen(false)}>
+              <div onClick={(e) => e.stopPropagation()} className="w-full md:max-w-md bg-background rounded-t-3xl md:rounded-3xl px-5 pt-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
+                <h2 className="font-heading text-[20px] text-foreground">Search in</h2>
+                <p className="font-body text-[12.5px] text-muted-foreground mt-0.5">New places will come from this city.</p>
+                <div className="flex flex-wrap gap-1.5 mt-3">
+                  {[...scopeOptions, "Anywhere"].map((c) => {
+                    const on = (c === "Anywhere" && !scopeCity) || c === scopeCity;
+                    return (
+                      <button key={c} onClick={() => { setScope(c); setScopeOpen(false); }}
+                        className={`px-3 py-1.5 rounded-full text-[13px] border ${on ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-foreground"}`}>
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+                <CityTyper onPick={(c) => { setScope(c); setScopeOpen(false); }} />
+              </div>
             </div>
           )}
         </>

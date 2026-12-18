@@ -31,9 +31,19 @@ export default function SavedPlacesMap({ places, onOpen, onCoords }) {
       if (!alive || !box.current) return;
       if (!mapRef.current) {
         mapRef.current = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          maxZoom: 19, attribution: "© OpenStreetMap",
+        // CARTO's map tiles (OpenStreetMap data). If they won't load, fall back
+        // to OpenStreetMap's own tiles rather than leaving a blank box.
+        const carto = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+          maxZoom: 19, attribution: "© OpenStreetMap © CARTO", subdomains: "abcd",
         }).addTo(mapRef.current);
+        let errors = 0;
+        carto.on("tileerror", () => {
+          errors += 1;
+          if (errors === 4 && mapRef.current) {
+            mapRef.current.removeLayer(carto);
+            L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(mapRef.current);
+          }
+        });
         layerRef.current = L.layerGroup().addTo(mapRef.current);
       }
       const layer = layerRef.current;

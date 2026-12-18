@@ -19,6 +19,25 @@ const CORS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
+// A city's area, looked up once per warm function: { center, viewport }.
+const cityCache = new Map();
+async function cityArea(apiKey, city) {
+  const k = city.toLowerCase();
+  if (cityCache.has(k)) return cityCache.get(k);
+  const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "places.location,places.viewport" },
+    body: JSON.stringify({ textQuery: city, pageSize: 1, includedType: "locality" }),
+  });
+  let area = null;
+  if (res.ok) {
+    const p = (await res.json().catch(() => ({}))).places?.[0];
+    if (p?.location) area = { center: p.location, viewport: p.viewport || null };
+  }
+  cityCache.set(k, area);
+  return area;
+}
+
 exports.handler = async (event, context) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
   if (event.httpMethod !== "POST") {
@@ -32,7 +51,7 @@ exports.handler = async (event, context) => {
   if (!apiKey) return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: "GOOGLE_PLACES_API_KEY not set" }) };
 
   try {
-    const { input, kind, near } = JSON.parse(event.body || "{}");
+    const { input, kind, near, city } = JSON.parse(event.body || "{}");
     if (!input || input.trim().length < 2) {
       return { statusCode: 200, headers: CORS, body: JSON.stringify({ predictions: [] }) };
     }
@@ -49,13 +68,28 @@ exports.handler = async (event, context) => {
       } catch { /* no hint */ }
     }
 
+    // A chosen city keeps results inside it (metro area), instead of a soft lean.
+    let restriction = null;
+    if (city && String(city).trim()) {
+      try {
+        const area = await cityArea(apiKey, String(city).trim());
+        if (area?.viewport?.low && area?.viewport?.high) {
+          const pad = 0.25; // degrees, so suburbs count too
+          restriction = { rectangle: {
+            low: { latitude: area.viewport.low.latitude - pad, longitude: area.viewport.low.longitude - pad },
+            high: { latitude: area.viewport.high.latitude + pad, longitude: area.viewport.high.longitude + pad },
+          } };
+        } else if (area?.center) center = area.center;
+      } catch { /* fall back to the lean */ }
+    }
+
     const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": apiKey,
       },
-      body: JSON.stringify({ input: input.trim(), ...(center ? { locationBias: { circle: { center, radius: 50000 } } } : {}) }),
+      body: JSON.stringify({ input: input.trim(), ...(restriction ? { locationRestriction: restriction } : center ? { locationBias: { circle: { center, radius: 50000 } } } : {}) }),
     });
     if (!res.ok) throw new Error(`Places autocomplete failed: ${res.status}`);
     const data = await res.json();
