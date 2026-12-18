@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Edit2, Trash2, MapPin, ExternalLink, ArrowRight, StickyNote, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Edit2, Trash2, MapPin, ExternalLink, StickyNote, Check, ChevronDown, ChevronUp, Plane, Ticket, Copy } from "lucide-react";
 import { getActivityType, formatTime } from "./activityTypes";
+import { flightInfo } from "./flightInfo";
 
 const DONE_COLOR = "#7D8A53";
 
@@ -55,11 +56,16 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
   const typeLabel = { flight: "Flight", hotel: "Stay", restaurant: "Restaurant", activity: "Activity", note: "Note" }[key] || "Activity";
   const savedImage = activity.image_url || activity.photo_url || activity.image || null;
 
-  const depTime = activity.departure?.time ? formatTime(activity.departure.time) : null;
-  const arrTime = activity.arrival?.time ? formatTime(activity.arrival.time) : null;
-  const depCode = activity.departure?.airportCode;
-  const arrCode = activity.arrival?.airportCode;
-  const arrDate = activity.arrival?.date ? fmtDate(activity.arrival.date) : null;
+  const f = key === "flight" ? flightInfo(activity) : null;
+  const depTime = f?.depTime ? formatTime(f.depTime) : null;
+  const arrTime = f?.arrTime ? formatTime(f.arrTime) : null;
+  const arrDate = f?.arrDate ? fmtDate(f.arrDate) : null;
+  const [copied, setCopied] = useState(false);
+  const copyConf = (e) => {
+    e.stopPropagation();
+    try { navigator.clipboard.writeText(f.confirmation); } catch { /* ignore */ }
+    setCopied(true); setTimeout(() => setCopied(false), 1500);
+  };
 
   const checkInTime = activity.checkIn?.time ? formatTime(activity.checkIn.time) : null;
   const checkOutTime = activity.checkOut?.time ? formatTime(activity.checkOut.time) : null;
@@ -72,7 +78,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
   const past = key === "hotel"
     ? false
     : key === "flight"
-      ? isPastNow(dayDate, activity.arrival?.time || activity.departure?.time)
+      ? isPastNow(dayDate, f?.arrTime || f?.depTime)
       : isPastNow(dayDate, activity.time);
 
   // Only restaurant/activity/note cards collapse — flights and hotels stay
@@ -85,7 +91,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
   // time + title is core and everything else is extra.
   const collapsible = true;
   const hasExtra = key === "flight"
-    ? !!(activity.airline || activity.flightNumber)
+    ? !!(activity.notes && !f?.parsed)
     : key === "hotel"
       ? !!(activity.location || activity.address || activity.link)
       : !!(activity.location || activity.address || activity.link || activity.notes);
@@ -107,11 +113,14 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
             <Icon className="w-[13px] h-[13px]" strokeWidth={1.8} style={{ color, lineHeight: 1 }} />
           )}
         </div>
+        {(depTime || simpleTime || checkInTime) && (
+          <span className="font-body text-[10.5px] text-muted-foreground mt-1 text-center leading-tight w-11">{(key === "flight" ? depTime : key === "hotel" ? checkInTime : simpleTime)?.replace(" ", "\u00a0")}</span>
+        )}
         {!isLast && <div className="w-px flex-1 mt-1.5 border-l border-dotted border-accent/50" />}
       </div>
 
       <div className={`flex-1 min-w-0 ${isLast ? "" : "pb-1.5"}`}>
-        <div className={`bg-card border border-border rounded-xl px-3 py-2.5 transition-opacity ${past ? "opacity-55" : ""}`}>
+        <div className={`bg-card border border-border rounded-2xl px-3.5 py-3 transition-opacity ${past ? "opacity-55" : ""}`}>
           <div className="flex items-center justify-between gap-1.5 mb-1.5">
             <span
               className="inline-block font-body text-[9px] font-semibold tracking-wide uppercase px-1.5 py-[1px] rounded flex-shrink-0"
@@ -119,6 +128,9 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
             >
               {typeLabel}
             </span>
+            {key === "flight" && (f.airline || f.flightNumber) && (
+              <span className="ml-auto mr-1 font-body text-[11.5px] text-muted-foreground truncate">{[f.airline, f.flightNumber].filter(Boolean).join(" · ")}</span>
+            )}
             {collapsible && hasExtra && (
               <button
                 onClick={() => setExpanded((e) => !e)}
@@ -133,30 +145,41 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
           {/* ---------------- FLIGHT ---------------- */}
           {key === "flight" && (
             <>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {activity.departure?.city && (
-                  <span className={`font-body text-[13px] font-semibold text-foreground ${past ? "line-through" : ""}`}>
-                    {shortLocation(activity.departure.city)}{depCode && <span className="font-body text-[11px] text-muted-foreground font-normal ml-1">{depCode}</span>}
-                  </span>
-                )}
-                {activity.departure?.city && activity.arrival?.city && (
-                  <ArrowRight className="w-3 h-3 text-muted-foreground/60 flex-shrink-0" />
-                )}
-                {activity.arrival?.city && (
-                  <span className={`font-body text-[13px] font-semibold text-foreground ${past ? "line-through" : ""}`}>
-                    {shortLocation(activity.arrival.city)}{arrCode && <span className="font-body text-[11px] text-muted-foreground font-normal ml-1">{arrCode}</span>}
-                  </span>
-                )}
-              </div>
-              {(depTime || arrTime) && (
-                <div className="flex items-center gap-3 font-body text-[11px] text-muted-foreground mt-1">
-                  {depTime && <span>Depart <span className="text-accent font-semibold">{depTime}</span></span>}
-                  {arrTime && <span>Arrive <span className="text-accent font-semibold">{arrTime}</span>{arrDate && ` · ${arrDate}`}</span>}
+              {(f.depCode || f.depCity || f.arrCode || f.arrCity) ? (
+                <div className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2.5 mt-0.5 ${past ? "line-through decoration-1" : ""}`}>
+                  <div className="min-w-0">
+                    <p className="font-heading text-[24px] leading-none text-foreground">{f.depCode || shortLocation(f.depCity)}</p>
+                    {depTime && <p className="font-body text-[12.5px] text-foreground mt-1">{depTime}</p>}
+                    {f.depCode && f.depCity && <p className="font-body text-[11px] text-muted-foreground truncate max-w-[90px]">{shortLocation(f.depCity)}</p>}
+                  </div>
+                  <div className="text-center min-w-0">
+                    {f.duration && <p className="font-body text-[10.5px] text-muted-foreground">{f.duration}</p>}
+                    <div className="flex items-center gap-1 my-0.5">
+                      <span className="flex-1 h-px bg-border" />
+                      <Plane className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.8} style={{ color }} />
+                      <span className="flex-1 h-px bg-border" />
+                    </div>
+                    {f.stops && <p className="font-body text-[10.5px] text-muted-foreground">{f.stops}</p>}
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <p className="font-heading text-[24px] leading-none text-foreground">{f.arrCode || shortLocation(f.arrCity)}</p>
+                    {arrTime && <p className="font-body text-[12.5px] text-foreground mt-1">{arrTime}{arrDate && <span className="text-muted-foreground"> · {arrDate}</span>}</p>}
+                    {f.arrCode && f.arrCity && <p className="font-body text-[11px] text-muted-foreground truncate max-w-[90px] ml-auto">{shortLocation(f.arrCity)}</p>}
+                  </div>
                 </div>
+              ) : (
+                activity.name && <p className="font-body text-[13px] font-semibold text-foreground">{activity.name}</p>
               )}
-              {showExtra && (activity.airline || activity.flightNumber) && (
-                <div className="font-body text-[11px] text-muted-foreground/80 mt-1.5 pt-1.5 border-t border-border/60">
-                  {[activity.airline, activity.flightNumber].filter(Boolean).join(" · ")}
+              {(f.confirmation || f.seat || f.terminal) && (
+                <div className="flex flex-wrap gap-1.5 mt-2.5">
+                  {f.confirmation && (
+                    <button type="button" onClick={copyConf} aria-label={`Copy confirmation ${f.confirmation}`}
+                      className="inline-flex items-center gap-1.5 text-[11.5px] px-2.5 py-1 rounded-full border border-border bg-background text-foreground">
+                      <Ticket className="w-3.5 h-3.5 text-accent" strokeWidth={1.8} />{copied ? "Copied" : f.confirmation}{!copied && <Copy className="w-3 h-3 text-muted-foreground/70" />}
+                    </button>
+                  )}
+                  {f.terminal && <span className="text-[11.5px] px-2.5 py-1 rounded-full border border-border text-muted-foreground">Terminal {f.terminal}</span>}
+                  {f.seat && <span className="text-[11.5px] px-2.5 py-1 rounded-full border border-border text-muted-foreground">Seat {f.seat}</span>}
                 </div>
               )}
             </>
@@ -247,7 +270,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
           )}
 
           {/* ---------------- NOTES (full text, every category) ---------------- */}
-          {showExtra && activity.notes && (
+          {showExtra && activity.notes && !(key === "flight" && f?.parsed) && (
             <div className="flex items-start gap-1.5 font-body text-[12px] text-muted-foreground mt-1.5 pt-1.5 border-t border-border/60 leading-snug">
               <StickyNote className="w-3 h-3 flex-shrink-0 mt-0.5 text-muted-foreground/60" />
               <span>{activity.notes}</span>
@@ -255,7 +278,7 @@ export default function TimelineCard({ activity, onEdit, onDelete, onAddToMemori
           )}
 
           {/* ---------------- ACTIONS ---------------- */}
-          <div className={`flex items-center justify-end gap-3 mt-2 pt-1.5 ${showExtra && activity.notes ? "" : "border-t border-border/60"}`}>
+          <div className={`flex items-center justify-end gap-3 mt-2.5 pt-1.5 ${showExtra && activity.notes && !(key === "flight" && f?.parsed) ? "" : "border-t border-border/60"}`}>
             {activity.added_by && <span className="mr-auto font-body text-[11px] text-muted-foreground">added by {activity.added_by}</span>}
             <button
               onClick={onEdit}

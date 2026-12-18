@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { flightInfo } from "./itinerary/flightInfo";
 import { Check, X, Clock, MapPin, Link2, ExternalLink, Plane, Building2 } from "lucide-react";
 import DropdownInput from "./DropdownInput";
 import AddressInput from "./AddressInput";
@@ -121,12 +122,14 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
     if (init) {
       setTime(init.time || ""); setActivity(init.activity || ""); setName(init.name || "");
       setLocation(init.location || ""); setAddress(init.address || ""); setLink(init.link || ""); setNotes(init.notes || "");
-      setDepTime(init.departure?.time || init.time || ""); setDepCity(init.departure?.city || "");
-      setDepAirportCode(init.departure?.airportCode || "");
-      setArrTime(init.arrival?.time || ""); setArrCity(init.arrival?.city || "");
-      setArrAirportCode(init.arrival?.airportCode || "");
-      setArrivesNextDay(!!init.arrival?.date); setArrDate(init.arrival?.date || "");
-      setAirline(init.airline || ""); setFlightNum(init.flightNumber || "");
+      // Flights saved from an upload may only have the details in their notes; read them back out.
+      const fi = flightInfo(init);
+      setDepTime(fi.depTime || ""); setDepCity(fi.depCity || "");
+      setDepAirportCode(fi.depCode || "");
+      setArrTime(fi.arrTime || ""); setArrCity(fi.arrCity || "");
+      setArrAirportCode(fi.arrCode || "");
+      setArrivesNextDay(!!fi.arrDate); setArrDate(fi.arrDate || "");
+      setAirline(fi.airline || ""); setFlightNum(fi.flightNumber || "");
       setCheckInTime(init.checkIn?.time || init.time || "");
       setCheckOutDifferentDay(!!init.checkOut?.date); setCheckOutDate(init.checkOut?.date || "");
       setCheckOutTime(init.checkOut?.time || "");
@@ -173,6 +176,10 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
         departure: { time: depTime, city: depCity, airportCode: depAirportCode },
         arrival: { time: arrTime, city: arrCity, airportCode: arrAirportCode, date: arrivesNextDay ? arrDate : null },
         airline, flightNumber: flightNum,
+        // Keep what came from an upload that this form doesn't edit.
+        confirmation: initialActivity?.confirmation || flightInfo(initialActivity || {}).confirmation || "",
+        duration: initialActivity?.duration || flightInfo(initialActivity || {}).duration || "",
+        stops: initialActivity?.stops || flightInfo(initialActivity || {}).stops || "",
         location: arrCity, name: [airline, flightNum].filter(Boolean).join(" · "), notes,
         ...(dayOptions ? { dayDate } : {}),
       };
