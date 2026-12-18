@@ -267,7 +267,7 @@ export default function Travel() {
        <div className="px-4 md:px-8"><div className="h-px bg-border" /></div>
       </div>
 
-      <div className="px-4 md:px-8 pt-4 pb-10 space-y-4">
+      <div className="px-4 md:px-8 pt-4 pb-10 space-y-6">
         {!q && <FollowingSection />}
         {trips.length === 0 ? (
           <div className="text-center py-20">
@@ -305,7 +305,7 @@ export default function Travel() {
                       onCustomize={() => setShowCover(current)}
                       onEditTrip={() => editTrip(current)}
                     />
-                    <div className="space-y-4 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
+                    <div className="space-y-6 lg:space-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-start">
                       <UpcomingEvent trip={current} onNavigate={(tab, date, add) => openTrip(current, tab, date, add)} />
                       <JourneyProgress trip={current} onNavigate={(tab) => openTrip(current, tab)} />
                     </div>

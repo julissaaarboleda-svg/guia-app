@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Sun, DollarSign, Bus, IdCard, ShieldCheck, X, ExternalLink, ChevronDown } from "lucide-react";
+import { Sun, DollarSign, Bus, IdCard, ShieldCheck, X, ExternalLink, ChevronDown, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { getTripWeather } from "@/lib/packingAi";
 import { getUsdRate, currencyCode, formatRate } from "@/lib/countryInfo";
@@ -10,36 +10,37 @@ import { getUsdRate, currencyCode, formatRate } from "@/lib/countryInfo";
 
 const norm = (s) => String(s || "").split(",")[0].trim().toLowerCase();
 
-function visaTone(status) {
-  if (/no (visa|passport)/i.test(status)) return "bg-[#E8EDDD] text-[#4E5A2E]";
-  return "bg-[#FAEEDA] text-[#854F0B]";
+function shortVisa(status) {
+  if (!status) return "";
+  if (/no passport/i.test(status)) return "No passport needed";
+  if (/no visa/i.test(status)) return "Not needed";
+  return status.length > 22 ? `${status.slice(0, 20)}…` : status;
 }
-function safetyTone(level) {
-  if (level <= 1) return "bg-[#E8EDDD] text-[#4E5A2E]";
-  if (level === 2) return "bg-[#FAEEDA] text-[#854F0B]";
-  return "bg-[#F8E3DC] text-[#8A3B22]";
-}
+const safetyDot = (level) => (level <= 1 ? "#7D8A53" : level === 2 ? "#C9A042" : "#C46A4E");
 
-// One row per topic, closed by default so the page stays calm; tap to open.
-function InfoRow({ Icon, title, badge, badgeClass, points, loading, open, onToggle, first }) {
-  const hint = !badge && points?.length ? `${points.length} tip${points.length !== 1 ? "s" : ""}` : "";
+// One row per topic: a short value on the right; tap to open the details
+// (or, for weather and money, a small card).
+function InfoRow({ Icon, title, value, dot, points, loading, open, onToggle, first, opensCard }) {
   return (
     <div className={first ? "" : "border-t border-border/60"}>
-      <button onClick={onToggle} className="w-full flex items-center gap-2 px-3.5 py-3 text-left" aria-expanded={open}>
+      <button onClick={onToggle} className="w-full flex items-center gap-2.5 px-3.5 py-3 text-left" aria-expanded={opensCard ? undefined : open}>
         <Icon className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />
-        <span className="font-body text-[13.5px] font-medium text-foreground flex-shrink-0">{title}</span>
+        <span className="font-body text-[13.5px] text-foreground flex-shrink-0">{title}</span>
         <span className="flex-1 min-w-0 flex justify-end">
           {loading ? (
-            <span className="h-3 w-24 rounded bg-secondary animate-pulse" />
-          ) : badge ? (
-            <span className={`font-body text-[11px] px-2 py-0.5 rounded-full truncate ${badgeClass}`}>{badge}</span>
-          ) : hint ? (
-            <span className="font-body text-[11.5px] text-muted-foreground">{hint}</span>
+            <span className="h-3 w-20 rounded bg-secondary animate-pulse" />
+          ) : value ? (
+            <span className={`font-body text-[12.5px] truncate inline-flex items-center gap-1.5 ${dot === "#C46A4E" ? "text-[#8A3B22]" : "text-muted-foreground"}`}>
+              {dot && <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: dot }} />}
+              {value}
+            </span>
           ) : null}
         </span>
-        <ChevronDown className={`w-4 h-4 text-muted-foreground/60 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />
+        {opensCard
+          ? <ChevronRight className="w-4 h-4 text-muted-foreground/50 flex-shrink-0" />
+          : <ChevronDown className={`w-4 h-4 text-muted-foreground/50 flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />}
       </button>
-      {open && !loading && (
+      {open && !loading && !opensCard && (
         points?.length ? (
           <ul className="px-3.5 pb-3 -mt-1 space-y-1 font-body text-[13px] text-foreground/80 leading-snug list-disc pl-[38px] marker:text-[#A7773F]">
             {points.map((p, i) => <li key={i}>{p}</li>)}
@@ -86,41 +87,27 @@ export default function KnowBeforeYouGo({ trip, know, loading, error }) {
 
   return (
     <section>
-      <h2 className="font-heading text-[17px] text-foreground leading-tight mb-2">Know before you go</h2>
-      <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => setOpen("weather")} className="text-left bg-[#EFE9DF] rounded-2xl px-3.5 py-3 hover:opacity-90 transition-opacity min-w-0">
-          <p className="font-body text-[11.5px] text-muted-foreground flex items-center gap-1.5 truncate">
-            <Sun className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />
-            {w ? [String(w.city || "").split(",")[0], w.condition].filter(Boolean).join(" · ") : "Forecast"}
-          </p>
-          <p className="font-body text-[15px] text-foreground mt-1 truncate">{weatherLoading ? "…" : w ? `${w.low ?? w.high}–${w.high}°` : "—"}</p>
-        </button>
-        <button onClick={() => setOpen("currency")} className="text-left bg-[#EFE9DF] rounded-2xl px-3.5 py-3 hover:opacity-90 transition-opacity min-w-0">
-          <p className="font-body text-[11.5px] text-muted-foreground flex items-center gap-1.5 truncate">
-            <DollarSign className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />
-            {curName || "Local currency"}
-          </p>
-          <p className="font-body text-[15px] text-foreground mt-1 truncate">
-            {loading ? "…" : domesticOrUsd ? "US dollar" : rateText || (code ? code : error ? "Couldn't load" : "—")}
-          </p>
-        </button>
+      <div className="flex items-baseline justify-between mb-2">
+        <h2 className="font-heading text-[17px] text-foreground leading-tight">Know before you go</h2>
+        {know?.at && <span className="font-body text-[11.5px] text-muted-foreground">{format(new Date(know.at), "MMM d")}</span>}
       </div>
-
-      <div className="mt-2 bg-card border border-border rounded-2xl overflow-hidden">
-        <InfoRow first Icon={IdCard} title={know?.domestic ? "ID" : "Visa"} loading={loading} open={row === "visa"} onToggle={() => setRow(row === "visa" ? null : "visa")}
-          badge={know?.visa?.status} badgeClass={visaTone(know?.visa?.status || "")} points={know?.visa?.points} />
+      <div className="bg-card border border-border rounded-2xl overflow-hidden">
+        <InfoRow first opensCard Icon={Sun} title="Weather" loading={weatherLoading} onToggle={() => setOpen("weather")}
+          value={w ? `${w.low ?? w.high}–${w.high}°${w.condition ? ` · ${String(w.condition).split(" ")[0]}` : ""}` : "—"} />
+        <InfoRow opensCard Icon={DollarSign} title="Money" loading={loading} onToggle={() => setOpen("currency")}
+          value={domesticOrUsd ? "US dollar" : rateText || code || (error ? "Couldn't load" : "—")} />
+        <InfoRow Icon={IdCard} title={know?.domestic ? "ID" : "Visa"} loading={loading} open={row === "visa"} onToggle={() => setRow(row === "visa" ? null : "visa")}
+          value={shortVisa(know?.visa?.status)} points={know?.visa?.points} />
         <InfoRow Icon={ShieldCheck} title="Safety" loading={loading} open={row === "safety"} onToggle={() => setRow(row === "safety" ? null : "safety")}
-          badge={know?.safety?.level ? `Level ${know.safety.level}${know.safety.label ? ` · ${know.safety.label}` : ""}` : ""}
-          badgeClass={safetyTone(know?.safety?.level || 0)} points={know?.safety?.points} />
-        <InfoRow Icon={Bus} title="Getting around" loading={loading} open={row === "transport"} onToggle={() => setRow(row === "transport" ? null : "transport")} points={know?.transport?.points} />
+          value={know?.safety?.level ? `Level ${know.safety.level}` : ""} dot={know?.safety?.level ? safetyDot(know.safety.level) : ""} points={[...(know?.safety?.label ? [`State Dept: ${know.safety.label}`] : []), ...(know?.safety?.points || [])]} />
+        <InfoRow Icon={Bus} title="Getting around" loading={loading} open={row === "transport"} onToggle={() => setRow(row === "transport" ? null : "transport")}
+          value={know?.transport?.points?.length ? `${know.transport.points.length} tips` : ""} points={know?.transport?.points} />
       </div>
       {(know || error) && !loading && (
-        <p className="mt-2 font-body text-[11px] text-muted-foreground">
-          {know?.at ? `Looked up ${format(new Date(know.at), "MMM d")} · ` : error ? "Couldn't look this up right now · " : ""}
-          <a href={know?.officialUrl || "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"} target="_blank" rel="noopener noreferrer" className="text-[#A7773F] hover:underline inline-flex items-center gap-0.5">
-            Official State Dept page <ExternalLink className="w-3 h-3" />
-          </a>
-        </p>
+        <a href={know?.officialUrl || "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"} target="_blank" rel="noopener noreferrer"
+          className="mt-2 inline-flex items-center gap-1 font-body text-[11.5px] text-[#A7773F] hover:underline">
+          {error && !know ? "Couldn't look this up. " : ""}Official State Dept page <ExternalLink className="w-3 h-3" />
+        </a>
       )}
 
       {open && (

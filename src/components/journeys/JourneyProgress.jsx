@@ -1,4 +1,3 @@
-import { Route, Luggage, Wallet, Bookmark, ChevronRight } from "lucide-react";
 import { computePlanningProgress } from "@/lib/journeyAi";
 
 // "Get ready" — what's left to plan, one row per tab.
@@ -11,14 +10,15 @@ export default function JourneyProgress({ trip, onNavigate }) {
   const packed = packing.filter((p) => p.packed).length;
   const spent = (trip.expense_items || []).reduce((s, e) => s + (e.amount || 0), 0);
   const pct = computePlanningProgress(trip);
-  const left = totalDays - planned;
 
-  const rows = [
-    { tab: "Itinerary", Icon: Route, label: !totalDays ? "Plan your days" : left > 0 ? `Plan ${left} more day${left !== 1 ? "s" : ""}` : "Every day planned", value: totalDays ? `${planned} of ${totalDays}` : "", done: totalDays > 0 && left <= 0 },
-    { tab: "Packing", Icon: Luggage, label: !packing.length ? "Start your packing list" : packed === 0 ? "Start packing" : packed < packing.length ? "Keep packing" : "All packed", value: packing.length ? `${packed} of ${packing.length}` : "", done: packing.length > 0 && packed === packing.length },
-    { tab: "Budget", Icon: Wallet, label: trip.budget_target ? "Track spending" : "Set a budget", value: trip.budget_target ? `$${spent.toLocaleString()} of $${trip.budget_target.toLocaleString()}` : "" },
-    { tab: "About", Icon: Bookmark, label: saved ? "Saved places" : "Save places to try", value: saved ? String(saved) : "" },
+  const budgetPct = trip.budget_target ? Math.round((spent / trip.budget_target) * 100) : null;
+  const rings = [
+    { tab: "Itinerary", label: "Days", value: totalDays ? planned / totalDays : 0, text: totalDays ? `${planned}/${totalDays}` : "—", aria: totalDays ? `${planned} of ${totalDays} days planned` : "No days yet" },
+    { tab: "Packing", label: "Packed", value: packing.length ? packed / packing.length : 0, text: packing.length ? `${packed}/${packing.length}` : "—", aria: packing.length ? `${packed} of ${packing.length} packed` : "No packing list yet" },
+    { tab: "Budget", label: "Budget", value: budgetPct != null ? Math.min(1, budgetPct / 100) : 0, text: budgetPct != null ? `${budgetPct}%` : "—", aria: budgetPct != null ? `${budgetPct}% of budget used` : "No budget yet", over: budgetPct != null && budgetPct > 100 },
+    { tab: "About", label: "Saved", value: null, text: String(saved), aria: `${saved} saved ${saved === 1 ? "place" : "places"}` },
   ];
+  const C = 2 * Math.PI * 15;
 
   return (
     <section>
@@ -26,18 +26,18 @@ export default function JourneyProgress({ trip, onNavigate }) {
         <h2 className="font-heading text-[17px] text-foreground leading-tight">Get ready</h2>
         <span className="font-body text-[12px] text-muted-foreground">{pct}%</span>
       </div>
-      <div className="bg-card border border-border rounded-2xl overflow-hidden">
-        <div className="h-[3px] bg-[#EEE8DF]"><div className="h-full bg-[#2E2A27] transition-all" style={{ width: `${pct}%` }} /></div>
-        {rows.map((r, i) => (
-          <button
-            key={r.tab}
-            onClick={() => onNavigate(r.tab)}
-            className={`w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-secondary/40 transition-colors ${i ? "border-t border-border/60" : ""}`}
-          >
-            <r.Icon className={`w-4 h-4 flex-shrink-0 ${r.done ? "text-olive" : "text-[#A7773F]"}`} strokeWidth={1.7} />
-            <span className={`flex-1 min-w-0 font-body text-[13.5px] truncate ${r.done ? "text-muted-foreground" : "text-foreground"}`}>{r.label}</span>
-            {r.value && <span className="font-body text-[12px] text-muted-foreground flex-shrink-0">{r.value}</span>}
-            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/50 flex-shrink-0" />
+      <div className="bg-card border border-border rounded-2xl px-1 py-3 flex">
+        {rings.map((r) => (
+          <button key={r.tab} onClick={() => onNavigate(r.tab)} aria-label={r.aria} className="flex-1 min-w-0 flex flex-col items-center gap-1">
+            <svg width="48" height="48" viewBox="0 0 36 36" aria-hidden="true">
+              <circle cx="18" cy="18" r="15" fill={r.value == null ? "#F7F3EC" : "none"} stroke="#ECE6DC" strokeWidth="3" />
+              {r.value > 0 && (
+                <circle cx="18" cy="18" r="15" fill="none" stroke={r.over ? "#8F6368" : "#2E2A27"} strokeWidth="3" strokeLinecap="round"
+                  strokeDasharray={`${Math.max(1.5, r.value * C)} ${C}`} transform="rotate(-90 18 18)" />
+              )}
+              <text x="18" y="21" textAnchor="middle" fontSize={r.text.length > 4 ? 7.5 : 9} fill="#2E2A27" fontFamily="Inter, sans-serif">{r.text}</text>
+            </svg>
+            <span className="font-body text-[11px] text-foreground">{r.label}</span>
           </button>
         ))}
       </div>
