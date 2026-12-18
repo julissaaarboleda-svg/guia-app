@@ -13,8 +13,8 @@ export default function JourneyProgress({ trip, onNavigate }) {
 
   const budgetPct = trip.budget_target ? Math.round((spent / trip.budget_target) * 100) : null;
   const rings = [
-    { tab: "Itinerary", label: "Days", value: totalDays ? planned / totalDays : 0, text: totalDays ? `${planned}/${totalDays}` : "—", aria: totalDays ? `${planned} of ${totalDays} days planned` : "No days yet" },
-    { tab: "Packing", label: "Packed", value: packing.length ? packed / packing.length : 0, text: packing.length ? `${packed}/${packing.length}` : "—", aria: packing.length ? `${packed} of ${packing.length} packed` : "No packing list yet" },
+    { tab: "Itinerary", label: "Itinerary", value: totalDays ? planned / totalDays : 0, text: totalDays ? `${planned}/${totalDays}` : "—", aria: totalDays ? `${planned} of ${totalDays} days planned` : "No days yet" },
+    { tab: "Packing", label: "Packing", value: packing.length ? packed / packing.length : 0, text: packing.length ? `${packed}/${packing.length}` : "—", aria: packing.length ? `${packed} of ${packing.length} packed` : "No packing list yet" },
     { tab: "Budget", label: "Budget", value: budgetPct != null ? Math.min(1, budgetPct / 100) : 0, text: budgetPct != null ? `${budgetPct}%` : "—", aria: budgetPct != null ? `${budgetPct}% of budget used` : "No budget yet", over: budgetPct != null && budgetPct > 100 },
     { tab: "About", label: "Saved", value: null, text: String(saved), aria: `${saved} saved ${saved === 1 ? "place" : "places"}` },
   ];
