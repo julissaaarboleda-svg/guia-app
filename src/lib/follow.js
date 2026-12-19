@@ -2,6 +2,7 @@ import { API_BASE, authHeaders } from "@/api/base44Client";
 import { getActivityType } from "@/components/travel/itinerary/activityTypes";
 import { flightInfo } from "@/components/travel/itinerary/flightInfo";
 import { tripRange } from "@/lib/tripDates";
+import { iso } from "@/lib/events";
 
 // "Family can follow": a private link that shows the plan and the traveler's
 // check-ins. Settings and check-ins live on the trip (trip.follow); the app
@@ -23,7 +24,7 @@ const short = (c) => String(c || "").split(",")[0].trim();
 export function buildSnapshot(trip, ownerName) {
   const f = trip.follow || {};
   const { start, end } = tripRange(trip);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = iso(new Date()); // local date, where the phone is
   const days = (trip.itinerary || [])
     .filter((d) => d.date && (f.show_full_plan || d.date === today))
     .map((d) => ({

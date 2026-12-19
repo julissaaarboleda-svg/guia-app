@@ -22,6 +22,7 @@ import BottomNav from "@/components/BottomNav";
 import FeedbackModal from "@/components/feedback/FeedbackModal";
 import "react-quill/dist/quill.snow.css";
 import DateInput from "@/components/DateInput";
+import { iso } from "@/lib/events";
 
 const TABS = [
   { id: "Itinerary", label: "Itinerary" },
@@ -242,7 +243,7 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
             </>
           )}
         </div>
-        {!isGuest && (trip.follow?.enabled || !trip.end_date || trip.end_date >= new Date().toISOString().slice(0, 10)) && (
+        {!isGuest && (trip.follow?.enabled || !trip.end_date || trip.end_date >= iso(new Date())) && (
           <div className="mt-3"><FollowCard trip={trip} onUpdate={onUpdate} /></div>
         )}
         {showGroup && (

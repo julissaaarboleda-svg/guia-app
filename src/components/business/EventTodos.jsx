@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Plus, X, Check } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
+import { iso } from "@/lib/events";
 import DateInput from "@/components/DateInput";
 import { toast } from "@/components/ui/use-toast";
 
@@ -11,7 +12,7 @@ import { toast } from "@/components/ui/use-toast";
 // Before the event is saved (draft), the list lives here and is saved with it.
 export const todoCost = (list) => (list || []).reduce((s, t) => s + (Number(t.cost) || 0), 0);
 const money = (n) => `$${(Math.round(n * 100) / 100).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => iso(new Date());
 const shortDate = (d) => { try { return new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }); } catch { return d; } };
 
 export default function EventTodos({ entryId, eventName, draft, setDraft, onCost }) {

@@ -15,6 +15,7 @@
 // (FOLLOW_FROM_EMAIL optional, e.g. "Guía <hello@yourdomain.com>").
 
 const { getStore, connectLambda } = require("@netlify/blobs");
+const crypto = require("crypto");
 const push = require("../lib/push.cjs");
 
 const CORS = {
@@ -32,6 +33,8 @@ function publicView(doc) {
   const { owner, followers, subscribers, photos, app_followers, ...rest } = doc; // eslint-disable-line no-unused-vars
   return rest;
 }
+
+const photoKey = (token, key) => `${token}/${crypto.createHash("sha1").update(key).digest("hex")}`;
 
 async function sendEmails(doc, checkin, link) {
   const key = process.env.RESEND_API_KEY;
@@ -83,6 +86,7 @@ exports.handler = async (event, context) => {
   connectLambda(event);
   if (event.httpMethod === "OPTIONS") return { statusCode: 204, headers: CORS, body: "" };
   const store = getStore("guia-follow");
+  const photoStore = getStore("guia-follow-photos");
 
   try {
     if (event.httpMethod === "GET") {
@@ -96,12 +100,19 @@ exports.handler = async (event, context) => {
         const item = items[i];
         if (!item || item.hidden) return json(404, { error: "No photo" });
         const key = `${item.place}|${item.city || ""}`.toLowerCase();
-        doc.photos = doc.photos || {};
-        if (!(key in doc.photos)) {
-          doc.photos[key] = await placePhoto(item).catch(() => null);
-          await store.setJSON(q.token, doc);
+        // Each photo is cached in its own entry, so loading photos never rewrites the
+        // shared trip (which could undo a fresh check-in, a sign-up, or Stop sharing).
+        let photo = doc.photos && key in doc.photos ? doc.photos[key] : undefined; // older links
+        if (photo === undefined) {
+          const pkey = photoKey(q.token, key);
+          const cached = await photoStore.get(pkey, { type: "json" });
+          if (cached) photo = cached.photo;
+          else {
+            photo = await placePhoto(item).catch(() => null);
+            await photoStore.setJSON(pkey, { photo });
+          }
         }
-        return json(doc.photos[key] ? 200 : 404, doc.photos[key] || { error: "No photo" }, { "Cache-Control": "public, max-age=86400" });
+        return json(photo ? 200 : 404, photo || { error: "No photo" }, { "Cache-Control": "public, max-age=86400" });
       }
       return json(200, publicView(doc), { "Cache-Control": "no-store" });
     }
@@ -147,6 +158,10 @@ exports.handler = async (event, context) => {
 
     if (action === "stop") {
       if (existing) await store.delete(token);
+      try {
+        const { blobs } = await photoStore.list({ prefix: `${token}/` });
+        await Promise.all((blobs || []).map((b) => photoStore.delete(b.key)));
+      } catch (e) { console.error("follow: photo cleanup failed", e); }
       return json(200, { ok: true });
     }
 

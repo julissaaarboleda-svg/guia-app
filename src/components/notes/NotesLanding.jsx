@@ -13,6 +13,7 @@ import SavedPlacesMap from "./SavedPlacesMap";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import { COLLECTION_ACCENTS } from "./collectionAccents";
+import { iso } from "@/lib/events";
 
 const noteDateLabel = (d) => {
   const date = new Date(d);
@@ -246,7 +247,7 @@ export default function NotesLanding({
     let alive = true;
     ent.Trip.list().then((ts) => {
       if (!alive) return;
-      const today = new Date().toISOString().slice(0, 10);
+      const today = iso(new Date());
       setTripCities([...new Set((ts || []).filter((t) => !t.end_date || t.end_date >= today).flatMap((t) => t.cities || []).map((c) => String(c).split(",")[0].trim()).filter(Boolean))]);
     }).catch(() => {});
     return () => { alive = false; };
