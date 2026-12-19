@@ -23,7 +23,7 @@ import {
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
 import ImportListSheet from "@/components/notes/ImportListSheet";
-import { ListCover, AddCoverButton, CoverAsk } from "@/components/notes/ListCover";
+import { ListCover, AddCoverButton, CoverAsk, listPhotos } from "@/components/notes/ListCover";
 import ListInstructionsSheet from "@/components/notes/ListInstructionsSheet";
 import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
@@ -226,7 +226,7 @@ export default function Notes({ placesOnly = false }) {
   const persistNote = async (note, showToast = false) => {
     // Send everything we know (type and collection too) so a save can never put
     // back an older version of a field it didn't mention.
-    const patch = { title: note.title, content: note.content, list_items: note.list_items, attachments: note.attachments || [], note_type: note.note_type || "text", folder_id: note.folder_id || null, list_note: note.list_note || "", list_steps_done: note.list_steps_done || [], cover_url: note.cover_url || "" };
+    const patch = { title: note.title, content: note.content, list_items: note.list_items, attachments: note.attachments || [], note_type: note.note_type || "text", folder_id: note.folder_id || null, list_note: note.list_note || "", list_steps_done: note.list_steps_done || [], cover_url: note.cover_url || "", cover_photos: note.cover_photos || [] };
     // Shared lists: items change through the friends' service so nobody's
     // check-offs get overwritten by an older copy.
     if (note.share_key) delete patch.list_items;
@@ -359,10 +359,16 @@ export default function Notes({ placesOnly = false }) {
   };
 
   // Cover photo for a list (the finished dish, a finished project…).
-  const setCover = async (id, url) => {
-    setNotes(prev => prev.map(n => n.id === id ? { ...n, cover_url: url } : n));
-    setSelected(sel => (sel && sel.id === id ? { ...sel, cover_url: url } : sel));
-    await ent.Note.update(id, { cover_url: url });
+  // The first photo is the cover; it also shows in your Checklists.
+  const setPhotos = async (id, photos) => {
+    const patch = { cover_photos: photos, cover_url: photos[0] || "" };
+    setNotes(prev => prev.map(n => n.id === id ? { ...n, ...patch } : n));
+    setSelected(sel => (sel && sel.id === id ? { ...sel, ...patch } : sel));
+    await ent.Note.update(id, patch);
+  };
+  const addPhotos = (id, urls) => {
+    const n = selected?.id === id ? selected : notes.find(x => x.id === id);
+    return setPhotos(id, [...listPhotos(n), ...urls]);
   };
 
   // Add imported items to a list (or a new list), skipping ones already there.
@@ -723,7 +729,7 @@ export default function Notes({ placesOnly = false }) {
                 <NoteAttachments attachments={selected.attachments} onRemove={removeAttachment} onPreview={setViewerAttachment} />
                 <div data-tour="list-import" className="flex flex-wrap items-center gap-1.5 mt-3">
                   <button onClick={() => { setImportSource(null); setImportOpen(true); }} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12.5px]"><ListChecks className="w-4 h-4" /> Import list</button>
-                  {!selected.cover_url && <AddCoverButton onChange={(u) => setCover(selected.id, u)} />}
+                  {!selected.cover_url && <AddCoverButton onChange={(urls) => addPhotos(selected.id, urls)} />}
                   <button onClick={() => setShowAttachmentSheet(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[12.5px]"><ImageIcon className="w-4 h-4" /> Attach photo</button>
                   <button onClick={() => setLinkDraft("")} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-muted-foreground text-[12.5px]"><Link2 className="w-4 h-4" /> Add link</button>
                 </div>
@@ -845,8 +851,8 @@ export default function Notes({ placesOnly = false }) {
         {selected && !isEditing && (
           <div className="flex flex-col gap-4">
             {isList && selected.cover_url && (
-              <ListCover url={selected.cover_url} title={selected.title} count={totalCount}
-                onChange={(u) => setCover(selected.id, u)} onRemove={() => setCover(selected.id, "")} />
+              <ListCover photos={listPhotos(selected)} title={selected.title} count={totalCount}
+                onChange={(photos) => setPhotos(selected.id, photos)} />
             )}
             <div>
               {!(isList && selected.cover_url) && (
@@ -941,7 +947,7 @@ export default function Notes({ placesOnly = false }) {
         {selected && <ListInstructionsSheet open={listNoteOpen} title={selected.title} value={selected.list_note || ""}
           onChange={(html) => setSelected((sel) => (sel ? { ...sel, list_note: html } : sel))} onClose={() => setListNoteOpen(false)}
           done={selected.list_steps_done || []} onDoneChange={(d) => setSelected((sel) => (sel ? { ...sel, list_steps_done: d } : sel))} />}
-        {coverAsk && <CoverAsk title={coverAsk.title} onPicked={(u) => setCover(coverAsk.id, u)} onClose={() => setCoverAsk(null)} />}
+        {coverAsk && <CoverAsk title={coverAsk.title} onPicked={(urls) => addPhotos(coverAsk.id, urls)} onClose={() => setCoverAsk(null)} />}
         <ImportListSheet open={importOpen} onClose={() => { setImportOpen(false); setImportSource(null); }} source={importSource}
           lists={notes.filter(n => n.note_type === "list")} currentListId={selected?.note_type === "list" ? selected.id : null} onAdd={addImported} />
         <AttachmentViewer attachment={viewerAttachment} onClose={() => setViewerAttachment(null)} />
