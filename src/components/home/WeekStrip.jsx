@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronRight, ChevronDown, ChevronUp, AlertCircle, Check, Star, CalendarDays } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, AlertCircle, Check, Star, CalendarDays } from "lucide-react";
 import { iso, addDays, clock, occurrences, possessive } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 import { getModule } from "@/lib/homeModules";
@@ -19,18 +19,23 @@ const TAG_STYLE = {
 const UPKEEP_COLOR = "#7D8A53";
 const tagStyle = (t) => TAG_STYLE[String(t || "").toLowerCase()] || "bg-[#EFE9DF] text-[#6F6760]";
 
-// Home's day view: the next 7 days starting today. Tap a day to see what's on it.
+// Home's day view: a fixed Monday–Sunday week (arrows move between weeks). Tap a day to see what's on it.
 // Overdue sits on one line above, opening to the list.
 export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meId, focusAll = [], onComplete, starIds, upkeep = [], onUpkeepDone }) {
   const navigate = useNavigate();
   const now = new Date();
   const todayIso = iso(now);
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(now, i)), [todayIso]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [week, setWeek] = useState(0); // 0 = this week
+  const monday = addDays(now, -((now.getDay() + 6) % 7) + week * 7);
+  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(monday, i)), [todayIso, week]); // eslint-disable-line react-hooks/exhaustive-deps
   const items = useMemo(() => buildDayItems({ events, tasks, goals, fin, trips, plans, meId }, days), [events, tasks, goals, fin, trips, plans, meId, days]);
   const [sel, setSel] = useState(todayIso);
   const [openOverdue, setOpenOverdue] = useState(false);
   const [done, setDone] = useState(new Set()); // fading out after a check
-  const selIso = sel < todayIso ? todayIso : sel; // after midnight
+  const inView = (ds) => ds >= iso(days[0]) && ds <= iso(days[6]);
+  // Keep the chosen day inside the week shown (and on today after midnight).
+  const selIso = inView(sel) ? sel : inView(todayIso) ? todayIso : iso(days[0]);
+  const goWeek = (n) => { const w = week + n; setWeek(w); setSel(w === 0 ? todayIso : iso(addDays(now, -((now.getDay() + 6) % 7) + w * 7))); };
 
   const overdue = focusAll.filter((it) => it.dueIn < 0);
 
@@ -85,10 +90,14 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
             <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
           </button>
         )}
-        <button type="button" onClick={() => navigate("/calendar")} className="w-full flex items-center justify-between px-1.5 pt-0.5 pb-1 text-left">
-          <span className="font-heading text-[15px] text-foreground">{sameMonth ? first.toLocaleDateString("en-US", { month: "long" }) : `${first.toLocaleDateString("en-US", { month: "short" })} – ${last.toLocaleDateString("en-US", { month: "short" })}`}</span>
-          <ChevronRight className="w-4 h-4 text-muted-foreground" aria-label="Open calendar" />
-        </button>
+        <div className="flex items-center gap-1 px-1.5 pt-0.5 pb-1">
+          <button type="button" onClick={() => navigate("/calendar")} className="flex-1 min-w-0 text-left font-heading text-[15px] text-foreground truncate">
+            {sameMonth ? `${first.toLocaleDateString("en-US", { month: "short" })} ${first.getDate()} – ${last.getDate()}` : `${fmtShort(iso(first))} – ${fmtShort(iso(last))}`}
+          </button>
+          {week !== 0 && <button type="button" onClick={() => { setWeek(0); setSel(todayIso); }} className="text-[12px] text-[#A7773F] px-2">This week</button>}
+          <button type="button" onClick={() => goWeek(-1)} aria-label="Previous week" className="w-8 h-8 flex items-center justify-center text-muted-foreground"><ChevronLeft className="w-4 h-4" /></button>
+          <button type="button" onClick={() => goWeek(1)} aria-label="Next week" className="w-8 h-8 flex items-center justify-center text-muted-foreground"><ChevronRight className="w-4 h-4" /></button>
+        </div>
         <div className="grid grid-cols-7 gap-1">
           {days.map((d) => {
             const ds = iso(d);
