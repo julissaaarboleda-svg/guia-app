@@ -39,7 +39,7 @@ export function ListCover({ url, title, count, onChange, onRemove }) {
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />} Change
       </button>
       <div className="absolute left-4 right-4 bottom-3 text-white">
-        <h1 className="font-heading text-[24px] leading-tight drop-shadow-sm">{title || "Untitled"}</h1>
+        <h1 className={`font-heading leading-tight drop-shadow-sm line-clamp-2 ${String(title || "").length > 26 ? "text-[18px]" : "text-[22px]"}`}>{title || "Untitled"}</h1>
         <p className="font-body text-[12px] opacity-90">{count} {count === 1 ? "item" : "items"}</p>
       </div>
       {menu && (

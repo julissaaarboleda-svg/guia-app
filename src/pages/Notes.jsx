@@ -849,13 +849,19 @@ export default function Notes({ placesOnly = false }) {
                 onChange={(u) => setCover(selected.id, u)} onRemove={() => setCover(selected.id, "")} />
             )}
             <div>
+              {!(isList && selected.cover_url) && (
               <div className="flex items-start gap-3">
-                {isList && selected.cover_url
-                  ? <span className="flex-1" />
-                  : <h1 className="flex-1 min-w-0 font-heading text-[24px] leading-tight text-foreground">{selected.title || "Untitled"}</h1>}
+                <h1 className="flex-1 min-w-0 font-heading text-[24px] leading-tight text-foreground">{selected.title || "Untitled"}</h1>
                 {isList && paperBtn}
               </div>
-              {selected.updated_date && <p className="text-[11px] text-muted-foreground mt-1 truncate">Edited {new Date(selected.updated_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{isList && hasText(selected.list_note) ? ` · ${firstLine(selected.list_note)}` : ""}</p>}
+              )}
+              {isList && selected.cover_url ? (
+                <div className="flex items-center gap-3">
+                  {selected.updated_date && <p className="flex-1 min-w-0 text-[11px] text-muted-foreground truncate">Edited {new Date(selected.updated_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</p>}
+                  {!selected.updated_date && <span className="flex-1" />}
+                  {paperBtn}
+                </div>
+              ) : selected.updated_date && <p className="text-[11px] text-muted-foreground mt-1 truncate">Edited {new Date(selected.updated_date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{isList && hasText(selected.list_note) ? ` · ${firstLine(selected.list_note)}` : ""}</p>}
               {isList && selected.shared_with?.length > 0 && (
                 <button onClick={() => setListShare(selected)} className="mt-1.5 flex items-center gap-2 text-left">
                   <span className="flex">{selected.shared_with.slice(0, 4).map((m, i) => <span key={m.id} style={{ marginLeft: i ? -8 : 0 }}><Avatar person={m} size={22} ring="ring-2 ring-background" /></span>)}</span>
