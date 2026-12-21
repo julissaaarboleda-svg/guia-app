@@ -103,11 +103,12 @@ export default function NotesLanding({
   const visibleFolders = useMemo(
     () => folders.filter((f) => !f.archived).sort((a, b) =>
       (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) ||
-      (plainNotes.some((n) => n.folder_id === b.id) ? 1 : 0) - (plainNotes.some((n) => n.folder_id === a.id) ? 1 : 0)),
-    [folders, plainNotes]
+      (notes.some((n) => n.folder_id === b.id) ? 1 : 0) - (notes.some((n) => n.folder_id === a.id) ? 1 : 0)),
+    [folders, notes]
   );
 
-  const countFor = (folderId) => plainNotes.filter((n) => n.folder_id === folderId).length;
+  // Count everything inside a collection: notes and checklists.
+  const countFor = (folderId) => notes.filter((n) => n.folder_id === folderId).length;
   const folderName = (id) => folders.find((f) => f.id === id)?.name;
   const folderColor = (id) => { const f = folders.find((x) => x.id === id); return f ? collectionColor(f) : "#A7773F"; };
   const chipText = (c) => (c === "#7D8A53" ? "#566033" : c === "#A77C81" ? "#8F5F65" : c);
