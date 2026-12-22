@@ -24,6 +24,25 @@ const localIso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)
 const fmtDay = (v) => (v ? new Date(`${v}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "");
 const fmtTime = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${pad(m || 0)} ${h < 12 ? "AM" : "PM"}`; };
 const norm = (s) => String(s || "").trim().toLowerCase();
+// Which language(s) they talk in. "both": the recording goes to the AI, which
+// understands English and Spanish mixed together (the phone's speech-to-text can't).
+const LANG_KEY = "guia-voice-lang";
+const LANGS = [["en", "English"], ["es", "Español"], ["both", "Both"]];
+const speechLang = (l) => (l === "es" ? "es-US" : "en-US");
+const readLang = () => { try { return localStorage.getItem(LANG_KEY) || "en"; } catch { return "en"; } };
+
+// Collections and notes, so "add to my Zoe notebook" can land there.
+async function loadPlaces() {
+  const [folders, notes] = await Promise.all([ent.Folder.list().catch(() => []), ent.Note.list("-updated_date").catch(() => [])]);
+  const live = (folders || []).filter((f) => !f.archived && norm(f.name) !== "voice notes");
+  const byId = Object.fromEntries(live.map((f) => [f.id, f.name]));
+  const textNotes = (notes || []).filter((n) => (!n.note_type || n.note_type === "text") && n.title && byId[n.folder_id]);
+  return [
+    ...live.map((f) => ({ id: f.id, kind: "collection", name: f.name })),
+    ...textNotes.slice(0, 90).map((n) => ({ id: n.id, kind: "note", name: n.title, in: byId[n.folder_id] })),
+  ].slice(0, 120);
+}
+const targetLabel = (t) => (!t ? "" : t.kind === "note" ? `Adds to ${t.name}${t.in ? ` · ${t.in}` : ""}` : `New note in ${t.name}`);
 
 // Match spoken names to Guía friends ("Nolberto" → your friend Nolberto).
 function matchFriends(names, friends) {
@@ -63,11 +82,15 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
   const [items, setItems] = useState([]);
   const [editing, setEditing] = useState(-1);
   const [friends, setFriends] = useState(socialCache()?.friends || []);
+  const [lang, setLangState] = useState(readLang);
+  const setLang = (l) => { setLangState(l); try { localStorage.setItem(LANG_KEY, l); } catch { /* fine */ } };
+  const [places, setPlaces] = useState([]);
   const media = useRef({});
 
   useEffect(() => {
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     loadSocial().then((s) => setFriends(s?.friends || [])).catch(() => {});
+    loadPlaces().then(setPlaces).catch(() => {});
     return () => { document.body.style.overflow = prev; stopAll(); };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -83,9 +106,9 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
   const start = async () => {
     setErr("");
     // In the installed app the phone's own speech-to-text does the listening.
-    if (isNative()) {
+    if (isNative() && lang !== "both") {
       const words = (w) => { media.current.words = w; setLive(w); setLevels(Array.from({ length: 9 }, () => 0.25 + Math.random() * 0.6)); };
-      const native = await startNativeSpeech(words);
+      const native = await startNativeSpeech(words, speechLang(lang));
       if (native) {
         media.current = { native, words: "", t0: Date.now() };
         // The phone's speech-to-text needs the microphone to itself, so the app doesn't also record.
@@ -127,10 +150,10 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
       media.current = { stream, mr, ctx, t0: Date.now(), raf: requestAnimationFrame(tick),
         timer: setInterval(() => { const s = Math.round((Date.now() - media.current.t0) / 1000); setSecs(s); if (s >= MAX_SECONDS) mr.state === "recording" && mr.stop(); }, 250) };
       // Words, as the phone hears them.
-      if (Speech) {
+      if (Speech && lang !== "both") {
         try {
           const sr = new Speech();
-          sr.continuous = true; sr.interimResults = true; sr.lang = navigator.language || "en-US";
+          sr.continuous = true; sr.interimResults = true; sr.lang = speechLang(lang);
           sr.onresult = (ev) => {
             let done = "", now = "";
             for (let i = 0; i < ev.results.length; i += 1) { const t = ev.results[i][0]?.transcript || ""; if (ev.results[i].isFinal) done += `${t} `; else now += t; }
@@ -173,7 +196,9 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
     setPhase("thinking"); setErr("");
     try {
       const d = new Date();
-      const payload = { today: localIso(d), weekday: d.toLocaleDateString("en-US", { weekday: "long" }), friends: friends.map((f) => f.name).slice(0, 80) };
+      const known = places.length ? places : await loadPlaces().catch(() => []);
+      if (!places.length && known.length) setPlaces(known);
+      const payload = { today: localIso(d), weekday: d.toLocaleDateString("en-US", { weekday: "long" }), friends: friends.map((f) => f.name).slice(0, 80), places: known };
       if (blob) payload.audio = await audioForAI(blob); else { payload.text = text; if (spoken) payload.spoken = true; }
       const out = await base44.integrations.Core.VoiceCapture(payload);
       setTranscript(out.transcript || text || "");
@@ -224,10 +249,20 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
           {(phase === "record" || phase === "recording") && (
             <div className="text-center pt-2 pb-2">
               <p className="text-[12.5px] text-muted-foreground">Say tasks, plans, ideas, groceries, anything. Up to 2 minutes.</p>
+              {phase === "record" && (
+                <div className="inline-flex mt-3 rounded-full border border-border bg-card p-0.5" role="radiogroup" aria-label="Language you'll speak">
+                  {LANGS.map(([id, label]) => (
+                    <button key={id} type="button" role="radio" aria-checked={lang === id} onClick={() => setLang(id)}
+                      className={`px-3 py-1 rounded-full text-[12px] ${lang === id ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>{label}</button>
+                  ))}
+                </div>
+              )}
+              {lang === "both" && <p className="text-[11.5px] text-muted-foreground mt-1.5">Mix English and Spanish freely. Your words appear when you stop.</p>}
               <div className="flex items-center justify-center gap-[3px] h-14 my-4" aria-hidden="true">
                 {levels.map((l, i) => <span key={i} className="rounded-full transition-[height] duration-75" style={{ width: 4, height: `${phase === "recording" ? Math.round(10 + l * 44) : 10}px`, background: i % 2 ? "#C9A47A" : "#A7773F" }} />)}
               </div>
               <p className="text-[13px] text-muted-foreground mb-3 tabular-nums">{phase === "recording" ? `${clockOf(secs)} / 2:00` : "Tap to start"}</p>
+              {phase === "recording" && lang === "both" && <p className="text-[12.5px] text-foreground/60 italic mb-3">Listening in English and Spanish…</p>}
               {phase === "recording" && live && <p className="text-[12.5px] text-foreground/75 italic leading-snug mb-3 line-clamp-3 px-2">“{live}”</p>}
               <div className="flex items-center justify-center gap-6">
                 <button type="button" onClick={() => setPhase("type")} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><Keyboard className="w-4 h-4" /> Type</button>
@@ -277,6 +312,24 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                         ))}
                       </div>
                       <input value={it.title} onChange={(e) => patch(i, { title: e.target.value })} className={field} aria-label="Title" />
+                      {it.type === "note" && (
+                        <>
+                          <p className="text-[11px] text-muted-foreground mt-2.5 mb-1">Goes to</p>
+                          <select value={it.target ? `${it.target.kind}:${it.target.id}` : ""} aria-label="Where this note goes"
+                            onChange={(e) => { const v = e.target.value; const p = places.find((x) => `${x.kind}:${x.id}` === v); patch(i, { target: p ? { kind: p.kind, id: p.id, name: p.name, in: p.in || "" } : null }); }}
+                            className={`${field} appearance-none`}>
+                            <option value="">A new note</option>
+                            {places.some((p) => p.kind === "collection") && <optgroup label="New note in a collection">{places.filter((p) => p.kind === "collection").map((p) => <option key={p.id} value={`collection:${p.id}`}>{p.name}</option>)}</optgroup>}
+                            {places.some((p) => p.kind === "note") && <optgroup label="Add to a note">{places.filter((p) => p.kind === "note").map((p) => <option key={p.id} value={`note:${p.id}`}>{p.name} · {p.in}</option>)}</optgroup>}
+                          </select>
+                          {it.target?.kind === "note" && (
+                            <>
+                              <p className="text-[11px] text-muted-foreground mt-2.5 mb-1">What gets added</p>
+                              <textarea value={it.notes || ""} onChange={(e) => patch(i, { notes: e.target.value })} rows={3} className={`${field} resize-none leading-snug`} aria-label="Text to add" />
+                            </>
+                          )}
+                        </>
+                      )}
                       {it.type !== "grocery" && it.type !== "note" && (
                         <>
                           <p className="text-[11px] text-muted-foreground mt-2.5 mb-1">{it.type === "task" ? "Due" : "When"}</p>
@@ -334,7 +387,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                       <button type="button" onClick={() => setEditing(i)} className={`flex-1 min-w-0 text-left ${it.on ? "" : "opacity-45"}`}>
                         <span className="block text-[14px] text-foreground truncate">{it.title}</span>
                         <span className="block text-[11.5px] text-muted-foreground truncate">
-                          {[it.date ? fmtDay(it.date) : it.type === "grocery" ? "Groceries list" : it.type === "note" ? "" : "No date", it.type === "event" && it.time ? fmtTime(it.time) : "", it.type === "event" && it.place_name, it.type === "event" && it.people.length ? `with ${it.people.map((p) => p.name).join(", ")}` : ""].filter(Boolean).join(" · ") || "Tap to change"}
+                          {[it.date ? fmtDay(it.date) : it.type === "grocery" ? "Groceries list" : it.type === "note" ? targetLabel(it.target) : "No date", it.type === "event" && it.time ? fmtTime(it.time) : "", it.type === "event" && it.place_name, it.type === "event" && it.people.length ? `with ${it.people.map((p) => p.name).join(", ")}` : ""].filter(Boolean).join(" · ") || "Tap to change"}
                         </span>
                       </button>
                       <span className={`text-[11px] rounded-full px-2 py-0.5 whitespace-nowrap ${TAG[it.type]}`}>{TYPES.find(([t]) => t === it.type)?.[1]}</span>

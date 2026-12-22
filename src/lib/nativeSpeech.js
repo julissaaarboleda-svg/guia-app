@@ -8,7 +8,7 @@ export const isNative = () => { try { return Capacitor.isNativePlatform(); } cat
 export const platform = () => { try { return Capacitor.getPlatform(); } catch { return "web"; } };
 
 // Starts listening. onWords gets the words heard so far. Returns { stop } or null if it can't listen.
-export async function startNativeSpeech(onWords) {
+export async function startNativeSpeech(onWords, language) {
   if (!isNative() || !Capacitor.isPluginAvailable("SpeechRecognition")) return null;
   try {
     const { available } = await SpeechRecognition.available();
@@ -25,7 +25,7 @@ export async function startNativeSpeech(onWords) {
       if (d?.status !== "stopped" || stopped) return;
       if (platform() === "android") { kept = `${kept} ${current}`.trim(); current = ""; listen(); } // keep going after a pause
     });
-    const listen = () => SpeechRecognition.start({ language: navigator.language || "en-US", partialResults: true, popup: false, maxResults: 1 }).catch(() => {});
+    const listen = () => SpeechRecognition.start({ language: language || navigator.language || "en-US", partialResults: true, popup: false, maxResults: 1 }).catch(() => {});
     await listen();
     return {
       async stop() {

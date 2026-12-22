@@ -50,8 +50,14 @@ export async function saveCapture({ items, transcript, recording, ent, base44, m
         }
       } else if (it.type === "post") {
         await ent.Post.create({ title, date: it.date || "", time: it.date ? it.time || "12:00" : "", platforms: [], status: "idea", caption: it.notes || "", hashtags: [], tagged: [], photo_url: "" });
+      } else if (it.target?.kind === "note") {
+        // Added to the end of a note they named ("add to my Zoe notebook").
+        const all = (await ent.Note.list("-updated_date").catch(() => [])) || [];
+        const into = all.find((n) => n.id === it.target.id);
+        if (!into) throw new Error("note gone");
+        await ent.Note.update(into.id, { content: `${into.content || ""}<p>${esc(it.notes || title)}</p>` });
       } else {
-        await ent.Note.create({ title, note_type: "text", content: `<p>${esc(it.notes || title)}</p>`, attachments: [] });
+        await ent.Note.create({ title, note_type: "text", content: `<p>${esc(it.notes || title)}</p>`, attachments: [], ...(it.target?.kind === "collection" ? { folder_id: it.target.id } : {}) });
       }
       saved += 1;
     } catch { failed.push(it.title); }
