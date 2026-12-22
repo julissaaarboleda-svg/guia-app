@@ -92,6 +92,8 @@ const loadImage = (src) => new Promise((resolve) => {
 });
 
 // Draws the board as a 1080×1920 PNG file.
+import { drawStrokes } from "@/lib/ink";
+
 export async function exportBoard(board, name = "vision-board") {
   const { w: W, h: H } = formatOf(board);
   const canvas = document.createElement("canvas");
@@ -125,6 +127,7 @@ export async function exportBoard(board, name = "vision-board") {
     }
     ctx.restore();
   }
+  drawStrokes(ctx, board.strokes, W);
   const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
   const safe = (name || "vision-board").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-") || "vision-board";
   return new File([blob], `${safe}.png`, { type: "image/png" });

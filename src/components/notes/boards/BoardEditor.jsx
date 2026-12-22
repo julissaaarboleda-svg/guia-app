@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Download, Image as ImageIcon, Shapes, Type, Sparkles, Palette, Trash2, BringToFront, Loader2, MoreHorizontal, X } from "lucide-react";
+import { ChevronLeft, Download, Image as ImageIcon, Shapes, Type, Sparkles, Palette, Trash2, BringToFront, Loader2, MoreHorizontal, X, PenLine } from "lucide-react";
+import PenBar, { sizeOf } from "@/components/pen/PenBar";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import { saveFile } from "@/lib/saveFile";
@@ -19,6 +20,12 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
   const [textEdit, setTextEdit] = useState(null); // { id?, text, font, color, italic }
   const [busy, setBusy] = useState("");
   const [menu, setMenu] = useState(false);
+  // Pen
+  const [penTool, setPenTool] = useState("pen");
+  const [penColor, setPenColor] = useState(null);
+  const [penSize, setPenSize] = useState(1);
+  const [inkUndo, setInkUndo] = useState([]);
+  const [inkRedo, setInkRedo] = useState([]);
   const fileRef = useRef(null);
   const saveT = useRef(null);
   const latest = useRef(board);
@@ -28,7 +35,7 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
   const persist = async (b = latest.current) => {
     if (!b.id) return;
     try {
-      await ent.VisionBoard.update(b.id, { title: b.title, bg: b.bg, format: b.format || "phone", items: b.items });
+      await ent.VisionBoard.update(b.id, { title: b.title, bg: b.bg, format: b.format || "phone", items: b.items, strokes: b.strokes || [] });
       onSaved?.(b);
     } catch { toast({ title: "Couldn't save the board. It'll try again on your next change.", variant: "destructive" }); }
   };
@@ -105,6 +112,21 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
   const remove = () => { setItems((xs) => xs.filter((x) => x.id !== sel)); setSel(null); setPanel(null); };
   const toFront = () => setItems((xs) => { const it = xs.find((x) => x.id === sel); return it ? [...xs.filter((x) => x.id !== sel), it] : xs; });
 
+  const setStrokes = (fn) => {
+    setBoard((b) => { const cur = b.strokes || []; setInkUndo((u) => [...u.slice(-60), cur]); setInkRedo([]); return { ...b, strokes: fn(cur) }; });
+    queueSave();
+  };
+  const inkBack = (from, setFrom, setTo) => {
+    if (!from.length) return;
+    const prev = from[from.length - 1];
+    setFrom(from.slice(0, -1));
+    setTo((t) => [...t, board.strokes || []]);
+    update({ strokes: prev });
+  };
+  const penOn = panel === "pen";
+  const inkColor = penColor || bgOf(board.bg).ink;
+  const darkBoard = /^#f/i.test(bgOf(board.bg).ink || "");
+
   const download = async () => {
     setBusy("Making your picture…");
     try {
@@ -155,7 +177,8 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
         <div style={{ width: fit.w, height: fit.h }} className="relative">
           <BoardCanvas board={board} selectedId={sel} onSelect={(id) => { setSel(id); if (!id) setPanel(null); }} className="w-full h-full rounded-xl shadow-sm"
             onChange={(id, patch) => setItems((xs) => xs.map((x) => (x.id === id ? { ...x, ...patch } : x)), false)}
-            onCommit={queueSave} onEditItem={editItem} />
+            onCommit={queueSave} onEditItem={editItem}
+            ink={penOn ? { tool: penTool, color: inkColor, size: sizeOf(penTool, penSize), onAdd: (s) => setStrokes((xs) => [...xs, s]), onErase: (ids) => setStrokes((xs) => xs.filter((x) => !ids.includes(x.id))) } : null} />
           {board.items.length === 0 && !busy && (
             <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 text-center text-[13px] pointer-events-none" style={{ color: bgOf(board.bg).ink, opacity: 0.7 }}>
               Add photos, words and stickers below.<br />Drag to move · pinch or use the corner dot to resize and turn.
@@ -178,6 +201,12 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
       </div>
 
       {/* Panels */}
+      {penOn && (
+        <div className="px-4 pb-2 flex-shrink-0">
+          <PenBar tool={penTool} setTool={setPenTool} color={inkColor} setColor={setPenColor} sizeIdx={penSize} setSizeIdx={setPenSize} dark={darkBoard}
+            onUndo={() => inkBack(inkUndo, setInkUndo, setInkRedo)} onRedo={() => inkBack(inkRedo, setInkRedo, setInkUndo)} canUndo={inkUndo.length > 0} canRedo={inkRedo.length > 0} />
+        </div>
+      )}
       {panel === "shape" && (
         <div className="px-4 pb-2 flex gap-2 justify-center flex-shrink-0">
           {selected?.type === "photo" ? SHAPES.map((s) => (
@@ -221,6 +250,7 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
         </label>
         {tool(Shapes, "Shape", () => setPanel(panel === "shape" ? null : "shape"), panel === "shape")}
         {tool(Type, "Words", () => openText(null))}
+        {tool(PenLine, "Pen", () => { setSel(null); setPanel(panel === "pen" ? null : "pen"); }, panel === "pen")}
         {tool(Sparkles, "Stickers", () => setPanel(panel === "sticker" ? null : "sticker"), panel === "sticker")}
         {tool(Palette, "Layout", () => setPanel(panel === "bg" ? null : "bg"), panel === "bg")}
       </div>

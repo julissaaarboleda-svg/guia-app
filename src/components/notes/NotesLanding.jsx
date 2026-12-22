@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { HandwriteThumb, pageDate } from "@/components/notes/HandwriteEditor";
 import BoardsTab from "@/components/notes/boards/BoardsTab";
 import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
@@ -122,7 +123,8 @@ export default function NotesLanding({
 
   const sortNotes = (list) => list.sort((x, y) => new Date(sortNewest ? y.updated_date : x.updated_date) - new Date(sortNewest ? x.updated_date : y.updated_date));
   const searching = !!query.trim();
-  const matches = (n) => { const q = query.toLowerCase(); return n.title?.toLowerCase().includes(q) || stripHtml(n.content).toLowerCase().includes(q); };
+  const handDate = (n) => { const d = pageDate(n); return d ? new Date(d).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }).toLowerCase() : ""; };
+  const matches = (n) => { const q = query.toLowerCase(); return n.title?.toLowerCase().includes(q) || stripHtml(n.content).toLowerCase().includes(q) || (n.note_type === "handwrite" && (handDate(n).includes(q) || "handwritten".includes(q))); };
 
   const pinned = useMemo(
     () => (searching ? [] : sortNotes(plainNotes.filter((n) => n.pinned))),
@@ -157,7 +159,9 @@ export default function NotesLanding({
           </span>
           <span className="font-body text-[11px] text-muted-foreground flex-shrink-0">{noteDateLabel(n.updated_date)}</span>
         </span>
-        {text && <span className="block font-body text-[12px] text-muted-foreground mt-0.5 truncate leading-snug">{text}</span>}
+        {n.note_type === "handwrite"
+          ? <span className="flex items-end justify-between gap-2 mt-1"><span className="font-body text-[12px] text-muted-foreground">Handwritten · {new Date(pageDate(n) || Date.now()).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span><HandwriteThumb note={n} size={36} /></span>
+          : text && <span className="block font-body text-[12px] text-muted-foreground mt-0.5 truncate leading-snug">{text}</span>}
       </button>
     );
   };

@@ -19,11 +19,13 @@ import { ent } from "@/lib/freshEntities";
 import {
   Plus, Trash2, List, FileText, Check, ArrowLeft, Paperclip, Pencil,
   Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon, CalendarPlus, Search, ChevronDown,
+  PenLine,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
 import ImportListSheet from "@/components/notes/ImportListSheet";
 import { ListCover, AddCoverButton, CoverAsk, listPhotos } from "@/components/notes/ListCover";
+import HandwriteEditor from "@/components/notes/HandwriteEditor";
 import ListInstructionsSheet from "@/components/notes/ListInstructionsSheet";
 import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
@@ -253,6 +255,23 @@ export default function Notes({ placesOnly = false }) {
     }, 900);
     return () => { if (autoSaveTimer.current) clearTimeout(autoSaveTimer.current); };
   }, [selected?.title, selected?.content, selected?.list_note, (selected?.list_steps_done || []).join("\u0001")]);
+
+  // Handwrite: a free-writing page that opens full screen.
+  const toHandwrite = async () => {
+    if (!selected) return;
+    const patch = { note_type: "handwrite", content: "", list_items: [], paper: "lined", strokes: [], photos: [], page_h: 1.6, page_date: new Date().toISOString() };
+    const next = { ...selected, ...patch };
+    setNotes(prev => prev.map(n => n.id === selected.id ? next : n));
+    setEditingId(null);
+    setSelected(next);
+    await ent.Note.update(selected.id, patch);
+  };
+  const closeHandwrite = (p) => {
+    const empty = !p.title?.trim() && !(p.strokes || []).length && !(p.photos || []).length;
+    if (empty) { setNotes(prev => prev.filter(n => n.id !== p.id)); ent.Note.delete(p.id).catch(() => {}); }
+    else setNotes(prev => prev.map(n => n.id === p.id ? { ...n, ...p } : n));
+    setSelected(null);
+  };
 
   const remove = async (id) => {
     setNotes(prev => prev.filter(n => n.id !== id));
@@ -905,6 +924,9 @@ export default function Notes({ placesOnly = false }) {
                 <button onClick={() => switchNoteType("list")} className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm border transition-all ${isList ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card text-muted-foreground border-border hover:border-muted-foreground/30"}`}>
                   <List className="w-4 h-4" /> List
                 </button>
+                <button onClick={toHandwrite} className="flex items-center gap-2 px-4 py-2 rounded-full text-sm border transition-all bg-card text-muted-foreground border-border hover:border-muted-foreground/30">
+                  <PenLine className="w-4 h-4" /> Handwrite
+                </button>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -947,6 +969,10 @@ export default function Notes({ placesOnly = false }) {
         {selected && <ListInstructionsSheet open={listNoteOpen} title={selected.title} value={selected.list_note || ""}
           onChange={(html) => setSelected((sel) => (sel ? { ...sel, list_note: html } : sel))} onClose={() => setListNoteOpen(false)}
           done={selected.list_steps_done || []} onDoneChange={(d) => setSelected((sel) => (sel ? { ...sel, list_steps_done: d } : sel))} />}
+        {selected?.note_type === "handwrite" && (
+          <HandwriteEditor key={selected.id} note={selected} onClose={closeHandwrite} onSaved={(p) => setNotes(prev => prev.map(n => n.id === p.id ? { ...n, ...p } : n))}
+            onDelete={(p) => remove(p.id)} />
+        )}
         {coverAsk && <CoverAsk title={coverAsk.title} onPicked={(urls) => addPhotos(coverAsk.id, urls)} onClose={() => setCoverAsk(null)} />}
         <ImportListSheet open={importOpen} onClose={() => { setImportOpen(false); setImportSource(null); }} source={importSource}
           lists={notes.filter(n => n.note_type === "list")} currentListId={selected?.note_type === "list" ? selected.id : null} onAdd={addImported} />

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import InkLayer from "@/components/pen/InkLayer";
 import { shapeById, scalePath, bgOf, textPx, stickerPx, fontFamily, arOf, formatOf } from "@/lib/boardShapes";
 
 // One vision board, drawn at whatever width it's given, in its format (phone, square or landscape). Positions are kept
@@ -7,7 +8,7 @@ import { shapeById, scalePath, bgOf, textPx, stickerPx, fontFamily, arOf, format
 //
 // Editing (when onChange is given): drag to move; two fingers to resize and turn;
 // the corner handle does the same with one finger; tap a selected item to edit it.
-export default function BoardCanvas({ board, selectedId, onSelect, onChange, onCommit, onEditItem, className = "" }) {
+export default function BoardCanvas({ board, selectedId, onSelect, onChange, onCommit, onEditItem, ink, className = "" }) {
   const root = useRef(null);
   const [W, setW] = useState(0);
   const editable = !!onChange;
@@ -115,6 +116,10 @@ export default function BoardCanvas({ board, selectedId, onSelect, onChange, onC
         }
         return <div key={it.id}>{body}</div>;
       })}
+      {W > 0 && (ink || board?.strokes?.length > 0) && (
+        <InkLayer strokes={board?.strokes || []} W={W} H={(W * formatOf(board).h) / formatOf(board).w}
+          tool={ink?.tool} color={ink?.color} size={ink?.size} onAdd={ink?.onAdd} onErase={ink?.onErase} />
+      )}
     </div>
   );
 }
