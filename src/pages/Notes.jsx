@@ -125,6 +125,7 @@ export default function Notes({ placesOnly = false }) {
   const [notebooks, setNotebooks] = useState([]);
   const [openNotebookId, setOpenNotebookId] = useState(null);
   const [nbSheet, setNbSheet] = useState(null); // { notebook?, movePage? }
+  const nbHold = useRef({ t: null, held: false });
   useEffect(() => { ent.Notebook.list("-created_date").then((x) => setNotebooks(x || [])).catch(() => {}); }, []);
 
   const load = async () => {
@@ -1142,7 +1143,11 @@ export default function Notes({ placesOnly = false }) {
                 {notebooks.map((b) => {
                   const count = notes.filter((n) => n.notebook_id === b.id).length;
                   return (
-                    <button key={b.id} type="button" onClick={() => setOpenNotebookId(b.id)} className="flex-shrink-0 text-left w-[84px]">
+                    <button key={b.id} type="button" className="flex-shrink-0 text-left w-[84px] select-none [-webkit-touch-callout:none]"
+                      onClick={() => { if (!nbHold.current.held) setOpenNotebookId(b.id); }}
+                      onContextMenu={(e) => { e.preventDefault(); setNbSheet({ notebook: b }); }}
+                      onTouchStart={() => { nbHold.current.held = false; clearTimeout(nbHold.current.t); nbHold.current.t = setTimeout(() => { nbHold.current.held = true; setNbSheet({ notebook: b }); }, 500); }}
+                      onTouchEnd={() => clearTimeout(nbHold.current.t)} onTouchMove={() => clearTimeout(nbHold.current.t)}>
                       <NotebookCover notebook={b} width={84} />
                       <span className="block font-body text-[12.5px] text-foreground truncate mt-2">{b.name}</span>
                       <span className="block font-body text-[11px] text-muted-foreground">{count} {count === 1 ? "page" : "pages"}</span>

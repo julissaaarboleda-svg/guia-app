@@ -6,6 +6,17 @@ export const LEATHERS = [
   { id: "olive", color: "#7D8A53", ink: "ivory" },
   { id: "mauve", color: "#A77C81", ink: "gold" },
   { id: "linen", color: "#E9E1D4", ink: "charcoal" },
+  { id: "navy", color: "#1F3A4D", ink: "gold" },
+];
+// Ready-made covers to tap; Customize changes any part.
+export const PRESETS = [
+  { style: "title", leather: "charcoal", ink: "gold" },
+  { style: "monogram", leather: "olive", ink: "ivory", frame: "oval", letter_style: "serif", one: true },
+  { style: "monogram", leather: "mauve", ink: "gold", frame: "none", letter_style: "italic", one: true },
+  { style: "monogram", leather: "linen", ink: "charcoal", frame: "circle", letter_style: "initials" },
+  { style: "title", leather: "cognac", ink: "ivory" },
+  { style: "monogram", leather: "navy", ink: "gold", frame: "crest", letter_style: "serif", one: true },
+  { style: "monogram", leather: "charcoal", ink: "gold", frame: "oval", letter_style: "classic" },
 ];
 export const INKS = { gold: "#E2C893", ivory: "#F7F3EC", charcoal: "#2E2A27", cognac: "#A7773F" };
 export const FRAMES = ["oval", "circle", "crest", "none"];

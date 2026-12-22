@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { Loader2, X, Trash2 } from "lucide-react";
+import { Loader2, X, Trash2, Image as ImageIcon, SlidersHorizontal, ChevronUp } from "lucide-react";
 import { base44 } from "@/api/base44Client";
-import NotebookCover, { LEATHERS, INKS, defaultCover, initialsOf } from "./NotebookCover";
+import NotebookCover, { LEATHERS, INKS, PRESETS, defaultCover, initialsOf } from "./NotebookCover";
 import { paperStyle } from "@/components/notes/HandwriteEditor";
 
 const STYLES = [["title", "Title"], ["monogram", "Monogram"], ["photo", "Photo"]];
@@ -23,6 +23,10 @@ export default function NotebookSheet({ notebook, userName, onClose, onSave, onD
   const [paper, setPaper] = useState(notebook?.paper || "lined");
   const [cover, setCover] = useState(() => ({ ...defaultCover(), letters: initialsOf(userName) || "J", ...(notebook?.cover || {}) }));
   const [busy, setBusy] = useState(false);
+  const [custom, setCustom] = useState(false);
+  const initials = initialsOf(userName) || "J";
+  const presetCover = ({ one, ...p }) => ({ ...defaultCover(), ...p, letters: one ? initials[0] : p.letter_style === "classic" ? (initials.length === 3 ? initials : `${initials[0]}${initials.slice(-1)}${initials[1] || initials[0]}`.slice(0, 3)) : initials.slice(0, 2), photo: cover.photo });
+  const samePreset = (p) => cover.style === p.style && cover.leather === p.leather && (p.style !== "monogram" || (cover.frame === p.frame && cover.letter_style === p.letter_style));
   const fileRef = useRef(null);
   const set = (patch) => setCover((c) => ({ ...c, ...patch }));
   const pickLeather = (l) => set({ leather: l.id, ink: cover.style === "photo" ? cover.ink : l.ink });
@@ -42,12 +46,40 @@ export default function NotebookSheet({ notebook, userName, onClose, onSave, onD
           <button type="button" onClick={onClose} aria-label="Close" className="p-1 text-muted-foreground"><X className="w-5 h-5" /></button>
         </div>
 
-        <div className="flex justify-center py-4"><NotebookCover notebook={{ name: name || "Notebook", cover }} width={110} /></div>
+        <div className="flex justify-center py-3"><NotebookCover notebook={{ name: name || "Notebook", cover }} width={84} /></div>
 
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name (e.g. Journal)" autoFocus={!editing}
           className="w-full bg-card border border-border rounded-xl px-3 py-2.5 text-[16px] outline-none mb-4" />
 
-        <Label>Cover</Label>
+        <Label>Pick a cover</Label>
+        <div className="grid grid-cols-4 gap-3 mb-3">
+          {PRESETS.map((p, i) => {
+            const on = samePreset(p);
+            return (
+              <button key={i} type="button" onClick={() => setCover(presetCover(p))} className="flex justify-center" aria-label={`Cover ${i + 1}`}>
+                <span className="rounded-[4px_9px_9px_4px]" style={{ outline: on ? "2px solid #A7773F" : "none", outlineOffset: 3 }}>
+                  <NotebookCover notebook={{ name: name || "Notebook", cover: presetCover(p) }} width={62} />
+                </span>
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => fileRef.current?.click()} className="flex justify-center" aria-label="Your photo">
+            {cover.photo ? (
+              <span className="rounded-[4px_9px_9px_4px]" style={{ outline: cover.style === "photo" ? "2px solid #A7773F" : "none", outlineOffset: 3 }}>
+                <NotebookCover notebook={{ name: name || "Notebook", cover: { ...cover, style: "photo" } }} width={62} />
+              </span>
+            ) : (
+              <span className="w-[62px] h-[84px] rounded-[4px_9px_9px_4px] border border-dashed border-[#CDBFA8] bg-[#F4EFE7] flex flex-col items-center justify-center gap-1 text-[#A7773F] text-[10.5px]">
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />} Your photo
+              </span>
+            )}
+          </button>
+        </div>
+        <button type="button" onClick={() => setCustom((v) => !v)} className="inline-flex items-center gap-1.5 text-[12.5px] text-[#A7773F] mb-3">
+          {custom ? <ChevronUp className="w-4 h-4" /> : <SlidersHorizontal className="w-4 h-4" />} {custom ? "Hide options" : "Customize color, letters and ink"}
+        </button>
+        {custom && (<>
+        <Label>Cover style</Label>
         <div className="flex gap-1.5 mb-3">
           {STYLES.map(([id, label]) => <Chip key={id} on={cover.style === id} onClick={() => (id === "photo" && !cover.photo ? fileRef.current?.click() : set({ style: id }))}>{label}</Chip>)}
         </div>
@@ -86,6 +118,8 @@ export default function NotebookSheet({ notebook, userName, onClose, onSave, onD
             ))}</div></div>
           </div>
         )}
+
+        </>)}
 
         {!editing && (
           <>
