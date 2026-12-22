@@ -72,7 +72,7 @@ function CityTyper({ onPick }) {
 export default function NotesLanding({
   notes, folders, savedPlaces = [], loading,
   onQuickCapture, onOpenCollection, onOpenNote,
-  onNewCollection, onLongPressCollection, onNoteMenu, onNewGroup,
+  onNewCollection, onLongPressCollection, onNoteMenu, onNewGroup, notebooksSlot,
   onAddPlace, onPlaceMenu, onPlaceOpen, onPlaceCoords,
   touring = false, tourView = null, socialSlot = null, sharedIn = [], onOpenShared, placesOnly = false,
 }) {
@@ -131,7 +131,7 @@ export default function NotesLanding({
     [plainNotes, searching, sortNewest] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const recentAll = useMemo(() => {
-    const base = searching ? plainNotes.filter(matches) : plainNotes.filter((n) => !n.pinned);
+    const base = searching ? plainNotes.filter(matches) : plainNotes.filter((n) => !n.pinned && !n.notebook_id);
     return sortNotes([...base]);
   }, [plainNotes, query, sortNewest]); // eslint-disable-line react-hooks/exhaustive-deps
   const [showAllRecent, setShowAllRecent] = useState(false);
@@ -367,6 +367,7 @@ export default function NotesLanding({
       {/* ---------------- NOTES VIEW ---------------- */}
       {view === "notes" && (
         <>
+          {!searching && notebooksSlot}
           <section className="space-y-2.5 pt-1">
             <div className="flex items-end justify-between">
               <h2 className="font-heading text-[17px] text-foreground leading-tight">Collections</h2>

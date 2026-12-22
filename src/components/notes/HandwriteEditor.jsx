@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Image as ImageIcon, Loader2, MoreHorizontal, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, MoreHorizontal, Trash2, X } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import { toast } from "@/components/ui/use-toast";
@@ -29,14 +29,21 @@ export function paperStyle(paper, W) {
 }
 
 // A small picture of the page's top, for lists.
-export function HandwriteThumb({ note, size = 44 }) {
-  const W = size; const H = size * 1.25;
+export function HandwriteThumb({ note, size = 44, fill = false }) {
+  const box = useRef(null);
+  const [fw, setFw] = useState(0);
+  useEffect(() => {
+    if (!fill || !box.current) return undefined;
+    const el = box.current; const ro = new ResizeObserver(() => setFw(el.clientWidth)); ro.observe(el); setFw(el.clientWidth);
+    return () => ro.disconnect();
+  }, [fill]);
+  const W = fill ? fw : size; const H = fill ? "100%" : size * 1.25;
   return (
-    <span className="relative block rounded-lg overflow-hidden border border-border/70 flex-shrink-0" style={{ width: W, height: H, ...paperStyle(note.paper, W * 4) }}>
+    <span ref={box} className="relative block rounded-lg overflow-hidden border border-border/70 flex-shrink-0" style={{ width: fill ? "100%" : W, height: H, ...paperStyle(note.paper, (W || 100) * (fill ? 1 : 4)) }}>
       {(note.photos || []).map((p) => (
         <img key={p.id} src={p.url} alt="" className="absolute object-cover" style={{ left: p.x * W, top: p.y * W, width: p.w * W, height: p.w * W * (p.ar || 1) }} />
       ))}
-      <svg width={W} height={H} className="absolute inset-0">
+      <svg width={W} height={fill ? W * 1.25 : H} className="absolute inset-0">
         {(note.strokes || []).map((s) => <path key={s.id} d={strokePath({ ...s, size: Math.max(s.size, 0.012) }, W)} fill={s.color} opacity={strokeOpacity(s)} />)}
       </svg>
     </span>
@@ -45,7 +52,7 @@ export function HandwriteThumb({ note, size = 44 }) {
 
 // A free-writing page: write with a finger or Apple Pencil on lined, dotted or
 // blank paper, and drop in photos. The page grows as you write.
-export default function HandwriteEditor({ note: initial, onClose, onSaved, onDelete }) {
+export default function HandwriteEditor({ note: initial, onClose, onSaved, onDelete, onNav, hasPrev = false, hasNext = false, notebookName = "" }) {
   const [page, setPage] = useState(() => ({ title: "", paper: "lined", strokes: [], photos: [], page_h: START_H, ...initial }));
   const [tool, setTool] = useState("pen");
   const [color, setColor] = useState("#2E2A27");
@@ -80,6 +87,7 @@ export default function HandwriteEditor({ note: initial, onClose, onSaved, onDel
   const queueSave = () => { clearTimeout(saveT.current); saveT.current = setTimeout(() => persist(), 900); };
   useEffect(() => () => clearTimeout(saveT.current), []);
   const close = async () => { clearTimeout(saveT.current); await persist(); onClose(latest.current); };
+  const nav = async (dir) => { clearTimeout(saveT.current); await persist(); onNav?.(dir, latest.current); };
 
   // Every change keeps the page before it, for undo.
   const change = (fn) => {
@@ -153,8 +161,14 @@ export default function HandwriteEditor({ note: initial, onClose, onSaved, onDel
       <div className="flex items-center gap-2 px-3 pt-[calc(0.6rem+env(safe-area-inset-top))] pb-2 border-b border-border/60 bg-background">
         <button type="button" onClick={close} aria-label="Back" className="p-1.5 -ml-1 text-foreground"><ChevronLeft className="w-5 h-5" /></button>
         <input value={page.title} onChange={(e) => { const t = e.target.value; setPage((p) => ({ ...p, title: t })); queueSave(); }}
-          placeholder="Untitled page" className="flex-1 min-w-0 bg-transparent font-heading text-[18px] text-foreground outline-none placeholder:text-muted-foreground/60" />
+          placeholder={notebookName || "Untitled page"} className="flex-1 min-w-0 bg-transparent font-heading text-[18px] text-foreground outline-none placeholder:text-muted-foreground/60" />
         {dateLabel && <span className="font-body text-[11.5px] text-muted-foreground flex-shrink-0">{dateLabel}</span>}
+        {onNav && (
+          <span className="flex items-center flex-shrink-0">
+            <button type="button" onClick={() => nav(-1)} disabled={!hasPrev} aria-label="Newer page" className="p-1 text-foreground disabled:opacity-25"><ChevronLeft className="w-5 h-5" /></button>
+            <button type="button" onClick={() => nav(1)} disabled={!hasNext} aria-label="Older page" className="p-1 text-foreground disabled:opacity-25"><ChevronRight className="w-5 h-5" /></button>
+          </span>
+        )}
         <button type="button" onClick={() => setMenu(true)} aria-label="Page options" className="p-1.5 text-foreground"><MoreHorizontal className="w-5 h-5" /></button>
       </div>
 

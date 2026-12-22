@@ -26,6 +26,10 @@ import AttachmentSheet from "@/components/notes/AttachmentSheet";
 import ImportListSheet from "@/components/notes/ImportListSheet";
 import { ListCover, AddCoverButton, CoverAsk, listPhotos } from "@/components/notes/ListCover";
 import HandwriteEditor from "@/components/notes/HandwriteEditor";
+import NotebookCover from "@/components/notes/notebooks/NotebookCover";
+import NotebookSheet from "@/components/notes/notebooks/NotebookSheet";
+import NotebookView, { notebookPages } from "@/components/notes/notebooks/NotebookView";
+import { useAuth } from "@/lib/AuthContext";
 import ListInstructionsSheet from "@/components/notes/ListInstructionsSheet";
 import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
@@ -116,6 +120,12 @@ export default function Notes({ placesOnly = false }) {
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const { toast } = useToast();
+  const { user } = useAuth() || {};
+  // Notebooks: handwritten pages kept together under a cover.
+  const [notebooks, setNotebooks] = useState([]);
+  const [openNotebookId, setOpenNotebookId] = useState(null);
+  const [nbSheet, setNbSheet] = useState(null); // { notebook?, movePage? }
+  useEffect(() => { ent.Notebook.list("-created_date").then((x) => setNotebooks(x || [])).catch(() => {}); }, []);
 
   const load = async () => {
     setLoading(true);
@@ -266,6 +276,51 @@ export default function Notes({ placesOnly = false }) {
     setSelected(next);
     await ent.Note.update(selected.id, patch);
   };
+  const openNotebook = notebooks.find((b) => b.id === openNotebookId) || null;
+  const saveNotebook = async (nb) => {
+    const data = { name: nb.name, paper: nb.paper, cover: nb.cover };
+    const move = nbSheet?.movePage;
+    setNbSheet(null);
+    if (nb.id) {
+      setNotebooks((xs) => xs.map((x) => (x.id === nb.id ? { ...x, ...data } : x)));
+      await ent.Notebook.update(nb.id, data);
+    } else {
+      const made = await ent.Notebook.create(data);
+      setNotebooks((xs) => [made, ...xs]);
+      if (move) moveToNotebook(move, made.id); else setOpenNotebookId(made.id);
+    }
+  };
+  const deleteNotebook = async (nb) => {
+    if (!window.confirm(`Delete "${nb.name}"? Its pages stay in your notes.`)) return;
+    setNbSheet(null); setOpenNotebookId(null);
+    setNotebooks((xs) => xs.filter((x) => x.id !== nb.id));
+    const pages = notes.filter((n) => n.notebook_id === nb.id);
+    setNotes((prev) => prev.map((n) => (n.notebook_id === nb.id ? { ...n, notebook_id: null } : n)));
+    await Promise.all(pages.map((p) => ent.Note.update(p.id, { notebook_id: null }).catch(() => {})));
+    await ent.Notebook.delete(nb.id);
+  };
+  const moveToNotebook = async (note, notebookId) => {
+    setNoteMenu(null);
+    setNotes((prev) => prev.map((n) => (n.id === note.id ? { ...n, notebook_id: notebookId } : n)));
+    await ent.Note.update(note.id, { notebook_id: notebookId });
+    const nb = notebooks.find((b) => b.id === notebookId);
+    toast({ title: notebookId ? `Moved to ${nb?.name || "notebook"}` : "Taken out of the notebook" });
+  };
+  const newNotebookPage = async (nb) => {
+    const n = await ent.Note.create({ title: "", content: "", note_type: "handwrite", list_items: [], paper: nb.paper || "lined", strokes: [], photos: [], page_h: 1.6, page_date: new Date().toISOString(), notebook_id: nb.id });
+    setNotes((prev) => [n, ...prev]);
+    setSelected(n);
+  };
+  // Flip pages inside a notebook (newest first).
+  const navPage = (dir, page) => {
+    const merged = notes.map((n) => (n.id === page.id ? { ...n, ...page } : n));
+    setNotes(merged);
+    const list = notebookPages(merged, page.notebook_id);
+    const i = list.findIndex((n) => n.id === page.id);
+    const next = list[i + dir];
+    if (next) setSelected(next);
+  };
+
   const closeHandwrite = (p) => {
     const empty = !p.title?.trim() && !(p.strokes || []).length && !(p.photos || []).length;
     if (empty) { setNotes(prev => prev.filter(n => n.id !== p.id)); ent.Note.delete(p.id).catch(() => {}); }
@@ -970,7 +1025,9 @@ export default function Notes({ placesOnly = false }) {
           onChange={(html) => setSelected((sel) => (sel ? { ...sel, list_note: html } : sel))} onClose={() => setListNoteOpen(false)}
           done={selected.list_steps_done || []} onDoneChange={(d) => setSelected((sel) => (sel ? { ...sel, list_steps_done: d } : sel))} />}
         {selected?.note_type === "handwrite" && (
-          <HandwriteEditor key={selected.id} note={selected} onClose={closeHandwrite} onSaved={(p) => setNotes(prev => prev.map(n => n.id === p.id ? { ...n, ...p } : n))}
+          <HandwriteEditor key={selected.id} note={selected} onClose={closeHandwrite}
+            {...(selected.notebook_id ? (() => { const list = notebookPages(notes, selected.notebook_id); const i = list.findIndex((n) => n.id === selected.id);
+              return { onNav: navPage, hasPrev: i > 0, hasNext: i >= 0 && i < list.length - 1, notebookName: notebooks.find((b) => b.id === selected.notebook_id)?.name || "" }; })() : {})} onSaved={(p) => setNotes(prev => prev.map(n => n.id === p.id ? { ...n, ...p } : n))}
             onDelete={(p) => remove(p.id)} />
         )}
         {coverAsk && <CoverAsk title={coverAsk.title} onPicked={(urls) => addPhotos(coverAsk.id, urls)} onClose={() => setCoverAsk(null)} />}
@@ -1041,6 +1098,7 @@ export default function Notes({ placesOnly = false }) {
           onDelete={remove}
           onMove={moveNoteToFolder}
           onPin={togglePin}
+          notebooks={notebooks} onMoveNotebook={moveToNotebook} onNewNotebook={(n) => { setNoteMenu(null); setNbSheet({ movePage: n }); }}
           onEdit={(n) => { setNoteMenu(null); setSelected(n); setEditingId(n.id); }}
           onShare={(n) => { setNoteMenu(null); if (n.note_type === "list") setListShare(n); else shareNote(n); }}
         />
@@ -1069,6 +1127,32 @@ export default function Notes({ placesOnly = false }) {
         onPlaceMenu={(p) => setPlaceMenu(p)}
         onPlaceOpen={(p) => setPlaceView(p)}
         onPlaceCoords={savePlaceCoords}
+        notebooksSlot={(notebooks.length > 0 || notes.some((n) => n.note_type === "handwrite")) ? (
+          <section className="space-y-2.5 pt-1">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-heading text-[17px] text-foreground leading-tight">Notebooks</h2>
+              <button type="button" onClick={() => setNbSheet({})} className="font-body text-[12.5px] text-[#A7773F]">+ New notebook</button>
+            </div>
+            {notebooks.length === 0 ? (
+              <button type="button" onClick={() => setNbSheet({})} className="w-full text-left bg-card border border-dashed border-border rounded-2xl px-4 py-3 font-body text-[12.5px] text-muted-foreground">
+                Keep your handwritten pages together under a cover.
+              </button>
+            ) : (
+              <div className="flex gap-4 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1">
+                {notebooks.map((b) => {
+                  const count = notes.filter((n) => n.notebook_id === b.id).length;
+                  return (
+                    <button key={b.id} type="button" onClick={() => setOpenNotebookId(b.id)} className="flex-shrink-0 text-left w-[84px]">
+                      <NotebookCover notebook={b} width={84} />
+                      <span className="block font-body text-[12.5px] text-foreground truncate mt-2">{b.name}</span>
+                      <span className="block font-body text-[11px] text-muted-foreground">{count} {count === 1 ? "page" : "pages"}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        ) : null}
         touring={touring}
         tourView={placesOnly ? null : tourView}
         placesOnly={placesOnly}
@@ -1077,6 +1161,14 @@ export default function Notes({ placesOnly = false }) {
       {placesOnly
         ? <SpotlightTour id="places-2" ready={!loading} />
         : <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />}
+      {openNotebook && (
+        <NotebookView notebook={openNotebook} pages={notebookPages(notes, openNotebook.id)} onBack={() => setOpenNotebookId(null)}
+          onOpenPage={(p) => setSelected(p)} onNewPage={() => newNotebookPage(openNotebook)} onEditCover={() => setNbSheet({ notebook: openNotebook })}
+          onPageMenu={(p) => setNoteMenu(p)} />
+      )}
+      {nbSheet && (
+        <NotebookSheet notebook={nbSheet.notebook} userName={user?.full_name} onClose={() => setNbSheet(null)} onSave={saveNotebook} onDelete={deleteNotebook} />
+      )}
       <NewCollectionSheet
         open={showNewCollection}
         onClose={() => setShowNewCollection(false)}
@@ -1095,6 +1187,7 @@ export default function Notes({ placesOnly = false }) {
         onDelete={remove}
         onMove={moveNoteToFolder}
         onPin={togglePin}
+        notebooks={notebooks} onMoveNotebook={moveToNotebook} onNewNotebook={(n) => { setNoteMenu(null); setNbSheet({ movePage: n }); }}
         onEdit={(n) => { setNoteMenu(null); setSelected(n); setEditingId(n.id); }}
         onShare={(n) => { setNoteMenu(null); if (n.note_type === "list") setListShare(n); else shareNote(n); }}
         onNewCollection={(n) => { setNoteMenu(null); if (n.note_type === "list") setGroupSheet({ preselect: [n.id] }); else setShowNewCollection(true); }}
@@ -1127,7 +1220,7 @@ export default function Notes({ placesOnly = false }) {
   );
 }
 
-function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin, onShare, onNewCollection }) {
+function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin, onShare, onNewCollection, notebooks = [], onMoveNotebook, onNewNotebook }) {
   if (!note) return null;
   const isList = note.note_type === "list";
   return (
@@ -1150,6 +1243,25 @@ function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin
           <button onClick={() => onShare?.(note)} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-left text-foreground hover:bg-secondary transition-colors">
             <Share2 className="w-4 h-4" /> {note.note_type === "list" ? (note.shared_with?.length ? `Shared with ${note.shared_with.map((m) => m.first || m.name).join(", ")}` : "Share with friends") : "Share"}
           </button>
+          {note.note_type === "handwrite" && onMoveNotebook && (
+            <>
+              <div className="border-t border-border my-2" />
+              <div className="px-3 pb-2"><p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground">Notebook</p></div>
+              {note.notebook_id && (
+                <button onClick={() => onMoveNotebook(note, null)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-muted-foreground hover:bg-secondary transition-colors">
+                  <X className="w-4 h-4" /> Take out of notebook
+                </button>
+              )}
+              {notebooks.filter((b) => b.id !== note.notebook_id).map((b) => (
+                <button key={b.id} onClick={() => onMoveNotebook(note, b.id)} className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-left text-foreground hover:bg-secondary transition-colors">
+                  <NotebookCover notebook={b} width={16} /> {b.name}
+                </button>
+              ))}
+              <button onClick={() => onNewNotebook?.(note)} className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-[#A7773F] hover:bg-secondary transition-colors">
+                <Plus className="w-4 h-4" /> New notebook
+              </button>
+            </>
+          )}
           <div className="border-t border-border my-2" />
           <div className="px-3 pb-2">
             <p className="font-body text-[11px] uppercase tracking-wider text-muted-foreground">Move to</p>
