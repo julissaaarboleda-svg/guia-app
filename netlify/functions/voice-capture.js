@@ -89,7 +89,21 @@ const handler = async (event, context) => {
     }
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const parts = [...(audio ? [{ inlineData: { mimeType: audio.mimeType || "audio/wav", data: audio.data } }] : []), { text: prompt({ today, weekday, friends, typed, spoken, places }) }];
-    const r = await ai.models.generateContent({ model: "gemini-3.6-flash", contents: [{ role: "user", parts }], config: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } } });
+    // Google's models are sometimes briefly overloaded (503). Try a second model,
+    // then the first again after a short pause, while there's time left.
+    const t0 = Date.now();
+    const ask = (model) => ai.models.generateContent({ model, contents: [{ role: "user", parts }], config: { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } } });
+    const busy = (e) => /\b(503|429|500)\b|overloaded|high demand|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(String(e?.message || e));
+    let r; let lastErr;
+    for (const [model, wait] of [["gemini-3.6-flash", 0], ["gemini-3.8-flash", 0], ["gemini-3.6-flash", 1500]]) {
+      if (Date.now() - t0 > 14000) break;
+      if (wait) await new Promise((ok) => setTimeout(ok, wait));
+      try { r = await ask(model); break; } catch (e) {
+        lastErr = e; console.error(`voice-capture ${model} failed:`, String(e?.message || e).slice(0, 160));
+        if (!busy(e) && !/not found|404/i.test(String(e?.message))) break;
+      }
+    }
+    if (!r) throw lastErr || new Error("No answer");
     const found = parseJson(r.text);
     if (!found) return reply(502, { error: "Couldn't understand that. Try again." });
     const transcript = str(found.transcript, 4000) || typed;
@@ -98,6 +112,8 @@ const handler = async (event, context) => {
     return reply(200, { transcript, items: withTargets(items) });
   } catch (e) {
     console.error("voice-capture failed:", audio ? `${audio.mimeType} ${String(audio.data).length}b` : "text", e.message);
+    const overloaded = /\b(503|429)\b|overloaded|high demand|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(String(e?.message));
+    if (overloaded) return reply(503, { error: "busy", detail: "The AI is busy right now." });
     return reply(500, { error: audio || spoken ? "Couldn't hear that clearly. Try again." : "Couldn't read that. Try again.", detail: String(e.message || "").slice(0, 160) });
   }
 };

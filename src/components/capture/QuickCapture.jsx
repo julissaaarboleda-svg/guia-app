@@ -85,6 +85,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
   const [lang, setLangState] = useState(readLang);
   const setLang = (l) => { setLangState(l); try { localStorage.setItem(LANG_KEY, l); } catch { /* fine */ } };
   const [places, setPlaces] = useState([]);
+  const [retry, setRetry] = useState(null); // what to send again after a failure
   const media = useRef({});
 
   useEffect(() => {
@@ -193,7 +194,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
   };
 
   const think = async ({ blob, text, spoken }) => {
-    setPhase("thinking"); setErr("");
+    setPhase("thinking"); setErr(""); setRetry(null);
     try {
       const d = new Date();
       const known = places.length ? places : await loadPlaces().catch(() => []);
@@ -206,6 +207,8 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
       setEditing(-1);
       setPhase("review");
     } catch (e) {
+      if (blob || spoken) setRetry({ blob, text, spoken });
+      if (e?.status === 503) { setErr("The AI is busy right now. Your recording is kept, so just tap Try again in a moment."); setPhase("record"); return; }
       const why = e?.status === 402 || /402/.test(String(e?.message)) ? "You've used this month's AI requests."
         : e?.status === 502 || e?.status === 504 ? "That took too long to sort out. Try a shorter note or type it."
         : blob || spoken ? "Couldn't hear that clearly. Try again or type it." : "Couldn't read that. Try again.";
@@ -401,6 +404,11 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
             </div>
           )}
           {err && <p className="text-[12.5px] text-[#8F5F65] mt-2 text-center">{err}</p>}
+          {err && retry && phase === "record" && (
+            <div className="flex justify-center mt-2">
+              <button type="button" onClick={() => think(retry)} className="inline-flex items-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] rounded-full px-4 py-2 text-[13px]"><RotateCcw className="w-3.5 h-3.5" /> Try again</button>
+            </div>
+          )}
         </div>
 
         {(phase === "review" || phase === "saving") && (
