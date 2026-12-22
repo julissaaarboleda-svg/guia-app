@@ -5,6 +5,24 @@
 const esc = (s) => String(s || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const norm = (s) => String(s || "").trim().toLowerCase();
 
+// Adds a line to a note as a bullet: into the note's last bulleted list if it
+// has one, otherwise as a new bulleted list at the end.
+export function addBullet(html, text) {
+  const item = `<li>${esc(text)}</li>`;
+  const src = String(html || "");
+  try {
+    const doc = new DOMParser().parseFromString(`<div id="r">${src}</div>`, "text/html");
+    const root = doc.getElementById("r");
+    const lists = root.querySelectorAll("ul, ol");
+    if (lists.length) {
+      const last = lists[lists.length - 1];
+      last.insertAdjacentHTML("beforeend", item);
+      return root.innerHTML;
+    }
+  } catch { /* fall back below */ }
+  return `${src}<ul>${item}</ul>`;
+}
+
 async function voiceFolder(ent) {
   const folders = (await ent.Folder.list().catch(() => [])) || [];
   const f = folders.find((x) => norm(x.name) === "voice notes" && !x.archived);
@@ -55,7 +73,7 @@ export async function saveCapture({ items, transcript, recording, ent, base44, m
         const all = (await ent.Note.list("-updated_date").catch(() => [])) || [];
         const into = all.find((n) => n.id === it.target.id);
         if (!into) throw new Error("note gone");
-        await ent.Note.update(into.id, { content: `${into.content || ""}<p>${esc(it.notes || title)}</p>` });
+        await ent.Note.update(into.id, { content: addBullet(into.content, it.notes || title) });
       } else {
         await ent.Note.create({ title, note_type: "text", content: `<p>${esc(it.notes || title)}</p>`, attachments: [], ...(it.target?.kind === "collection" ? { folder_id: it.target.id } : {}) });
       }

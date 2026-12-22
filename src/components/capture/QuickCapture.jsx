@@ -42,7 +42,7 @@ async function loadPlaces() {
     ...textNotes.slice(0, 90).map((n) => ({ id: n.id, kind: "note", name: n.title, in: byId[n.folder_id] })),
   ].slice(0, 120);
 }
-const targetLabel = (t) => (!t ? "" : t.kind === "note" ? `Adds to ${t.name}${t.in ? ` · ${t.in}` : ""}` : `New note in ${t.name}`);
+const targetLabel = (t) => (!t ? "" : t.kind === "note" ? `Adds a bullet to ${t.name}${t.in ? ` · ${t.in}` : ""}` : `New note in ${t.name}`);
 
 // Match spoken names to Guía friends ("Nolberto" → your friend Nolberto).
 function matchFriends(names, friends) {
