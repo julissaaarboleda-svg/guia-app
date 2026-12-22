@@ -1224,7 +1224,7 @@ function NoteMenuSheet({ note, folders, onClose, onDelete, onMove, onEdit, onPin
   if (!note) return null;
   const isList = note.note_type === "list";
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+    <div className="fixed inset-0 z-[65] flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className="relative w-full sm:max-w-sm bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-border overflow-hidden">
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
