@@ -6,11 +6,11 @@ import { useEffect, useRef, useState } from "react";
 // To add a clip: put its -wide (and -tall, if filmed upright) files in
 // public/welcome, list it below with its place, and add it to a pool.
 // Captions: name is the spot (if there is one), place is always "City, State, Country".
-const V = 4;
+const V = 5;
 const CLIPS = {
   "morning-1": { pos: "45% 50%", name: "Sugarloaf Mountain", place: "Rio de Janeiro, RJ, Brazil" },
   "morning-2": { pos: "40% 50%", name: "Sugarloaf Mountain", place: "Rio de Janeiro, RJ, Brazil" },
-  "morning-3": { tall: true, pos: "50% 62%", tone: "contrast(1.12) saturate(1.15) brightness(0.92)" }, // misty lake (Pexels): toned down so the haze isn't white
+  "morning-3": { pos: "45% 50%" }, // green hills and a village from above, mist in the valley (Pexels)
   "afternoon-2": { tall: true, pos: "40% 60%" }, // willow in the park (Pexels)
   evening: { pos: "55% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // at sunset
   "evening-2": { tall: true, pos: "50% 50%", name: "The Acropolis", place: "Athens, Attica, Greece" }, // Julissa walking
