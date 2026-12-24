@@ -49,10 +49,11 @@ export async function resetTours() {
 
 // ---- The stops, per tab ----------------------------------------------------
 export const TOURS = {
-  notes: [
-    { target: "notes-toggle", title: "Two kinds of things", body: "Notes for writing and Checklists for lists. Saved places now live in Plan.", view: "notes" },
+  "notes-2": [
+    { target: "notes-toggle", title: "Three kinds of things", body: "Notes for writing, Checklists for lists, and Boards for photo collages. Saved places live in Plan.", view: "notes" },
+    { target: "notes-notebooks", title: "Notebooks", body: "Handwritten pages live here, under a cover you pick. Tap New notebook to start one, or press and hold one to change its cover.", view: "notes" },
     { target: "notes-post-ideas", title: "Post ideas", body: "Your social post ideas, kept with your collections. Give one a date and it shows in Calendar → Posts.", view: "notes" },
-    { target: "notes-recent", title: "Notes", body: "Free writing with photos, files and links. You can turn any note into a list.", view: "notes" },
+    { target: "notes-recent", title: "Notes", body: "Free writing with photos, files and links. Start a new note and tap Handwrite to write by hand instead.", view: "notes" },
     { target: "notes-checklists", title: "Checklists", body: "Shopping and to-do lists. Import one from a link or photo, and keep the steps on the paper icon.", view: "checklists" },
     { target: "notes-new", title: "Add something new", body: "This adds to whichever one you're looking at.", view: "notes", round: true },
     { target: "notes-search", title: "Find it later", body: "Search looks through what's on screen: notes or checklists.", view: "notes", round: true },
@@ -62,8 +63,12 @@ export const TOURS = {
     { target: "plan-new", title: "Add something", body: "Adds a task, goal or routine, depending on the tab you're on.", round: true },
     { target: "plan-tasks", title: "Your tasks", body: "Soonest due at the top, overdue dates in mauve. Tap the circle to check one off, or press and hold to edit or delete." },
   ],
-  capture: [
-    { target: "home-capture", title: "Just say it", body: "Tap the mic and talk: tasks, plans, post ideas, groceries. Guía sorts it and shows you before saving. The + is the same thing, typed." },
+  "capture-2": [
+    { target: "home-capture", title: "Just say it", body: "Tap the mic and talk: tasks, plans, post ideas, groceries. Pick English, Español or Both, and say where a note goes, like \"add to my Zoe quotes\". Guía shows you before saving. The + is the same thing, typed." },
+  ],
+  handwrite: [
+    { target: "hw-page", title: "Write anywhere", body: "Write with your finger or Apple Pencil. Use two fingers to scroll. The page grows as you write." },
+    { target: "hw-tools", title: "Your tools", body: "Pen, highlighter and eraser, with colors and sizes. The hand lets you scroll and move photos, and the photo button adds pictures." },
   ],
   lists: [
     { target: "notes-list-groups", title: "Group your lists", body: "Make a collection like 🛒 Groceries or 🍝 Recipes, then tap it to see just those lists." },

@@ -7,6 +7,18 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-24.1",
+    date: "Dec 24",
+    items: [
+      { icon: "trip", title: "Let family follow your trip", body: "Turn on family follow in a trip and share the link. Tap Landed safe or I'm here to check in, and family sees the map, your check-ins and today's plan. Family on Guía can follow from Journeys.", link: { label: "Open Journeys", to: "/travel" } },
+      { icon: "place", title: "Save places faster", body: "Search in Saved Places shows the places you've saved first, then new ones to add in the city you pick. Paste link finds the place from a TikTok, Instagram or Maps link.", link: { label: "Open Saved Places", to: "/places" } },
+      { icon: "camera", title: "Photos for your lists", body: "Give any checklist an album, like the finished dish on a recipe. The first photo becomes the cover, and you can swipe through the rest or save them to your phone.", link: { label: "Open Checklists", to: "/notes" } },
+      { icon: "pen", title: "Write by hand", body: "Start a note and tap Handwrite to write with your finger or Apple Pencil on lined, dotted or blank paper, and add photos. Boards have a pen too.", link: { label: "Open Notes", to: "/notes" } },
+      { icon: "book", title: "Notebooks", body: "Keep handwritten pages together in a notebook with a leather, monogram or photo cover. Find them on the new Notebooks shelf in Notes.", link: { label: "Open Notes", to: "/notes" } },
+      { icon: "sparkles", title: "English, Spanish or both", body: "On the voice screen, pick English, Español or Both, and mix the two freely. Say where it goes, like \"add to my Zoe quotes\", and Guía adds it to that note as a bullet.", link: { label: "Open Home", to: "/" } },
+    ],
+  },
+  {
     id: "2026-12-13.1",
     date: "Dec 13",
     items: [

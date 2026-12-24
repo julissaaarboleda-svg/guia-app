@@ -1129,7 +1129,7 @@ export default function Notes({ placesOnly = false }) {
         onPlaceOpen={(p) => setPlaceView(p)}
         onPlaceCoords={savePlaceCoords}
         notebooksSlot={(notebooks.length > 0 || notes.some((n) => n.note_type === "handwrite")) ? (
-          <section className="space-y-2.5 pt-1">
+          <section className="space-y-2.5 pt-1" data-tour="notes-notebooks">
             <div className="flex items-baseline justify-between">
               <h2 className="font-heading text-[17px] text-foreground leading-tight">Notebooks</h2>
               <button type="button" onClick={() => setNbSheet({})} className="font-body text-[12.5px] text-[#A7773F]">+ New notebook</button>
@@ -1165,7 +1165,7 @@ export default function Notes({ placesOnly = false }) {
       />
       {placesOnly
         ? <SpotlightTour id="places-2" ready={!loading} />
-        : <SpotlightTour id="notes" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />}
+        : <SpotlightTour id="notes-2" ready={!loading} onActive={setTouring} onStep={(st) => setTourView(st?.view || null)} />}
       {openNotebook && (
         <NotebookView notebook={openNotebook} pages={notebookPages(notes, openNotebook.id)} onBack={() => setOpenNotebookId(null)}
           onOpenPage={(p) => setSelected(p)} onNewPage={() => newNotebookPage(openNotebook)} onEditCover={() => setNbSheet({ notebook: openNotebook })}

@@ -388,7 +388,7 @@ export default function Dashboard() {
     <div className="px-6 md:px-10 lg:px-12 pb-5 md:pb-7 max-w-[1180px] 2xl:max-w-[1400px] mx-auto w-full space-y-4" style={{ paddingTop: "1.25rem" }}>
 
       <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} onCapture={setCapture} />
-      {loaded && !capture && <SpotlightTour id="capture" ready />}
+      {loaded && !capture && <SpotlightTour id="capture-2" ready />}
       {capture && <QuickCapture mode={capture} onClose={() => setCapture(null)} onSaved={(msg) => { setCaptureMsg(msg); setRefreshKey((k) => k + 1); setTimeout(() => setCaptureMsg(""), 4500); }} />}
       {captureMsg && (
         <div role="status" className="fixed left-1/2 -translate-x-1/2 z-[85] bg-[#2E2A27] text-[#F7F3EC] text-[13px] rounded-full px-4 py-2 shadow-lg max-w-[90vw] text-center" style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)" }}>{captureMsg}</div>

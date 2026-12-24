@@ -6,6 +6,7 @@ import { toast } from "@/components/ui/use-toast";
 import InkLayer from "@/components/pen/InkLayer";
 import PenBar, { sizeOf } from "@/components/pen/PenBar";
 import { lowestInk, strokePath, strokeOpacity } from "@/lib/ink";
+import SpotlightTour from "@/components/tour/SpotlightTour";
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const ACCEPT = "image/*,image/heic,image/heif,.heic,.heif";
@@ -172,7 +173,7 @@ export default function HandwriteEditor({ note: initial, onClose, onSaved, onDel
         <button type="button" onClick={() => setMenu(true)} aria-label="Page options" className="p-1.5 text-foreground"><MoreHorizontal className="w-5 h-5" /></button>
       </div>
 
-      <div ref={scroller} className="flex-1 overflow-y-auto overscroll-contain" onPointerDown={() => tool === "hand" && setSel(null)}>
+      <div ref={scroller} data-tour="hw-page" className="flex-1 overflow-y-auto overscroll-contain" onPointerDown={() => tool === "hand" && setSel(null)}>
         <div ref={wrap} className="mx-auto w-full max-w-[720px] px-3 py-3">
           {W > 0 && (
             <div className="relative mx-auto rounded-xl shadow-sm border border-border/60 overflow-hidden" style={{ width: W, height: H, ...paperStyle(page.paper, W) }}
@@ -203,7 +204,7 @@ export default function HandwriteEditor({ note: initial, onClose, onSaved, onDel
         </div>
       </div>
 
-      <div className="bg-background border-t border-border/60 px-3 pt-2 pb-[calc(0.6rem+env(safe-area-inset-bottom))]">
+      <div data-tour="hw-tools" className="bg-background border-t border-border/60 px-3 pt-2 pb-[calc(0.6rem+env(safe-area-inset-bottom))]">
         <input ref={fileRef} type="file" accept={ACCEPT} multiple className="hidden"
           onChange={(e) => { const f = [...(e.target.files || [])]; e.target.value = ""; if (f.length) addPhotos(f); }} />
         <PenBar tool={tool} setTool={(t) => { setTool(t); setSel(null); }} color={color} setColor={setColor} sizeIdx={sizeIdx} setSizeIdx={setSizeIdx}
@@ -216,6 +217,7 @@ export default function HandwriteEditor({ note: initial, onClose, onSaved, onDel
           )} />
       </div>
 
+      {W > 0 && <SpotlightTour id="handwrite" ready />}
       {menu && (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/30" onClick={() => setMenu(false)}>
           <div className="w-full max-w-md bg-background rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] space-y-3" onClick={(e) => e.stopPropagation()}>
