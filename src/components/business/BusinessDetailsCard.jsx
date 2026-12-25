@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Copy, Check, Pencil, Plus, X, Trash2 } from "lucide-react";
+import { Copy, Check, Plus, X, Trash2, IdCard, ChevronRight } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { toast } from "@/components/ui/use-toast";
 
-// Business details on the Overview tab: legal name, D-U-N-S, EIN, Texas taxpayer number,
+// Business details, shown as a line under the business switcher: legal name, D-U-N-S, EIN, Texas taxpayer number,
 // address, website, phone, plus any extra numbers. Each copies with one tap; the private
 // numbers stay masked until "Show". Saved on the Business record as `details`.
 
@@ -125,7 +125,10 @@ function EditSheet({ business, onClose, onSaved }) {
   );
 }
 
-export default function BusinessDetailsCard({ business, onBusinessChange }) {
+// One quiet line under the business switcher (D-U-N-S · EIN). Tap it to see every number,
+// each with copy; Edit opens the form.
+export default function BusinessDetailsStrip({ business, onBusinessChange }) {
+  const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   if (!business) return null;
   const d = business.details || {};
@@ -133,21 +136,37 @@ export default function BusinessDetailsCard({ business, onBusinessChange }) {
     ...FIELDS.filter((f) => String(d[f.key] || "").trim()).map((f) => ({ label: f.label, value: d[f.key], secret: f.secret, multi: f.multi })),
     ...(d.extra || []).filter((x) => x.value).map((x) => ({ label: x.label || "Number", value: x.value, secret: true })),
   ];
+  const peek = [
+    d.duns && `D-U-N-S ${d.duns}`,
+    d.ein && `EIN •${String(d.ein).replace(/\D/g, "").slice(-4)}`,
+    !d.duns && !d.ein && d.legal_name && d.legal_name,
+  ].filter(Boolean).join(" · ");
 
   return (
-    <div className="bg-card border border-border rounded-2xl px-4 pt-3.5 pb-1.5 mb-5">
-      <div className="flex items-center justify-between mb-1.5">
-        <h3 className="font-heading text-[20px] text-foreground">Business details</h3>
-        <button type="button" onClick={() => setEditing(true)} aria-label="Edit business details" className="p-1.5 -mr-1.5 text-muted-foreground hover:text-foreground">
-          <Pencil className="w-4 h-4" strokeWidth={1.5} />
-        </button>
-      </div>
-      {rows.length ? rows.map((r, i) => <Row key={`${r.label}-${i}`} {...r} />) : (
-        <button type="button" onClick={() => setEditing(true)} className="w-full text-left border-t border-border py-3 text-[13.5px] text-muted-foreground">
-          Keep your legal name, D-U-N-S, EIN and tax numbers here. <span className="text-[#A7773F]">Add them</span>
-        </button>
+    <>
+      <button type="button" onClick={() => (rows.length ? setOpen(true) : setEditing(true))}
+        className="mt-2.5 flex items-center gap-1.5 max-w-full text-left text-[12.5px] text-muted-foreground hover:text-foreground">
+        <IdCard className="w-[15px] h-[15px] shrink-0" strokeWidth={1.5} />
+        {rows.length ? <span className="truncate">{peek || "Business details"}</span> : <span>Add business details <span className="text-[#A7773F]">(D-U-N-S, EIN…)</span></span>}
+        <ChevronRight className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+      </button>
+
+      {open && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <div className="relative w-full sm:max-w-md max-h-[88vh] overflow-y-auto bg-background rounded-t-3xl sm:rounded-3xl border border-border p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+            <div className="flex items-start gap-3 mb-2">
+              <h2 className="font-heading text-[22px] text-foreground leading-tight flex-1">Business details</h2>
+              <button type="button" onClick={() => { setOpen(false); setEditing(true); }} className="text-[13px] text-[#A7773F] pt-1">Edit</button>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close" className="text-muted-foreground hover:text-foreground pt-0.5"><X className="w-5 h-5" strokeWidth={1.5} /></button>
+            </div>
+            <div className="bg-card border border-border rounded-2xl px-4 [&>div:first-child]:border-t-0">
+              {rows.map((r, i) => <Row key={`${r.label}-${i}`} {...r} />)}
+            </div>
+          </div>
+        </div>
       )}
       {editing && <EditSheet business={business} onClose={() => setEditing(false)} onSaved={onBusinessChange} />}
-    </div>
+    </>
   );
 }

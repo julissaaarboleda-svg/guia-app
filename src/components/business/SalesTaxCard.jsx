@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ReceiptText, ExternalLink, Check, Bell, ChevronDown, ChevronRight, Loader2 } from "lucide-react";
+import { ReceiptText, ExternalLink, Check, Bell, ChevronDown, ChevronRight, Loader2, X } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { monthKeyOf } from "@/lib/financeHelpers";
 import { keyOf, quarterOf, shift, nextReturn, daysUntil, niceDate, quarterSales, money, WEBFILE_URL, WAIVER_URL } from "@/lib/salesTax";
@@ -30,6 +30,7 @@ const Btn = ({ onClick, children, solid, href, disabled }) => {
 
 export default function SalesTaxCard({ business, entries, readOnly, onEntriesChange, onBusinessChange }) {
   const [periods, setPeriods] = useState(null);
+  const [sheet, setSheet] = useState(false); // full sales tax view opens in a sheet from the summary card
   const [bills, setBills] = useState([]);
   const [open, setOpen] = useState({});
   const [draft, setDraft] = useState({});
@@ -215,7 +216,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
       <button type="button" onClick={() => { setLoadFailed(false); load(); }} className="text-[#A7773F] font-medium shrink-0">Try again</button>
     </div>
   );
-  if (!periods) return <div className="h-28 rounded-2xl bg-muted/40 animate-pulse mb-5" />;
+  if (!periods) return <div className="h-[76px] rounded-2xl bg-muted/40 animate-pulse mb-5" />;
 
   // Past quarters (last four) that still need something: not marked yet, money owed, or a penalty open.
   const cur = quarterOf(new Date());
@@ -233,12 +234,43 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
   const sales = quarterSales(entries, next);
   const dl = daysUntil(next.due);
 
+  const canFile = today() > next.end; // the quarter is over, so its return can be filed
+  const dueText = dl === 0 ? "due today" : dl > 0 ? `in ${dl} day${dl === 1 ? "" : "s"}` : `${-dl} days late`;
+
+  // On Overview: one summary card. Everything else lives in the sheet it opens.
+  const summary = (
+    <button type="button" onClick={() => setSheet(true)}
+      className={`w-full text-left bg-card border rounded-2xl p-4 mb-5 flex items-center gap-3 ${catchUp.length ? "border-[#A8907F]/50" : "border-border"}`}>
+      <ReceiptText className="w-5 h-5 text-[#A7773F] shrink-0" strokeWidth={1.6} />
+      <span className="flex-1 min-w-0">
+        <span className="block font-heading text-[18px] text-foreground leading-tight">Sales tax</span>
+        {catchUp.length > 0 && (
+          <span className="block text-[12.5px] text-[#8F5F65] mt-0.5">
+            {catchUp.length} quarter{catchUp.length === 1 ? "" : "s"} to catch up{owedTotal > 0 ? ` · ${money(owedTotal)} owed` : ""}
+          </span>
+        )}
+        <span className={`block text-[12.5px] mt-0.5 ${canFile && dl <= 14 ? "text-[#A7773F]" : "text-muted-foreground"}`}>
+          {canFile ? "Ready to file · " : "Next return "}{niceDate(next.due)}{canFile ? ` (${dueText})` : ""}
+        </span>
+      </span>
+      <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />
+    </button>
+  );
+
   return (
-    <section className="mb-5 space-y-2.5">
-      <div className="flex items-center gap-2 px-0.5">
-        <ReceiptText className="w-4 h-4 text-[#A7773F]" />
-        <h2 className="font-heading text-[17px] text-foreground">Sales tax</h2>
-        <span className="ml-auto text-[12px] text-muted-foreground">Texas · quarterly</span>
+    <>
+    {summary}
+    {sheet && (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={() => setSheet(false)} />
+      <div className="relative w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-background rounded-t-3xl sm:rounded-3xl border border-border p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+    <section className="space-y-2.5">
+      <div className="flex items-start gap-2 px-0.5 mb-1">
+        <div className="flex-1 min-w-0">
+          <h2 className="font-heading text-[22px] text-foreground leading-tight">Sales tax</h2>
+          <p className="text-[12.5px] text-muted-foreground">Texas · quarterly</p>
+        </div>
+        <button type="button" onClick={() => setSheet(false)} aria-label="Close" className="text-muted-foreground hover:text-foreground"><X className="w-5 h-5" strokeWidth={1.5} /></button>
       </div>
 
       {catchUp.length > 0 && (
@@ -347,7 +379,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
         <p className="text-[12px] text-[#A7773F]">Next return</p>
         <div className="flex items-baseline gap-2 mt-1">
           <p className="font-heading text-[24px] text-foreground leading-none">{niceDate(next.due)}</p>
-          <span className="text-[12.5px] text-muted-foreground">{next.label} · {dl === 0 ? "due today" : dl > 0 ? `in ${dl} day${dl === 1 ? "" : "s"}` : `${-dl} days late`}</span>
+          <span className="text-[12.5px] text-muted-foreground">{next.label} · {dueText}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 mt-3">
           <div className="rounded-xl bg-background/70 px-3 py-2"><p className="text-[11.5px] text-muted-foreground">Sales this quarter</p><p className="text-[17px] text-foreground">{money(sales.total)}</p></div>
@@ -412,6 +444,10 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
       )}
       <p className="text-[11px] text-muted-foreground px-0.5">Due dates assume the 20th, moved to Monday on weekends. Check the Comptroller's site for holiday changes. Not tax advice.</p>
     </section>
+      </div>
+    </div>
+    )}
+    </>
   );
 }
 
