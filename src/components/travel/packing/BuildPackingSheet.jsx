@@ -75,7 +75,7 @@ export default function BuildPackingSheet({ open, onClose, onBuild, generating }
           <button
             onClick={() => onBuild({ style, laundry, luggage })}
             disabled={generating}
-            className="w-full flex items-center justify-center gap-2 bg-[#2E2A27] text-accent-foreground py-3 rounded-xl text-[14px] font-medium hover:opacity-90 transition-colors disabled:opacity-60"
+            className="w-full flex items-center justify-center gap-2 bg-[#3A352F] text-accent-foreground py-3 rounded-xl text-[14px] font-medium hover:opacity-90 transition-colors disabled:opacity-60"
           >
             {generating ? (
               <><Loader2 className="w-4 h-4 animate-spin" /> Building your list…</>

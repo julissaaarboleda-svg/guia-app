@@ -101,7 +101,7 @@ export default function RoutinesView({ addSignal = 0 }) {
           <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Paste a link to a routine" inputMode="url" autoCapitalize="none"
             className="flex-1 min-w-0 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]" />
           <button type="button" disabled={reading || !link.trim()} onClick={() => readFile(null, link.trim())}
-            className="px-4 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-sm disabled:opacity-50">{reading ? "Reading…" : "Read"}</button>
+            className="px-4 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-sm disabled:opacity-50">{reading ? "Reading…" : "Read"}</button>
         </span>
       )}
     </>
@@ -268,7 +268,7 @@ export default function RoutinesView({ addSignal = 0 }) {
               const on = (form.type || typeOf({ ...form, med: form._isMed ? form.med || {} : null })) === t.key;
               return (
                 <button key={t.key} type="button" onClick={() => set({ type: t.key })}
-                  className={`px-3.5 py-1.5 rounded-full text-[12.5px] border inline-flex items-center gap-1.5 ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>
+                  className={`px-3.5 py-1.5 rounded-full text-[12.5px] border inline-flex items-center gap-1.5 ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>
                   <t.icon className="w-3.5 h-3.5" strokeWidth={1.8} />{t.label}
                 </button>
               );
@@ -279,20 +279,20 @@ export default function RoutinesView({ addSignal = 0 }) {
         <div className="flex gap-2 flex-wrap">
           {SLOTS.map(([k, l]) => (
             <button key={k} type="button" onClick={() => set({ slot: k, ...(form.slot === "home" ? { every_mode: false } : {}) })}
-              className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.slot === k ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>{l}</button>
+              className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.slot === k ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>{l}</button>
           ))}
           {!form.id && (
             <button type="button" onClick={() => set({ slot: "home", every_mode: true, every: form.every || 1, unit: form.unit || "month", next_due: form.next_due || firstDue() })}
-              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.slot === "home" ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Home upkeep</button>
+              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.slot === "home" ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>Home upkeep</button>
           )}
         </div>
 
         <p className={`${label} mt-4 mb-2`}>Repeats</p>
         <div className="flex gap-2 mb-2 flex-wrap">
-          <button type="button" onClick={() => set({ days: null, every_mode: false, as_needed: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!picking && !form.every_mode && !form.as_needed ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every day</button>
-          <button type="button" onClick={() => set({ days: picking ? form.days : [1, 3, 5], every_mode: false, as_needed: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${picking && !form.every_mode && !form.as_needed ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Pick days</button>
-          {!form.id && <button type="button" onClick={() => set({ every_mode: true, as_needed: false, every: form.every || 1, unit: form.unit || "month", next_due: form.next_due || firstDue() })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.every_mode ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Every…</button>}
-          <button type="button" onClick={() => set({ as_needed: true, every_mode: false, days: null, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.as_needed ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>As needed</button>
+          <button type="button" onClick={() => set({ days: null, every_mode: false, as_needed: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!picking && !form.every_mode && !form.as_needed ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>Every day</button>
+          <button type="button" onClick={() => set({ days: picking ? form.days : [1, 3, 5], every_mode: false, as_needed: false, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${picking && !form.every_mode && !form.as_needed ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>Pick days</button>
+          {!form.id && <button type="button" onClick={() => set({ every_mode: true, as_needed: false, every: form.every || 1, unit: form.unit || "month", next_due: form.next_due || firstDue() })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.every_mode ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>Every…</button>}
+          <button type="button" onClick={() => set({ as_needed: true, every_mode: false, days: null, slot: form.slot === "home" ? "anytime" : form.slot })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.as_needed ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>As needed</button>
         </div>
         {form.every_mode && (
           <div className="space-y-3">
@@ -308,7 +308,7 @@ export default function RoutinesView({ addSignal = 0 }) {
               const on = form.days.includes(d);
               return (
                 <button key={d} type="button" onClick={() => set({ days: on ? form.days.filter((x) => x !== d) : [...form.days, d] })}
-                  className={`w-9 h-9 rounded-full text-[12.5px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>{DAY_LETTERS[d]}</button>
+                  className={`w-9 h-9 rounded-full text-[12.5px] border ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>{DAY_LETTERS[d]}</button>
               );
             })}
           </div>
@@ -330,9 +330,9 @@ export default function RoutinesView({ addSignal = 0 }) {
         {!form.every_mode && !form.as_needed && <>
         <p className={`${label} mt-4 mb-2`}>Reminder</p>
         <div className="flex items-center gap-2 flex-wrap">
-          <button type="button" onClick={() => set({ remind_at: null })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!form.remind_at ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Off</button>
+          <button type="button" onClick={() => set({ remind_at: null })} className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${!form.remind_at ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>Off</button>
           <button type="button" onClick={() => set({ remind_at: form.remind_at || (form.slot === "evening" ? "21:00" : form.slot === "anytime" ? "12:00" : "07:00") })}
-            className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.remind_at ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>Remind me</button>
+            className={`px-3.5 py-1.5 rounded-full text-[12.5px] border ${form.remind_at ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>Remind me</button>
           {form.remind_at && (
             <input type="time" value={form.remind_at} onChange={(e) => set({ remind_at: e.target.value || null })}
               className="bg-secondary border border-input rounded-full px-3 py-1 text-[13px] text-foreground outline-none focus:border-ring" />
@@ -366,7 +366,7 @@ export default function RoutinesView({ addSignal = 0 }) {
                     const on = (s.days || []).includes(d);
                     return (
                       <button key={d} type="button" onClick={() => setStep(i, { days: on ? (s.days || []).filter((x) => x !== d) : [...(s.days || []), d] })}
-                        className={`w-6 h-6 rounded-full text-[10.5px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>{DAY_LETTERS[d]}</button>
+                        className={`w-6 h-6 rounded-full text-[10.5px] border ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>{DAY_LETTERS[d]}</button>
                     );
                   })}
                 </div>
@@ -395,13 +395,13 @@ export default function RoutinesView({ addSignal = 0 }) {
                   {[1, 2, 3, 4, 5, 6, 0].map((d) => {
                     const on = form._combining.days.includes(d);
                     return <button key={d} type="button" onClick={() => set({ _combining: { ...form._combining, days: on ? form._combining.days.filter((x) => x !== d) : [...form._combining.days, d] } })}
-                      className={`w-8 h-8 rounded-full text-[12px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>{DAY_LETTERS[d]}</button>;
+                      className={`w-8 h-8 rounded-full text-[12px] border ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>{DAY_LETTERS[d]}</button>;
                   })}
                 </div>
                 <div className="flex gap-4">
                   <button type="button" disabled={!form._combining.otherId || !form._combining.days.length}
                     onClick={() => { const other = routines.find((r) => r.id === form._combining.otherId); set({ steps: combineRoutines(form, other, form._combining.days), _mergeFrom: other.id, _combining: null }); }}
-                    className="text-[13px] font-medium text-[#F7F3EC] bg-[#2E2A27] px-4 py-1.5 rounded-full disabled:opacity-40">Combine</button>
+                    className="text-[13px] font-medium text-[#FAF9F6] bg-[#3A352F] px-4 py-1.5 rounded-full disabled:opacity-40">Combine</button>
                   <button type="button" onClick={() => set({ _combining: null })} className="text-[13px] text-muted-foreground">Cancel</button>
                 </div>
               </>
@@ -413,7 +413,7 @@ export default function RoutinesView({ addSignal = 0 }) {
 
         <div className="flex items-center gap-4 mt-6">
           <button onClick={submit} disabled={!form.name.trim()}
-            className="bg-[#2E2A27] text-[#F7F3EC] px-6 py-2.5 rounded-full text-sm font-medium disabled:opacity-40">{form.every_mode ? "Save" : "Save routine"}</button>
+            className="bg-[#3A352F] text-[#FAF9F6] px-6 py-2.5 rounded-full text-sm font-medium disabled:opacity-40">{form.every_mode ? "Save" : "Save routine"}</button>
           {form.id && <button onClick={() => remove(form.id)} className="inline-flex items-center gap-1 text-sm text-[#8F5F65]"><Trash2 className="w-4 h-4" strokeWidth={1.5} /> Delete</button>}
         </div>
       </div>
@@ -442,7 +442,7 @@ export default function RoutinesView({ addSignal = 0 }) {
             {!isSimple(r) && <p className="text-[12px] text-muted-foreground mt-1.5 ml-[34px] line-clamp-2">{r.steps.map((st) => st.text).join(" · ")}</p>}
           </div>
         ))}
-        <button onClick={saveFound} disabled={!n} className="mt-3 bg-[#2E2A27] text-[#F7F3EC] px-6 py-2.5 rounded-full text-sm font-medium disabled:opacity-40">Save {n} routine{n === 1 ? "" : "s"}</button>
+        <button onClick={saveFound} disabled={!n} className="mt-3 bg-[#3A352F] text-[#FAF9F6] px-6 py-2.5 rounded-full text-sm font-medium disabled:opacity-40">Save {n} routine{n === 1 ? "" : "s"}</button>
       </div>
     );
   }
@@ -474,7 +474,7 @@ export default function RoutinesView({ addSignal = 0 }) {
               <div key={k} className="flex-1 text-center">
                 <p className="text-[10.5px] text-muted-foreground">{DAY_LETTERS[d.getDay()]}</p>
                 <span className="mx-auto mt-1 rounded-full w-8 h-8 max-w-full flex items-center justify-center text-[11.5px]"
-                  style={n ? { background: c, color: "#fff" } : { border: `1.5px solid ${isToday ? "#2E2A27" : "#E4DACB"}` }}>{n || ""}</span>
+                  style={n ? { background: c, color: "#fff" } : { border: `1.5px solid ${isToday ? "#3A352F" : "#E4DACB"}` }}>{n || ""}</span>
               </div>
             );
           })}
@@ -520,7 +520,7 @@ export default function RoutinesView({ addSignal = 0 }) {
               <div key={k} className="flex-1 text-center">
                 <p className="text-[10.5px] text-muted-foreground">{DAY_LETTERS[d.getDay()]}</p>
                 <span className="block mx-auto mt-1 rounded-full w-8 h-8 max-w-full"
-                  style={fin ? { background: c } : { border: `1.5px ${sched ? "solid" : "dashed"} ${isToday ? "#2E2A27" : "#E4DACB"}` }} />
+                  style={fin ? { background: c } : { border: `1.5px ${sched ? "solid" : "dashed"} ${isToday ? "#3A352F" : "#E4DACB"}` }} />
               </div>
             );
           })}
@@ -587,7 +587,7 @@ export default function RoutinesView({ addSignal = 0 }) {
         <div className="text-center py-10">
           <p className="font-heading text-[20px] text-foreground mb-1">Small steps, every day</p>
           <p className="text-sm text-muted-foreground mb-4">Build a facial routine, a workout, or anything you repeat.</p>
-          <button onClick={() => setForm(blank())} className="bg-[#2E2A27] text-[#F7F3EC] px-5 py-2.5 rounded-full text-sm font-medium">+ New routine</button>
+          <button onClick={() => setForm(blank())} className="bg-[#3A352F] text-[#FAF9F6] px-5 py-2.5 rounded-full text-sm font-medium">+ New routine</button>
           <div className="mt-4">{importBtn}</div>
           <p className="text-[11.5px] text-muted-foreground mt-1">A PDF, photo or link to a workout plan or skincare routine.</p>
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
@@ -603,13 +603,13 @@ export default function RoutinesView({ addSignal = 0 }) {
                 <>
                   <p className="text-[12.5px] text-muted-foreground truncate"><span className="text-foreground">Today</span> · {doneSteps} of {totalSteps} steps · {left ? `${left} left` : "all done"}</p>
                   <div className="h-1 rounded-full bg-[#EFE8DC] mt-1.5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#2E2A27] transition-all" style={{ width: `${Math.round((doneSteps / totalSteps) * 100)}%` }} />
+                    <div className="h-full rounded-full bg-[#3A352F] transition-all" style={{ width: `${Math.round((doneSteps / totalSteps) * 100)}%` }} />
                   </div>
                 </>
               ) : <p className="text-[12.5px] text-muted-foreground">Nothing due today</p>}
             </div>
             <button type="button" data-tour="plan-new" onClick={() => setForm(blank())} aria-label="New routine"
-              className="h-10 pl-3 pr-4 rounded-full bg-[#2E2A27] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
+              className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
           </div>
           {(() => {
             const daily = routines; // as-needed items sit in their type, with Log instead of a check
@@ -671,7 +671,7 @@ export default function RoutinesView({ addSignal = 0 }) {
                       </span>
                       <span className="block text-[11px] text-muted-foreground mt-0.5 truncate">
                         {[r.remind_at ? fmtTime(r.remind_at) : slotL, dose || (r.med ? medLabel(r.med) : ""), r.days?.length ? scheduleLabel(r) : "", state].filter(Boolean).join(" · ")}
-                        {r.checkin && <HeartPulse className="inline w-3 h-3 ml-1 -mt-0.5 text-[#A77C81]" aria-label="Asks how you feel" />}
+                        {r.checkin && <HeartPulse className="inline w-3 h-3 ml-1 -mt-0.5 text-[#A8907F]" aria-label="Asks how you feel" />}
                       </span>
                       {r.hide_home && <span className="inline-flex items-center gap-1 mt-1 text-[10.5px] px-2 py-0.5 rounded-full bg-[#EFE8DC] text-[#6B635C]"><EyeOff className="w-3 h-3" />Hidden from Home</span>}
                     </span>

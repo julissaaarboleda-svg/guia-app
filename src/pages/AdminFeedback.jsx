@@ -51,7 +51,7 @@ export default function AdminFeedback() {
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar mb-4">
           {[["open", `Open · ${counts.new + counts.in_progress}`], ...STATUS.map(([k, l]) => [k, `${l} · ${counts[k]}`]), ["all", `All · ${items.length}`]].map(([k, l]) => (
             <button key={k} type="button" onClick={() => setFilter(k)}
-              className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border ${filter === k ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border bg-card text-muted-foreground"}`}>{l}</button>
+              className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border ${filter === k ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border bg-card text-muted-foreground"}`}>{l}</button>
           ))}
         </div>
       )}
@@ -85,7 +85,7 @@ export default function AdminFeedback() {
                       <textarea value={noteText} onChange={(e) => setNoteText(e.target.value)} rows={3} placeholder="Private note, like what you changed"
                         className="w-full rounded-lg border border-border bg-background px-2.5 py-2 outline-none" style={{ fontSize: 16 }} />
                       <div className="flex gap-2 mt-1.5">
-                        <button type="button" onClick={async () => { await update(f, { admin_note: noteText.trim() }); setNoteFor(null); }} className="h-8 px-4 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[12.5px]">Save note</button>
+                        <button type="button" onClick={async () => { await update(f, { admin_note: noteText.trim() }); setNoteFor(null); }} className="h-8 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px]">Save note</button>
                         <button type="button" onClick={() => setNoteFor(null)} className="h-8 px-3 rounded-full text-[12.5px] text-muted-foreground">Cancel</button>
                       </div>
                     </div>

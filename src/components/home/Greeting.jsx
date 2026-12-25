@@ -87,7 +87,7 @@ export default function Greeting({ dateStr, greeting, firstName, status, place, 
               <button type="button" onClick={() => onCapture("type")} aria-label="Quick add by typing"
                 className={`rounded-full border border-border bg-card text-[#A7773F] flex items-center justify-center transition-all ${stuck ? "w-8 h-8" : "w-10 h-10"}`}><Plus className="w-[18px] h-[18px]" strokeWidth={1.8} /></button>
               <button type="button" onClick={() => onCapture("voice")} aria-label="Quick add by voice"
-                className={`rounded-full bg-[#2E2A27] text-white flex items-center justify-center transition-all ${stuck ? "w-8 h-8" : "w-10 h-10"}`}><Mic className="w-[18px] h-[18px]" strokeWidth={1.8} /></button>
+                className={`rounded-full bg-[#3A352F] text-white flex items-center justify-center transition-all ${stuck ? "w-8 h-8" : "w-10 h-10"}`}><Mic className="w-[18px] h-[18px]" strokeWidth={1.8} /></button>
             </div>
           )}
         </motion.div>

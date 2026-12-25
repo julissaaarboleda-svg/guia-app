@@ -1,7 +1,7 @@
 // The welcome screen's night sky: tonight's real moon phase with soft rings
 // of light, twinkling stars, an occasional shooting star, and the weather on
 // top (clouds, rain, snow, fog or lightning). Still when "Reduce motion" is on.
-export const NIGHT = { sky: "#1E2235", top: "#1A1D2E", hill: "#262A40", gold: "#E6C79A", text: "#F7F3EC", soft: "#D9D2C6", muted: "#A9A2B8", faint: "#8F89A3", mauve: "#D8B3B7" };
+export const NIGHT = { sky: "#1E2235", top: "#1A1D2E", hill: "#262A40", gold: "#E6C79A", text: "#FAF9F6", soft: "#D9D2C6", muted: "#A9A2B8", faint: "#8F89A3", mauve: "#D8B3B7" };
 
 // 0 = new moon, 0.5 = full. Based on a known new moon and the 29.53-day cycle.
 export function moonPhase(d = new Date()) {

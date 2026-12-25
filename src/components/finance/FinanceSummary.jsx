@@ -200,7 +200,7 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
   }, [sig, retry, incomeReady, creditReady]);
 
   const utilColor = budgetUtil > 100 ? "text-destructive" : budgetUtil > 80 ? "text-foreground" : "text-muted-foreground";
-  const utilBarColor = budgetUtil > 100 ? "bg-destructive" : budgetUtil > 80 ? "bg-[#8B6B3E]" : "bg-[#2E2A27]";
+  const utilBarColor = budgetUtil > 100 ? "bg-destructive" : budgetUtil > 80 ? "bg-[#8B6B3E]" : "bg-[#3A352F]";
 
   return (
     <div>
@@ -363,7 +363,7 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
         <div className="bg-card border border-border rounded-2xl p-5 text-center">
           <p className="font-heading text-base text-foreground">No summary yet.</p>
           <p className="text-xs text-muted-foreground mt-1 mb-4">Start by adding your financial details.</p>
-          <button onClick={onAddFirst} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full font-heading text-sm px-5 py-2">+ Add Expense or Goal</button>
+          <button onClick={onAddFirst} className="bg-[#3A352F] text-[#FAF9F6] rounded-full font-heading text-sm px-5 py-2">+ Add Expense or Goal</button>
         </div>
       )}
     </div>
@@ -420,7 +420,7 @@ function PayoffBlock({ opp, urgent, open, setOpen, leftOver, missing, cardsOver,
 
   if (urgent) {
     return (
-      <div className="mt-2.5 rounded-xl bg-[#7D8A53]/10 px-3 py-2.5">
+      <div className="mt-2.5 rounded-xl bg-[#8F7E74]/10 px-3 py-2.5">
         <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="w-full flex items-center gap-2.5 text-left">
           <ArrowRight className="w-4 h-4 text-[#566033] flex-shrink-0" />
           <span className="flex-1 min-w-0">

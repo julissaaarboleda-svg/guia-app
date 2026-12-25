@@ -148,7 +148,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
         <h3 className="font-heading text-[17px] text-foreground leading-tight">Memories</h3>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button disabled={uploading} className="inline-flex items-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] px-4 py-2 rounded-full text-[13px] font-medium hover:opacity-90 transition-opacity disabled:opacity-60">
+            <button disabled={uploading} className="inline-flex items-center gap-1.5 bg-[#3A352F] text-[#FAF9F6] px-4 py-2 rounded-full text-[13px] font-medium hover:opacity-90 transition-opacity disabled:opacity-60">
               <Plus className="w-4 h-4" /> {uploading ? "Adding…" : "Memory"}
             </button>
           </DropdownMenuTrigger>
@@ -194,7 +194,7 @@ export default function MemoriesTab({ trip, onUpdate }) {
           <button
             key={f.id}
             onClick={() => setFilter(f.id)}
-            className={`flex-shrink-0 text-[12px] px-3.5 py-1.5 rounded-full border transition-colors ${filter === f.id ? "border-[#2E2A27] bg-[#2E2A27] text-[#F7F3EC]" : "bg-card text-muted-foreground border-border"}`}
+            className={`flex-shrink-0 text-[12px] px-3.5 py-1.5 rounded-full border transition-colors ${filter === f.id ? "border-[#3A352F] bg-[#3A352F] text-[#FAF9F6]" : "bg-card text-muted-foreground border-border"}`}
           >
             {f.label}
           </button>

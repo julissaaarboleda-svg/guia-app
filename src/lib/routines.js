@@ -5,7 +5,7 @@ export const ROUTINE_COLORS = [
   { key: "cognac", label: "Cognac", hex: "#A7773F" },
   { key: "olive", label: "Olive", hex: "#7D8A53" },
   { key: "mauve", label: "Dusty mauve", hex: "#A77C81" },
-  { key: "charcoal", label: "Charcoal", hex: "#2E2A27" },
+  { key: "charcoal", label: "Charcoal", hex: "#3A352F" },
 ];
 export const colorOf = (r) => (ROUTINE_COLORS.find((c) => c.key === r?.color) || ROUTINE_COLORS[0]).hex;
 export const SLOTS = [["morning", "Morning"], ["anytime", "Anytime"], ["evening", "Evening"]]; // order of the day

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // Afternoon sky: a dotted path from sunrise to sunset, the sun gliding up to
 // where it really is right now, and a solid trail for the part of the day
 // already traveled. Rays turn slowly. Still when "Reduce motion" is on.
-const L = "#A7773F", INK = "#2E2A27", R = 90, CX = 160, CY = 122;
+const L = "#A7773F", INK = "#3A352F", R = 90, CX = 160, CY = 122;
 const pt = (f) => { const a = Math.PI * (1 - f); return [CX + R * Math.cos(a), CY - R * Math.sin(a)]; };
 const short = (h) => { const H = Math.floor(h), M = Math.round((h - H) * 60) % 60; return `${((H + 11) % 12) + 1}:${String(M).padStart(2, "0")}`; };
 

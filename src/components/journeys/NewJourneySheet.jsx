@@ -108,7 +108,7 @@ export default function NewJourneySheet({ open, onClose, onCreate, startDate = "
                   setCountrySugs([]);
                 }}
                 disabled={!countryInput.trim()}
-                className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-[#2E2A27] text-[#F7F3EC] disabled:opacity-30 disabled:cursor-not-allowed"
+                className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-[#3A352F] text-[#FAF9F6] disabled:opacity-30 disabled:cursor-not-allowed"
                 aria-label="Add country"
               >
                 <Plus className="w-4 h-4" />
@@ -169,7 +169,7 @@ export default function NewJourneySheet({ open, onClose, onCreate, startDate = "
                   setCitySugs([]);
                 }}
                 disabled={!cityInput.trim() || selectedCountries.length === 0}
-                className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-[#2E2A27] text-[#F7F3EC] disabled:opacity-30 disabled:cursor-not-allowed"
+                className="flex-shrink-0 w-11 h-11 flex items-center justify-center rounded-xl bg-[#3A352F] text-[#FAF9F6] disabled:opacity-30 disabled:cursor-not-allowed"
                 aria-label="Add city"
               >
                 <Plus className="w-4 h-4" />
@@ -211,7 +211,7 @@ export default function NewJourneySheet({ open, onClose, onCreate, startDate = "
 
         <div className="px-5 py-4 border-t border-border">
           {error && <p className="font-body text-[12px] text-destructive mb-2 text-center">{error}</p>}
-          <button onClick={submit} disabled={!form.title.trim() || saving} className="w-full flex items-center justify-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-[15px] font-medium hover:opacity-90 transition-colors disabled:opacity-40">
+          <button onClick={submit} disabled={!form.title.trim() || saving} className="w-full flex items-center justify-center gap-1.5 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-[15px] font-medium hover:opacity-90 transition-colors disabled:opacity-40">
             <Plus className="w-4 h-4" /> {saving ? "Creating…" : "Create Journey"}
           </button>
         </div>

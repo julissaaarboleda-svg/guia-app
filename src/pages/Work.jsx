@@ -23,7 +23,7 @@ export default function Work() {
     <div className="inline-flex bg-secondary rounded-full p-[3px]" role="tablist" aria-label="Work">
       {[["career", "Career"], ["business", "Business"]].map(([k, l]) => (
         <button key={k} role="tab" aria-selected={tab === k} onClick={() => k !== tab && navigate(`/${k}`)}
-          className={`px-5 py-1.5 rounded-full text-[13px] transition-colors ${tab === k ? "bg-[#2E2A27] text-[#F7F3EC] font-medium" : "text-muted-foreground"}`}>{l}</button>
+          className={`px-5 py-1.5 rounded-full text-[13px] transition-colors ${tab === k ? "bg-[#3A352F] text-[#FAF9F6] font-medium" : "text-muted-foreground"}`}>{l}</button>
       ))}
     </div>
   );

@@ -145,7 +145,7 @@ export default function WeeklyPopup({ user, prefs }) {
   const carryList = (d?.prevItems || []).filter((i) => !i.done);
 
   return (
-    <div data-guia-overlay className={`fixed inset-0 z-[80] bg-[#F7F3EC] overflow-y-auto transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} role="dialog" aria-modal="true" aria-label="Weekly review">
+    <div data-guia-overlay className={`fixed inset-0 z-[80] bg-[#FAF9F6] overflow-y-auto transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} role="dialog" aria-modal="true" aria-label="Weekly review">
       <div className="max-w-md mx-auto min-h-full flex flex-col px-5 pb-8" style={{ paddingTop: "calc(env(safe-area-inset-top) + 18px)" }}>
         <div className="flex items-center justify-between">
           <div className="w-8" />
@@ -160,14 +160,14 @@ export default function WeeklyPopup({ user, prefs }) {
         ) : step === 1 ? (
           <div className="flex-1 flex flex-col">
             <p className="text-center text-[10.5px] tracking-[0.2em] uppercase text-[#A7773F] mt-6">{week.label}</p>
-            <h1 className="font-heading text-[26px] leading-tight text-center text-[#2E2A27] mt-1">Look what you did this week</h1>
+            <h1 className="font-heading text-[26px] leading-tight text-center text-[#3A352F] mt-1">Look what you did this week</h1>
             <p className="text-center text-[13.5px] text-[#6B635C] mt-1.5 mb-5">
               {(d.prevItems || []).length ? `${prevDone} of your ${d.prevItems.length} pick${d.prevItems.length === 1 ? "" : "s"}, done.` : d.sub}
             </p>
             <div className="grid grid-cols-2 gap-2">
               {stats.map(([n, l]) => (
                 <div key={l} className="bg-white border border-[#E8E0D2] rounded-xl px-3 py-2.5">
-                  <p className="font-heading text-[24px] leading-none text-[#2E2A27]">{n}</p>
+                  <p className="font-heading text-[24px] leading-none text-[#3A352F]">{n}</p>
                   <p className="text-[11.5px] text-[#8A8078] mt-1">{l}</p>
                 </div>
               ))}
@@ -176,8 +176,8 @@ export default function WeeklyPopup({ user, prefs }) {
               <div className="bg-white border border-[#E8E0D2] rounded-2xl px-4 mt-3">
                 {wins.length > 0 && <p className="text-[10.5px] tracking-[0.16em] uppercase text-[#8A8078] pt-3 pb-1">Wins</p>}
                 {wins.map((w, i) => (
-                  <p key={`w${i}`} className={`flex items-start gap-2.5 py-2.5 text-[14px] text-[#2E2A27] ${i ? "border-t border-[#EFE8DC]" : ""}`}>
-                    <Check className="w-4 h-4 text-[#7D8A53] mt-0.5 flex-shrink-0" strokeWidth={2} />{w.text}
+                  <p key={`w${i}`} className={`flex items-start gap-2.5 py-2.5 text-[14px] text-[#3A352F] ${i ? "border-t border-[#EFE8DC]" : ""}`}>
+                    <Check className="w-4 h-4 text-[#8F7E74] mt-0.5 flex-shrink-0" strokeWidth={2} />{w.text}
                   </p>
                 ))}
                 {carryList.map((c, i) => (
@@ -188,14 +188,14 @@ export default function WeeklyPopup({ user, prefs }) {
               </div>
             )}
             <div className="mt-auto pt-6">
-              <button type="button" onClick={() => setStep(2)} className="w-full h-12 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[15px] flex items-center justify-center gap-2">
+              <button type="button" onClick={() => setStep(2)} className="w-full h-12 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[15px] flex items-center justify-center gap-2">
                 Plan next week <ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </div>
         ) : (
           <div className="flex-1 flex flex-col">
-            <h1 className="font-heading text-[24px] leading-tight text-center text-[#2E2A27] mt-6">{mode === "change" ? "What matters this week?" : "What matters next week?"}</h1>
+            <h1 className="font-heading text-[24px] leading-tight text-center text-[#3A352F] mt-6">{mode === "change" ? "What matters this week?" : "What matters next week?"}</h1>
             <p className="text-center text-[13.5px] text-[#6B635C] mt-1.5 mb-4">Pick up to 3. Tasks you pick are starred in Today.</p>
             <div className="bg-white border border-[#E8E0D2] rounded-2xl px-4">
               {options.map((o, i) => {
@@ -205,7 +205,7 @@ export default function WeeklyPopup({ user, prefs }) {
                     <span className="w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0" style={on ? { background: "#A7773F" } : { border: "1.5px solid #D9CFBF" }}>
                       {on && <Check className="w-3.5 h-3.5 text-white" strokeWidth={2.6} />}
                     </span>
-                    <span className="flex-1 min-w-0 text-[14px] text-[#2E2A27]">{o.text}</span>
+                    <span className="flex-1 min-w-0 text-[14px] text-[#3A352F]">{o.text}</span>
                     {o.tag && <span className="text-[11px] text-[#8A8078] whitespace-nowrap">{o.tag}</span>}
                   </button>
                 );
@@ -222,7 +222,7 @@ export default function WeeklyPopup({ user, prefs }) {
               {mode === "review"
                 ? <button type="button" onClick={skip} className="h-12 rounded-xl border border-[#E4DCCF] text-[#6B635C] text-[14px]">Skip this week</button>
                 : <button type="button" onClick={close} className="h-12 rounded-xl border border-[#E4DCCF] text-[#6B635C] text-[14px]">Cancel</button>}
-              <button type="button" onClick={finish} disabled={saving} className="h-12 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[14px] disabled:opacity-60">{saving ? "Saving…" : "Set my week"}</button>
+              <button type="button" onClick={finish} disabled={saving} className="h-12 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[14px] disabled:opacity-60">{saving ? "Saving…" : "Set my week"}</button>
             </div>
           </div>
         )}

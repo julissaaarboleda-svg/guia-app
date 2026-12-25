@@ -204,7 +204,7 @@ export default function BusinessLog({ entries, eventTodos = {}, docs = [], categ
                     </div>
                     {todos.length > 0 && (
                       <div className="flex items-center gap-2 pl-[68px] pr-4 -mt-1 pb-2.5">
-                        <div className="flex-1 max-w-[120px] h-[5px] rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-[#7D8A53]" style={{ width: `${Math.round((doneN / todos.length) * 100)}%` }} /></div>
+                        <div className="flex-1 max-w-[120px] h-[5px] rounded-full bg-muted overflow-hidden"><div className="h-full rounded-full bg-[#8F7E74]" style={{ width: `${Math.round((doneN / todos.length) * 100)}%` }} /></div>
                         <span className="text-[11.5px] text-muted-foreground truncate">{doneN} of {todos.length} done{nextT ? ` · next: ${nextT.title}${nextT.due_date ? `, ${dayLabel(nextT.due_date)}` : ""}` : ""}</span>
                       </div>
                     )}

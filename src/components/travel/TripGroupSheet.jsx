@@ -86,7 +86,7 @@ export default function TripGroupSheet({ trip, onClose, onChanged, onLeft }) {
               <div className="bg-card border border-border rounded-2xl p-3.5">
                 <p className="text-[13.5px] text-foreground">{(s.sent || []).length ? "Waiting for your friend to accept" : "You don't have Guía friends yet."}</p>
                 <p className="text-[12.5px] text-muted-foreground mt-0.5">Once someone accepts your friend request, you can add them to this trip.</p>
-                <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px]"><UserPlus className="w-4 h-4" /> Find friends</Link>
+                <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px]"><UserPlus className="w-4 h-4" /> Find friends</Link>
               </div>
             ))}
             {friends.map((f) => {
@@ -94,12 +94,12 @@ export default function TripGroupSheet({ trip, onClose, onChanged, onLeft }) {
               return (
                 <button key={f.id} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== f.id) : [...p, f.id]))} className="w-full flex items-center gap-3 py-2 border-t border-border/60 text-left">
                   <Avatar person={f} size={30} /><span className="flex-1 text-[14px] text-foreground">{f.name}</span>
-                  <span className={`w-5 h-5 rounded-full border flex items-center justify-center ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+                  <span className={`w-5 h-5 rounded-full border flex items-center justify-center ${on ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                 </button>
               );
             })}
             {picked.length > 0 && (
-              <button onClick={add} disabled={busy} className="w-full mt-3 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
+              <button onClick={add} disabled={busy} className="w-full mt-3 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">
                 {busy ? "Adding…" : `Add ${picked.length === 1 ? first(friends.find((f) => f.id === picked[0])) : `${picked.length} friends`} to the trip`}
               </button>
             )}

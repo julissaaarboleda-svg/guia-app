@@ -3,7 +3,7 @@ import { Eraser, Highlighter, PenLine, Undo2, Redo2, Hand, Palette, ChevronUp } 
 import { INK_SIZES } from "@/lib/ink";
 
 // Every pen color, plus the Guía colors, and any color through the rainbow button.
-export const ALL_INKS = ["#111111", "#6B6B6B", "#FFFFFF", "#C0392B", "#E67E22", "#F1C40F", "#27AE60", "#16A085", "#2E6DB4", "#1F3A4D", "#8E44AD", "#E84393", "#F8A5C2", "#8B5A2B", "#A7773F", "#7D8A53", "#A77C81", "#2E2A27"];
+export const ALL_INKS = ["#111111", "#6B6B6B", "#FFFFFF", "#C0392B", "#E67E22", "#F1C40F", "#27AE60", "#16A085", "#2E6DB4", "#1F3A4D", "#8E44AD", "#E84393", "#F8A5C2", "#8B5A2B", "#A7773F", "#7D8A53", "#A77C81", "#3A352F"];
 const RECENT_KEY = "guia-ink-recent";
 const readRecent = () => { try { const r = JSON.parse(localStorage.getItem(RECENT_KEY) || "null"); if (Array.isArray(r) && r.length) return r.slice(0, 3); } catch { /* none */ } return ["#111111", "#C0392B", "#2E6DB4"]; };
 
@@ -12,7 +12,7 @@ const readRecent = () => { try { const r = JSON.parse(localStorage.getItem(RECEN
 export default function PenBar({ tool, setTool, color, setColor, sizeIdx, setSizeIdx, onUndo, onRedo, canUndo, canRedo, hand = false, extra = null }) {
   const Tool = ({ id, icon: Icon, label }) => (
     <button type="button" onClick={() => setTool(id)} aria-label={label} aria-pressed={tool === id}
-      className={`w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 ${tool === id ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border text-foreground"}`}>
+      className={`w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0 ${tool === id ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-border text-foreground"}`}>
       <Icon className="w-[18px] h-[18px]" />
     </button>
   );
@@ -53,7 +53,7 @@ export default function PenBar({ tool, setTool, color, setColor, sizeIdx, setSiz
           <span className="flex-1" />
           {[0, 1, 2].map((i) => (
             <button key={i} type="button" onClick={() => setSizeIdx(i)} aria-label={["Thin", "Medium", "Thick"][i]} aria-pressed={sizeIdx === i}
-              className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${sizeIdx === i ? "bg-[#2E2A27]/10" : ""}`}>
+              className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${sizeIdx === i ? "bg-[#3A352F]/10" : ""}`}>
               <span className="rounded-full bg-foreground" style={{ width: [4, 7, 11][i], height: [4, 7, 11][i] }} />
             </button>
           ))}

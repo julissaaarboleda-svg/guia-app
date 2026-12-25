@@ -285,7 +285,7 @@ export default function Settings() {
               <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="sr-only" onChange={handlePhoto} disabled={uploadingPhoto} />
             </label>
             <span aria-hidden="true"
-              className={`pointer-events-none absolute -bottom-1 -right-1 w-6 h-6 bg-[#2E2A27] text-white rounded-full flex items-center justify-center ${uploadingPhoto ? "opacity-50" : ""}`}>
+              className={`pointer-events-none absolute -bottom-1 -right-1 w-6 h-6 bg-[#3A352F] text-white rounded-full flex items-center justify-center ${uploadingPhoto ? "opacity-50" : ""}`}>
               {uploadingPhoto ? <span className="w-3 h-3 rounded-full border-2 border-white/40 border-t-white animate-spin" /> : <Camera className="w-3.5 h-3.5" strokeWidth={1.5} />}
             </span>
           </div>
@@ -377,7 +377,7 @@ export default function Settings() {
           <div className="flex flex-wrap gap-2">
             {BANNER.map(([id, label]) => (
               <button key={id} type="button" onClick={() => setBanner(id)}
-                className={`text-[13px] rounded-full px-3 py-1.5 border ${bannerMode === id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-foreground"}`}>{label}</button>
+                className={`text-[13px] rounded-full px-3 py-1.5 border ${bannerMode === id ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-foreground"}`}>{label}</button>
             ))}
           </div>
         </SettingsRow>
@@ -443,7 +443,7 @@ export default function Settings() {
         <button
           onClick={() => { try { if (localStorage.getItem("guia-data-v2") === "1") localStorage.removeItem("guia-data-v2"); else localStorage.setItem("guia-data-v2", "1"); sessionStorage.removeItem("guia-data-v2-off"); sessionStorage.removeItem("guia-data-v2-why"); } catch { /* ignore */ } window.location.reload(); }}
           role="switch" aria-checked={dataV2Wanted()}
-          className={`w-11 h-6 rounded-full relative transition-colors ${dataV2Wanted() ? "bg-[#7D8A53]" : "bg-border"}`}>
+          className={`w-11 h-6 rounded-full relative transition-colors ${dataV2Wanted() ? "bg-[#8F7E74]" : "bg-border"}`}>
           <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-all ${dataV2Wanted() ? "left-[22px]" : "left-0.5"}`} />
         </button>
       </div>
@@ -469,7 +469,7 @@ export default function Settings() {
       {(dirty || saved) && (
         <div className="fixed left-4 right-4 bottom-24 md:bottom-6 md:left-auto md:right-8 md:w-72 z-40">
           <button onClick={save} disabled={saving || saved}
-            className="w-full py-3 rounded-2xl font-body text-sm font-medium text-[#F7F3EC] shadow-lg disabled:opacity-90"
+            className="w-full py-3 rounded-2xl font-body text-sm font-medium text-[#FAF9F6] shadow-lg disabled:opacity-90"
             style={{ backgroundColor: saved ? "#5A6F45" : "#A7773F", boxShadow: "0 8px 22px rgba(167,119,63,0.33)" }}>
             {saving ? "Saving…" : saved ? "Saved ✓" : "Save changes"}
           </button>

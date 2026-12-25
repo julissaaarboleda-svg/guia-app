@@ -88,7 +88,7 @@ function PlatformPicker({ value, onChange }) {
               <button key={id} type="button" onClick={() => onChange(on ? value.filter((x) => x !== id) : [...value, id])} className="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-[13.5px] text-left border-t border-border/50 first:border-t-0">
                 <PlatformIcon id={id} className="w-4 h-4 text-muted-foreground" />
                 <span className="flex-1">{label}</span>
-                <span className={`w-5 h-5 rounded-md border flex items-center justify-center ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+                <span className={`w-5 h-5 rounded-md border flex items-center justify-center ${on ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
               </button>
             );
           })}
@@ -159,7 +159,7 @@ export default function PostSheet({ initial, allPosts = [], onClose, onSaved }) 
       footer={(
         <div className="flex gap-2">
           {editing && <button onClick={remove} disabled={busy} aria-label="Delete post" className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground"><Trash2 className="w-4 h-4" /></button>}
-          <button onClick={save} disabled={busy || uploading || !f.title.trim()} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : f.date ? "Save post" : "Save idea"}</button>
+          <button onClick={save} disabled={busy || uploading || !f.title.trim()} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : f.date ? "Save post" : "Save idea"}</button>
         </div>
       )}>
       <div className="flex gap-3 items-start">

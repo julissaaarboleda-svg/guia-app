@@ -122,7 +122,7 @@ export default function UpkeepSection({ items, setItems, reload, bare = false })
                       return (
                         <button key={s.name} type="button" disabled={already} aria-pressed={on}
                           onClick={() => setPicked((p) => (on ? p.filter((x) => x !== s.name) : [...p, s.name]))}
-                          className={`px-3 py-1.5 rounded-full text-[12.5px] border text-left ${already ? "border-border text-muted-foreground/60" : on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-foreground"}`}>
+                          className={`px-3 py-1.5 rounded-full text-[12.5px] border text-left ${already ? "border-border text-muted-foreground/60" : on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-foreground"}`}>
                           {already ? "✓ " : on ? "✓ " : ""}{s.name} <span className={on ? "opacity-80" : "text-muted-foreground"}>· {everyLabel(s).replace("Every ", "").toLowerCase()}</span>
                         </button>
                       );
@@ -131,7 +131,7 @@ export default function UpkeepSection({ items, setItems, reload, bare = false })
                 </div>
               ))}
               <button type="button" disabled={!picked.length} onClick={() => { const names = [...picked]; close(); setTimeout(() => addPicked(names), 280); }}
-                className="w-full h-11 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[14px] mt-5 disabled:opacity-40">
+                className="w-full h-11 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[14px] mt-5 disabled:opacity-40">
                 {picked.length ? `Add ${picked.length}` : "Pick a few"}
               </button>
             </div>

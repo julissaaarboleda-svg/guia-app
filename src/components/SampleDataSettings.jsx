@@ -65,12 +65,12 @@ export default function SampleDataSettings() {
 
       <div className="flex flex-wrap gap-2 mt-4">
         {!on ? (
-          <button type="button" disabled={!!busy} onClick={() => run("load")} className="h-10 px-4 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-sm disabled:opacity-60 inline-flex items-center gap-2">
+          <button type="button" disabled={!!busy} onClick={() => run("load")} className="h-10 px-4 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-sm disabled:opacity-60 inline-flex items-center gap-2">
             {busy === "load" && <Loader2 className="w-4 h-4 animate-spin" />}Load sample data
           </button>
         ) : (
           <>
-            <button type="button" disabled={!!busy} onClick={() => run("reset")} className="h-10 px-4 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-sm disabled:opacity-60 inline-flex items-center gap-2">
+            <button type="button" disabled={!!busy} onClick={() => run("reset")} className="h-10 px-4 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-sm disabled:opacity-60 inline-flex items-center gap-2">
               {busy === "reset" && <Loader2 className="w-4 h-4 animate-spin" />}Reset sample data
             </button>
             <button type="button" disabled={!!busy} onClick={() => { if (confirm("Remove all sample data? Anything you added yourself stays.")) run("clear"); }} className="h-10 px-4 rounded-xl border border-border text-sm text-foreground disabled:opacity-60 inline-flex items-center gap-2">

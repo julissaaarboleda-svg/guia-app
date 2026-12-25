@@ -111,7 +111,7 @@ export default function QuickCapture() {
                     key={key}
                     type="button"
                     onClick={() => setPicked(key)}
-                    className={`inline-flex items-center gap-1.5 text-[13px] rounded-full px-3 py-1.5 border transition-colors ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "bg-card border-border text-foreground"}`}
+                    className={`inline-flex items-center gap-1.5 text-[13px] rounded-full px-3 py-1.5 border transition-colors ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "bg-card border-border text-foreground"}`}
                   >
                     <Icon className="w-3.5 h-3.5" />{label}
                   </button>
@@ -123,7 +123,7 @@ export default function QuickCapture() {
             </p>
             <div className="flex gap-2 mt-3">
               <button type="button" onClick={() => setOpen(false)} className="flex-1 h-11 rounded-xl border border-border text-sm text-foreground">Cancel</button>
-              <button type="button" onClick={save} disabled={saving} className="flex-1 h-11 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-sm disabled:opacity-60">
+              <button type="button" onClick={save} disabled={saving} className="flex-1 h-11 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-sm disabled:opacity-60">
                 {saving ? "Saving…" : "Save"}
               </button>
             </div>
@@ -134,7 +134,7 @@ export default function QuickCapture() {
       {toast && (
         <div
           role="status"
-          className="fixed left-4 right-4 lg:left-auto lg:right-6 lg:w-[360px] z-[85] rounded-xl bg-[#2E2A27] text-[#F7F3EC] px-3.5 py-2.5 flex items-center gap-2 text-[13px] shadow-lg top-[calc(env(safe-area-inset-top)+60px)] lg:top-20"
+          className="fixed left-4 right-4 lg:left-auto lg:right-6 lg:w-[360px] z-[85] rounded-xl bg-[#3A352F] text-[#FAF9F6] px-3.5 py-2.5 flex items-center gap-2 text-[13px] shadow-lg top-[calc(env(safe-area-inset-top)+60px)] lg:top-20"
         >
           <Check className="w-4 h-4 shrink-0" />
           <span className="flex-1 truncate">Saved to {TYPE_INFO[toast.type].where}</span>

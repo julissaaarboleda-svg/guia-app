@@ -391,7 +391,7 @@ export default function Dashboard() {
       {loaded && !capture && <SpotlightTour id="capture-2" ready />}
       {capture && <QuickCapture mode={capture} onClose={() => setCapture(null)} onSaved={(msg) => { setCaptureMsg(msg); setRefreshKey((k) => k + 1); setTimeout(() => setCaptureMsg(""), 4500); }} />}
       {captureMsg && (
-        <div role="status" className="fixed left-1/2 -translate-x-1/2 z-[85] bg-[#2E2A27] text-[#F7F3EC] text-[13px] rounded-full px-4 py-2 shadow-lg max-w-[90vw] text-center" style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)" }}>{captureMsg}</div>
+        <div role="status" className="fixed left-1/2 -translate-x-1/2 z-[85] bg-[#3A352F] text-[#FAF9F6] text-[13px] rounded-full px-4 py-2 shadow-lg max-w-[90vw] text-center" style={{ bottom: "calc(env(safe-area-inset-bottom) + 84px)" }}>{captureMsg}</div>
       )}
       {newRelease && !wnHidden && (
         <div className="-mt-2 mb-3 flex items-center gap-2 bg-card border border-[#E6D3B0] rounded-full pl-3 pr-1.5 py-1.5">
@@ -405,7 +405,7 @@ export default function Dashboard() {
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} />}
       <FriendAlerts social={social} />
       {aiPlan?.plan === "trial" && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
-        <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-card border border-border/60 text-muted-foreground"}`}>
+        <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-card border border-border/60 text-muted-foreground"}`}>
           {aiPlan.trialDaysLeft <= 3
             ? `Your Plus trial ends in ${aiPlan.trialDaysLeft} day${aiPlan.trialDaysLeft === 1 ? "" : "s"} · Keep Plus`
             : `Plus trial · ${aiPlan.trialDaysLeft} days left`}

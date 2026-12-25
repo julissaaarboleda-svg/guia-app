@@ -1,3 +1,4 @@
+import Wordmark from "@/components/brand/Wordmark";
 import { useEffect, useRef, useState } from "react";
 import { format, parseISO, formatDistanceToNow, differenceInCalendarDays } from "date-fns";
 import { MapPin, PlaneLanding, CheckCircle2, Mail, Loader2, Plane, Building2, Utensils, Camera, ArrowLeft, Sun } from "lucide-react";
@@ -34,7 +35,7 @@ function RouteMap({ checkins }) {
       if (ll.length > 1) L.polyline(ll, { color: "#A7773F", weight: 3, opacity: 0.85, dashArray: "6 6" }).addTo(map);
       pts.forEach((c, i) => {
         const latest = i === pts.length - 1;
-        L.circleMarker([c.lat, c.lng], { radius: latest ? 8 : 6, color: "#FFFFFF", weight: 2, fillColor: latest ? "#2E2A27" : "#A7773F", fillOpacity: 1 })
+        L.circleMarker([c.lat, c.lng], { radius: latest ? 8 : 6, color: "#FFFFFF", weight: 2, fillColor: latest ? "#3A352F" : "#A7773F", fillOpacity: 1 })
           .bindTooltip(c.place || c.label, { direction: "top", offset: [0, -6] })
           .addTo(map);
       });
@@ -64,7 +65,7 @@ function Subscribe({ token, name }) {
   const [email, setEmail] = useState("");
   const [state, setState] = useState("idle"); // idle | busy | done | error
   const [err, setErr] = useState("");
-  if (state === "done") return <p className="mt-4 rounded-2xl bg-[#2E2A27] text-[#F7F3EC] px-4 py-3 text-[13px]">You'll get an email when {name || "they"} check{name ? "s" : ""} in.</p>;
+  if (state === "done") return <p className="mt-4 rounded-2xl bg-[#3A352F] text-[#FAF9F6] px-4 py-3 text-[13px]">You'll get an email when {name || "they"} check{name ? "s" : ""} in.</p>;
   return (
     <form
       onSubmit={async (e) => {
@@ -74,13 +75,13 @@ function Subscribe({ token, name }) {
         try { await subscribeFollow(token, email.trim()); setState("done"); }
         catch (x) { setErr(x.message); setState("idle"); }
       }}
-      className="mt-4 rounded-2xl bg-[#2E2A27] text-[#F7F3EC] px-4 py-3"
+      className="mt-4 rounded-2xl bg-[#3A352F] text-[#FAF9F6] px-4 py-3"
     >
       <p className="text-[13px] flex items-center gap-1.5"><Mail className="w-4 h-4" strokeWidth={1.8} /> Get an email when {name || "they"} check{name ? "s" : ""} in</p>
       <div className="flex gap-2 mt-2">
         <input value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} type="email" inputMode="email" placeholder="Your email"
-          className="flex-1 min-w-0 rounded-xl bg-[#F7F3EC] text-[#2E2A27] px-3 h-10 text-[14px] outline-none" />
-        <button disabled={state === "busy"} className="px-4 h-10 rounded-xl border border-[#F7F3EC]/40 text-[13px] inline-flex items-center gap-1">
+          className="flex-1 min-w-0 rounded-xl bg-[#FAF9F6] text-[#3A352F] px-3 h-10 text-[14px] outline-none" />
+        <button disabled={state === "busy"} className="px-4 h-10 rounded-xl border border-[#FAF9F6]/40 text-[13px] inline-flex items-center gap-1">
           {state === "busy" && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Sign up
         </button>
       </div>
@@ -107,7 +108,7 @@ export default function FamilyFollow({ token, inApp = false, onBack }) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center px-6 text-center">
         <div>
-          <p className="font-heading text-[13px] tracking-[0.14em] text-muted-foreground">GUÍA</p>
+          <Wordmark className="h-7 w-auto mx-auto" />
           <p className="font-heading text-[22px] text-foreground mt-2">This trip isn't being shared</p>
           <p className="text-[13px] text-muted-foreground mt-1">The link may have been turned off.</p>
         </div>
@@ -142,7 +143,7 @@ export default function FamilyFollow({ token, inApp = false, onBack }) {
       <div className={`max-w-md mx-auto px-4 ${inApp ? "pt-4" : "pt-8"} pb-12 text-foreground`}>
         {inApp
           ? <button onClick={onBack} className="inline-flex items-center gap-1 font-body text-[13px] text-muted-foreground"><ArrowLeft className="w-4 h-4" /> Journeys</button>
-          : <p className="text-center font-heading text-[13px] tracking-[0.14em] text-muted-foreground">GUÍA</p>}
+          : <Wordmark className="h-7 w-auto mx-auto" />}
         <h1 className="font-heading text-[28px] leading-tight mt-3">{data.name ? `${data.name} in ${data.country || data.title}` : data.title}</h1>
         <p className="text-[12.5px] text-muted-foreground">{[range, (data.cities || []).slice(0, 3).join(" · "), when].filter(Boolean).join(" · ")}</p>
 
@@ -152,7 +153,7 @@ export default function FamilyFollow({ token, inApp = false, onBack }) {
             <div className="px-4 py-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[15px] font-medium flex items-center gap-1.5">
-                  {(() => { const I = labelIcon(latest.label); return <I className="w-4 h-4 text-[#7D8A53]" strokeWidth={1.8} />; })()}
+                  {(() => { const I = labelIcon(latest.label); return <I className="w-4 h-4 text-[#8F7E74]" strokeWidth={1.8} />; })()}
                   {latest.label}
                 </span>
                 <span className="text-[11.5px] text-muted-foreground">{formatDistanceToNow(new Date(latest.at), { addSuffix: true })}</span>

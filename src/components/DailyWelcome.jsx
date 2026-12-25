@@ -38,7 +38,7 @@ function Sky({ part }) {
       <svg viewBox="0 0 320 90" width="100%" height="90" aria-hidden="true">
         <g className="dw-rise">
           <circle cx="160" cy="48" r="26" fill="#A7773F" opacity="0.9" />
-          <circle cx="172" cy="40" r="24" fill="#F7F3EC" />
+          <circle cx="172" cy="40" r="24" fill="#FAF9F6" />
           {[[96, 30], [226, 24], [250, 56], [72, 60], [200, 70]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.8" fill="#A7773F" opacity="0.6" />)}
         </g>
         <line x1="20" y1="89" x2="300" y2="89" stroke="#D9CFBF" />
@@ -313,10 +313,10 @@ export default function DailyWelcome({ user, prefs }) {
     timerRef.current = setTimeout(step, 1200);
   };
 
-  if (!show) return deciding ? <div data-guia-overlay className="fixed inset-0 z-[79]" style={{ background: night ? NIGHT.sky : "#F7F3EC" }} aria-hidden="true" /> : null;
+  if (!show) return deciding ? <div data-guia-overlay className="fixed inset-0 z-[79]" style={{ background: night ? NIGHT.sky : "#FAF9F6" }} aria-hidden="true" /> : null;
   const T = night
-    ? { root: "text-[#F7F3EC]", muted: "text-[#A9A2B8]", faint: "text-[#8F89A3]", body: "text-[#E9E2D6]", accent: "text-[#E6C79A]", card: "bg-[#F7F3EC]/[0.07] border border-[#F7F3EC]/[0.12]", rule: "border-[#F7F3EC]/[0.08]", chip: "bg-[#E6C79A]/[0.12]" }
-    : { root: "text-[#2E2A27]", muted: "text-[#7A716A]", faint: "text-[#9A9088]", body: "text-[#2E2A27]", accent: "text-[#A7773F]", card: "bg-white border border-[#E8E0D2]", rule: "border-[#EFE8DC]", chip: "bg-[#EFE8DC]" };
+    ? { root: "text-[#FAF9F6]", muted: "text-[#A9A2B8]", faint: "text-[#8F89A3]", body: "text-[#E9E2D6]", accent: "text-[#E6C79A]", card: "bg-[#FAF9F6]/[0.07] border border-[#FAF9F6]/[0.12]", rule: "border-[#FAF9F6]/[0.08]", chip: "bg-[#E6C79A]/[0.12]" }
+    : { root: "text-[#3A352F]", muted: "text-[#7A716A]", faint: "text-[#9A9088]", body: "text-[#3A352F]", accent: "text-[#A7773F]", card: "bg-white border border-[#E8E0D2]", rule: "border-[#EFE8DC]", chip: "bg-[#EFE8DC]" };
   const moon = night ? moonPhase() : null;
 
   const first = (prefs?.display_name || user?.full_name || "").trim().split(/\s+/)[0];
@@ -339,7 +339,7 @@ export default function DailyWelcome({ user, prefs }) {
   const onGo = () => { if (tripToday) { close(); setTimeout(() => nav(`/travel?openTrip=${tripToday.id}`), 450); } else close(); };
 
   return (
-    <div data-guia-overlay style={clip && !night ? { backgroundColor: "#2E2A27", backgroundImage: "linear-gradient(#F7F3EC, #F7F3EC)" } : { background: night ? NIGHT.sky : champagne ? CHAMPAGNE.bg : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#F7F3EC" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
+    <div data-guia-overlay style={clip && !night ? { backgroundColor: "#3A352F", backgroundImage: "linear-gradient(#FAF9F6, #FAF9F6)" } : { background: night ? NIGHT.sky : champagne ? CHAMPAGNE.bg : mood === "heat" ? "#F8EFE2" : mood === "storm" ? "#ECE7DE" : mood === "rain" ? "#F2EFE9" : "#FAF9F6" }} className={`fixed inset-0 z-[100] ${T.root} overflow-y-auto transition-all duration-500 ${leaving ? "opacity-0 -translate-y-6" : "opacity-100"}`}
       role="dialog" aria-label="Daily welcome">
       <style>{`
         @keyframes dwRise{from{transform:translateY(36px);opacity:0}to{transform:none;opacity:1}}
@@ -352,7 +352,7 @@ export default function DailyWelcome({ user, prefs }) {
         @media (prefers-reduced-motion: reduce){.dw-rise,.dw-a1,.dw-a2,.dw-a3,.dw-a4,.dw-a5,.dw-a6,.dw-late{animation:none}}
       `}</style>
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} onLeave={close} />}
-      {mode === "welcome" && ready && clip && <WelcomeVideo clip={clip} bg={night ? NIGHT.sky : "#F7F3EC"} height={heroH} />}
+      {mode === "welcome" && ready && clip && <WelcomeVideo clip={clip} bg={night ? NIGHT.sky : "#FAF9F6"} height={heroH} />}
       {mode === "welcome" && ready && champagne && <AfternoonSky />}
       {mode === "welcome" && ready && !clip && <WeatherFX mood={birthday ? "confetti" : mood} night={night} plane={!!tripToday} />}
       <div ref={colRef} className="relative z-10 max-w-md mx-auto px-5 min-h-full flex flex-col" style={{ paddingTop: "calc(env(safe-area-inset-top) + 20px)", paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
@@ -424,11 +424,11 @@ export default function DailyWelcome({ user, prefs }) {
               </div>
             )}
 
-            <div className={`dw-a4 ${night ? T.card : "bg-white border border-[#7D8A53]/40"} rounded-2xl px-4 py-3 mb-2.5`}>
+            <div className={`dw-a4 ${night ? T.card : "bg-white border border-[#8F7E74]/40"} rounded-2xl px-4 py-3 mb-2.5`}>
               <div className="flex items-center gap-2.5">
-                <span className={`w-[34px] h-[34px] rounded-full flex items-center justify-center flex-shrink-0 ${night ? "bg-[#A77C81]/[0.2] text-[#D8B3B7]" : "bg-[#7D8A53]/10 text-[#566033]"}`}>{night ? <MoonStar className="w-[18px] h-[18px]" strokeWidth={1.75} /> : <Wind className="w-[18px] h-[18px]" strokeWidth={1.75} />}</span>
+                <span className={`w-[34px] h-[34px] rounded-full flex items-center justify-center flex-shrink-0 ${night ? "bg-[#A8907F]/[0.2] text-[#D8B3B7]" : "bg-[#8F7E74]/10 text-[#566033]"}`}>{night ? <MoonStar className="w-[18px] h-[18px]" strokeWidth={1.75} /> : <Wind className="w-[18px] h-[18px]" strokeWidth={1.75} />}</span>
                 <div className="flex-1 min-w-0"><p className="text-[14px]">{night ? "Wind down" : "Take a breath"}</p><p className={`text-[12px] ${T.muted}`}>{night ? "1 minute · slow breathing" : "1 minute · calm start"}</p></div>
-                <button type="button" onClick={breathe} className={`text-[13px] rounded-full px-3.5 py-1.5 border ${night ? "border-[#D8B3B7] text-[#D8B3B7]" : "border-[#7D8A53] text-[#566033]"}`}>Begin</button>
+                <button type="button" onClick={breathe} className={`text-[13px] rounded-full px-3.5 py-1.5 border ${night ? "border-[#D8B3B7] text-[#D8B3B7]" : "border-[#8F7E74] text-[#566033]"}`}>Begin</button>
               </div>
             </div>
 
@@ -438,10 +438,10 @@ export default function DailyWelcome({ user, prefs }) {
             </div>
 
             <div className="mt-auto dw-a6">
-              <button type="button" onClick={onGo} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : champagne ? "bg-[#2E2A27] text-white" : "bg-[#2E2A27] text-[#F7F3EC]"}`}>{goBtn}</button>
+              <button type="button" onClick={onGo} className={`w-full h-12 rounded-2xl text-[15px] ${night ? "bg-[#E6C79A] text-[#1E2235] font-medium" : champagne ? "bg-[#3A352F] text-white" : "bg-[#3A352F] text-[#FAF9F6]"}`}>{goBtn}</button>
               {!place && !cityOpen && (
                 <div className="mt-3 rounded-2xl border border-[#E4DCCF] bg-white p-3">
-                  <p className="text-[13px] text-[#2E2A27] text-center mb-2.5">See today's weather here</p>
+                  <p className="text-[13px] text-[#3A352F] text-center mb-2.5">See today's weather here</p>
                   <div className="grid grid-cols-2 gap-2">
                     <button type="button" onClick={locateMe} disabled={locating} className="h-10 rounded-xl border border-[#A7773F] text-[#8A5F2F] text-[13px] flex items-center justify-center gap-1.5 disabled:opacity-60">
                       {locating ? <Loader2 className="w-4 h-4 animate-spin" /> : <LocateFixed className="w-4 h-4" strokeWidth={1.6} />}Use my location
@@ -464,7 +464,7 @@ export default function DailyWelcome({ user, prefs }) {
                   {cityRes?.length > 0 && (
                     <div className="mt-2 rounded-xl border border-[#E4DCCF] bg-white divide-y divide-[#EFE8DC] max-h-44 overflow-y-auto">
                       {cityRes.map((r, i) => (
-                        <button key={i} type="button" onClick={() => pickCity(r)} className="w-full text-left px-3 py-2.5 text-[14px] text-[#2E2A27]">
+                        <button key={i} type="button" onClick={() => pickCity(r)} className="w-full text-left px-3 py-2.5 text-[14px] text-[#3A352F]">
                           {r.name}<span className="text-[#7A716A]">{r.region ? `, ${r.region}` : ""}</span>
                         </button>
                       ))}
@@ -491,13 +491,13 @@ export default function DailyWelcome({ user, prefs }) {
                     }} />
                 );
               })}
-              <span className={`absolute rounded-full ${night ? "bg-[#E6C79A]" : "bg-[#2E2A27]"}`}
+              <span className={`absolute rounded-full ${night ? "bg-[#E6C79A]" : "bg-[#3A352F]"}`}
                 style={{ width: 50, height: 50, left: "50%", top: "50%", marginLeft: -25, marginTop: -25, transform: `scale(${(10 + cue.scale * 5) / 15})`, transition: `transform ${cue.dur}s ease-in-out` }} />
             </div>
             <p className="font-heading text-[26px] mt-6 mb-1" aria-live="polite">{cue.text}</p>
             <p className={`text-[14px] ${T.muted} h-5`}>{cue.count}</p>
             <p className={`text-[12px] ${T.muted} h-5 mb-8`}>{cue.round ? `Round ${cue.round} of ${ROUNDS}` : ""}</p>
-            <button type="button" onClick={close} className={`text-[13px] rounded-full px-5 py-2 border ${night ? "border-[#F7F3EC]/30" : "border-[#D9CFBF]"}`}>Skip</button>
+            <button type="button" onClick={close} className={`text-[13px] rounded-full px-5 py-2 border ${night ? "border-[#FAF9F6]/30" : "border-[#D9CFBF]"}`}>Skip</button>
           </div>
         )}
       </div>

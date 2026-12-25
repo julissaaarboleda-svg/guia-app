@@ -60,7 +60,7 @@ export default function FriendsSettings() {
               <Avatar person={p} />
               <p className="flex-1 min-w-0 text-[14px] truncate">{p.name}{p.plan && <span className="block text-[11.5px] text-muted-foreground truncate">Invited you to {p.plan.place}</span>}</p>
               <button type="button" disabled={busy === p.id} onClick={() => act(p.id, () => respondFriend(p.id, false))} className={`${btn} text-muted-foreground`}>Not now</button>
-              <button type="button" disabled={busy === p.id} onClick={() => act(p.id, () => respondFriend(p.id, true))} className={`${btn} bg-[#2E2A27] text-[#F7F3EC]`}>Accept</button>
+              <button type="button" disabled={busy === p.id} onClick={() => act(p.id, () => respondFriend(p.id, true))} className={`${btn} bg-[#3A352F] text-[#FAF9F6]`}>Accept</button>
             </div>
           ))}
         </div>
@@ -79,9 +79,9 @@ export default function FriendsSettings() {
               <div key={p.id} className="flex items-center gap-3 py-2">
                 <Avatar person={p} />
                 <p className="flex-1 min-w-0 text-[14px] truncate">{p.name}</p>
-                {p.status === "friend" ? <span className="text-[12px] text-[#7D8A53]">Friends</span>
+                {p.status === "friend" ? <span className="text-[12px] text-[#8F7E74]">Friends</span>
                   : p.status === "sent" ? <span className="text-[12px] text-muted-foreground">Requested</span>
-                  : p.status === "incoming" ? <button type="button" disabled={busy === p.id} onClick={() => act(p.id, () => respondFriend(p.id, true), "friend")} className={`${btn} bg-[#2E2A27] text-[#F7F3EC]`}>Accept</button>
+                  : p.status === "incoming" ? <button type="button" disabled={busy === p.id} onClick={() => act(p.id, () => respondFriend(p.id, true), "friend")} className={`${btn} bg-[#3A352F] text-[#FAF9F6]`}>Accept</button>
                   : <button type="button" disabled={busy === p.id} onClick={() => act(p.id, async () => { const r = await requestFriend(p.id); setResults((x) => x.map((y) => (y.id === p.id ? { ...y, status: r.status } : y))); })} className={`${btn} border border-[#A7773F] text-[#8A5F2F]`}>{busy === p.id ? "…" : "Add"}</button>}
               </div>
             ))}

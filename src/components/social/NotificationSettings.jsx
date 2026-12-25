@@ -25,7 +25,7 @@ function Toggle({ on, onClick, label }) {
 export function HomeScreenSteps() {
   const Step = ({ n, children }) => (
     <div className="flex gap-3 items-start py-2.5 border-t border-[#EFE8DC]">
-      <span className="w-6 h-6 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[12px] flex items-center justify-center flex-shrink-0">{n}</span>
+      <span className="w-6 h-6 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12px] flex items-center justify-center flex-shrink-0">{n}</span>
       <p className="text-[13.5px] leading-[1.5]">{children}</p>
     </div>
   );
@@ -109,7 +109,7 @@ function WebNotificationSettings() {
           ) : (
             <>
               {isIOS() && <p className="flex items-center gap-2 text-[12.5px] text-[#5E6A3B] mt-3"><CheckCircle2 className="w-4 h-4" />Guía is on your Home Screen</p>}
-              <button type="button" disabled={working} onClick={turnOn} className="mt-3 w-full h-11 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13.5px] flex items-center justify-center gap-2">
+              <button type="button" disabled={working} onClick={turnOn} className="mt-3 w-full h-11 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13.5px] flex items-center justify-center gap-2">
                 {working && <Loader2 className="w-4 h-4 animate-spin" />}Turn on notifications
               </button>
               <p className="text-[12px] text-muted-foreground mt-2 text-center">Your phone will ask to allow them. Tap Allow.</p>

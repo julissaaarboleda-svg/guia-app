@@ -1,4 +1,4 @@
-// The Guía logo mark as the loading screen: the "G" holds still while the
+// The Guía logo mark as the loading screen: the "g" and its cognac dot hold still while the
 // "GUIDED PATH · INTENTIONAL LIFE" ring turns slowly around it.
 export default function LoadingMark({ size = 150 }) {
   return (
@@ -20,8 +20,8 @@ export default function LoadingMark({ size = 150 }) {
           </text>
         </g>
         <g className="guia-g">
-          <text x="100" y="121" textAnchor="middle" fontFamily="'Playfair Display', serif" fontSize="62" fill="#2E2A27">G</text>
-          <line x1="104" y1="70" x2="112" y2="60" stroke="#2E2A27" strokeWidth="3.2" strokeLinecap="round" />
+          <text x="97" y="112" textAnchor="middle" fontFamily="'Cormorant Garamond', serif" fontStyle="italic" fontWeight="600" fontSize="78" fill="#3A352F">g</text>
+          <circle cx="121" cy="110" r="4.2" fill="#A7773F" />
         </g>
       </svg>
     </div>

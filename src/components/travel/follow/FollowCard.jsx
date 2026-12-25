@@ -16,7 +16,7 @@ const Toggle = ({ on, onChange, label, sub }) => (
       <span className="block font-body text-[13.5px] text-foreground">{label}</span>
       {sub && <span className="block font-body text-[11.5px] text-muted-foreground">{sub}</span>}
     </span>
-    <span className={`relative w-10 h-6 rounded-full flex-shrink-0 transition-colors ${on ? "bg-[#2E2A27]" : "bg-[#E7D9C6]"}`}>
+    <span className={`relative w-10 h-6 rounded-full flex-shrink-0 transition-colors ${on ? "bg-[#3A352F]" : "bg-[#E7D9C6]"}`}>
       <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
     </span>
   </button>
@@ -113,7 +113,7 @@ export default function FollowCard({ trip, onUpdate }) {
           {followers.length ? `${followers.slice(0, 3).join(", ")}${followers.length > 3 ? ` +${followers.length - 3}` : ""} ${followers.length === 1 ? "is" : "are"} following` : "Anyone with the link can see your plan and check-ins"}
         </p>
         <div className="flex gap-1.5 mt-2.5">
-          <button onClick={() => setCheckin({ label: "Landed safe" })} className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-full bg-[#2E2A27] text-[#F7F3EC] font-body text-[12.5px]">
+          <button onClick={() => setCheckin({ label: "Landed safe" })} className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-full bg-[#3A352F] text-[#FAF9F6] font-body text-[12.5px]">
             <PlaneLanding className="w-3.5 h-3.5" strokeWidth={1.8} /> Landed safe
           </button>
           <button onClick={() => setCheckin({ label: "I'm here" })} className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-full border border-border text-foreground font-body text-[12.5px]">
@@ -182,7 +182,7 @@ function FollowSettings({ trip, f, appFollowers = [], onClose, saveFollow }) {
     <Sheet title="Family can follow" sub="They'll see your plan and your check-ins. Never live tracking." onClose={onClose}>
       <div className="flex gap-2">
         <div className="flex-1 min-w-0 bg-[#F4EFE7] rounded-xl px-3 h-10 flex items-center font-body text-[12.5px] text-muted-foreground truncate">{link.replace(/^https?:\/\//, "")}</div>
-        <button onClick={share} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] font-body text-[13px] inline-flex items-center gap-1.5">
+        <button onClick={share} className="h-10 px-3.5 rounded-xl bg-[#3A352F] text-[#FAF9F6] font-body text-[13px] inline-flex items-center gap-1.5">
           {navigator.share ? <Share2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {navigator.share ? "Share" : "Copy"}
         </button>
       </div>
@@ -216,7 +216,7 @@ function FollowSettings({ trip, f, appFollowers = [], onClose, saveFollow }) {
             <input value={contact} onChange={(e) => setContact(e.target.value)} type="text" inputMode="email" autoComplete="off" placeholder="Phone number or email" className="w-full bg-secondary border border-border rounded-xl px-3 h-10 text-[14px] outline-none" />
             <p className="font-body text-[11px] text-muted-foreground">A phone number gets a text from your Messages app when you check in.</p>
             <div className="flex gap-2">
-              <button onClick={add} className="flex-1 h-9 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px]">Add</button>
+              <button onClick={add} className="flex-1 h-9 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px]">Add</button>
               <button onClick={() => setAdding(false)} className="px-3 text-[13px] text-muted-foreground">Cancel</button>
             </div>
           </div>
@@ -294,7 +294,7 @@ function CheckInSheet({ initialLabel, texters = [], inGuia = 0, onClose, onDone 
       <div className="flex flex-wrap gap-1.5 mt-3">
         {CHECKIN_LABELS.map((l) => (
           <button key={l} onClick={() => setLabel(l)}
-            className={`px-3 py-1.5 rounded-full text-[12.5px] border ${label === l ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-foreground"}`}>
+            className={`px-3 py-1.5 rounded-full text-[12.5px] border ${label === l ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-foreground"}`}>
             {l}
           </button>
         ))}
@@ -317,7 +317,7 @@ function CheckInSheet({ initialLabel, texters = [], inGuia = 0, onClose, onDone 
         onChange={(e) => { const file = e.target.files?.[0]; if (file) setPhoto({ file, preview: URL.createObjectURL(file) }); e.target.value = ""; }} />
 
       <button onClick={submit} disabled={saving || (!pos && !locErr)}
-        className="w-full mt-4 h-11 rounded-2xl bg-[#2E2A27] text-[#F7F3EC] font-body text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-60">
+        className="w-full mt-4 h-11 rounded-2xl bg-[#3A352F] text-[#FAF9F6] font-body text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-60">
         {saving && <Loader2 className="w-4 h-4 animate-spin" />}
         {texters.length ? `Check in & text ${texters.length === 1 ? (texters[0].name || "1 person") : `${texters.length} people`}` : "Check in"}
       </button>

@@ -63,7 +63,7 @@ export default function WelcomeVideo({ clip, bg, height }) {
   // painted dark so nothing pale sits on top of the clip.
   useEffect(() => {
     if (!c) return;
-    const tone = bg === "#F7F3EC" ? "#2E2A27" : bg;
+    const tone = bg === "#FAF9F6" ? "#3A352F" : bg;
     const html = document.documentElement, body = document.body;
     const meta = document.querySelector('meta[name="theme-color"]');
     const prev = { h: html.style.backgroundColor, b: body.style.backgroundColor, m: meta?.getAttribute("content") };

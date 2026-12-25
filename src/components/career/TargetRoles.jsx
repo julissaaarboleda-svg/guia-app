@@ -131,7 +131,7 @@ export default function TargetRoles({ entries, currentJob, onEditCurrent, screen
 
         <p className="text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted-foreground mt-6 mb-2">Tools</p>
         <button onClick={() => setView("col")} className="w-full flex items-center gap-3 bg-card border border-border rounded-2xl px-3.5 py-3 text-left">
-          <MapPin className="w-4 h-4 text-[#7D8A53] flex-shrink-0" strokeWidth={1.8} />
+          <MapPin className="w-4 h-4 text-[#8F7E74] flex-shrink-0" strokeWidth={1.8} />
           <span className="flex-1 text-sm text-foreground">Cost of living: compare cities</span>
           <ChevronRight className="w-4 h-4 text-[#A7773F]" />
         </button>

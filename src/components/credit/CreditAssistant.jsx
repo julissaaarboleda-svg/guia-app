@@ -59,7 +59,7 @@ function StepRow({ s, i, done, onToggle, onLetter, onTodo, bureaus = [], missing
   return (
     <div className="flex gap-2.5">
       <button onClick={onToggle} aria-label="Done"
-        className={`w-5 h-5 rounded-full border shrink-0 mt-0.5 flex items-center justify-center ${done ? "bg-[#7D8A53] border-[#7D8A53]" : "border-border"}`}>
+        className={`w-5 h-5 rounded-full border shrink-0 mt-0.5 flex items-center justify-center ${done ? "bg-[#8F7E74] border-[#8F7E74]" : "border-border"}`}>
         {done ? <Check className="w-3 h-3 text-white" /> : <span className="text-[10px] text-muted-foreground">{i + 1}</span>}
       </button>
       <div className="flex-1 min-w-0">
@@ -207,7 +207,7 @@ function LetterSheet({ letter, onClose, onSent }) {
               <div className="space-y-1">
                 {list.map((t, k) => (
                   <button key={k} onClick={() => setChecked((c) => ({ ...c, [k]: !c[k] }))} className="w-full flex items-start gap-2 text-left">
-                    <span className={`w-4 h-4 rounded mt-0.5 shrink-0 flex items-center justify-center border ${checked[k] ? "bg-[#7D8A53] border-[#7D8A53]" : "border-border"}`}>{checked[k] && <Check className="w-3 h-3 text-white" />}</span>
+                    <span className={`w-4 h-4 rounded mt-0.5 shrink-0 flex items-center justify-center border ${checked[k] ? "bg-[#8F7E74] border-[#8F7E74]" : "border-border"}`}>{checked[k] && <Check className="w-3 h-3 text-white" />}</span>
                     <span className={`text-[13px] ${checked[k] ? "text-muted-foreground line-through" : "text-foreground"}`}>{t}</span>
                   </button>
                 ))}
@@ -739,7 +739,7 @@ export default function CreditAssistant({ scoreItems = [], onSaveScore, onDelete
             </div>
           )}
           {[
-            ["Removed", d.removed, "text-[#566033]", <Check key="i" className="w-3 h-3" />, "bg-[#7D8A53] text-white"],
+            ["Removed", d.removed, "text-[#566033]", <Check key="i" className="w-3 h-3" />, "bg-[#8F7E74] text-white"],
             ["Improved", d.improved, "text-[#566033]", <TrendingDown key="i" className="w-3 h-3" />, "bg-[#E9EDDD] text-[#566033]"],
             ["Still there", d.still, "text-[#8B6B3E]", <Clock key="i" className="w-3 h-3" />, "bg-[#F0E6D6] text-[#8B6B3E]"],
             ["New", d.added, "text-[#8F5F65]", <AlertCircle key="i" className="w-3 h-3" />, "bg-[#F3E6E8] text-[#8F5F65]"],
@@ -837,18 +837,18 @@ export default function CreditAssistant({ scoreItems = [], onSaveScore, onDelete
                 ) : null;
               })()}
               {!planShut && <>
-              {!ov.upkeep && <div className="h-1.5 rounded-full bg-secondary mt-2 mb-1 overflow-hidden"><div className="h-full rounded-full bg-[#2E2A27] transition-all" style={{ width: `${Math.max(4, Math.round((planDoneCount / Math.max(1, planTotal)) * 100))}%` }} /></div>}
+              {!ov.upkeep && <div className="h-1.5 rounded-full bg-secondary mt-2 mb-1 overflow-hidden"><div className="h-full rounded-full bg-[#3A352F] transition-all" style={{ width: `${Math.max(4, Math.round((planDoneCount / Math.max(1, planTotal)) * 100))}%` }} /></div>}
               {ov.upkeep && <p className="text-xs text-muted-foreground mb-1">Nothing on your reports needs fixing right now. Keep doing this:</p>}
               {!ov.upkeep && goneSteps.map((g) => (
                 <div key={`gone-${g.filter}`} className="w-full flex gap-2.5 py-2 border-t border-border/70 first:border-0 items-center">
-                  <span className="w-[22px] h-[22px] rounded-full bg-[#7D8A53] text-white flex items-center justify-center shrink-0"><Check className="w-3 h-3" /></span>
+                  <span className="w-[22px] h-[22px] rounded-full bg-[#8F7E74] text-white flex items-center justify-center shrink-0"><Check className="w-3 h-3" /></span>
                   <span className="flex-1 text-sm text-muted-foreground line-through">{g.title.replace(/ · \$[\d,]+\+?$/, "")}</span>
                   {g.doneOn && <span className="text-[10.5px] text-muted-foreground">done {niceDate(g.doneOn).replace(/, \d{4}$/, "")}</span>}
                 </div>
               ))}
               {ov.plan.map((p) => (
                 <div key={p.n} role="button" tabIndex={0} onClick={() => openStep(p)} onKeyDown={(e) => { if (e.key === "Enter") openStep(p); }} className={`w-full flex gap-2.5 text-left py-2.5 border-t border-border/70 first:border-0 ${p.upkeep ? "cursor-default" : "cursor-pointer"}`}>
-                  <span className={`w-[22px] h-[22px] rounded-full text-[11px] flex items-center justify-center shrink-0 mt-0.5 ${isPlanDone(p) ? "bg-[#7D8A53] text-white" : p.n === 1 && !p.upkeep ? "bg-[#8B6B3E] text-white" : "bg-[#F0E6D6] text-[#8B6B3E]"}`}>{isPlanDone(p) ? <Check className="w-3 h-3" /> : p.n}</span>
+                  <span className={`w-[22px] h-[22px] rounded-full text-[11px] flex items-center justify-center shrink-0 mt-0.5 ${isPlanDone(p) ? "bg-[#8F7E74] text-white" : p.n === 1 && !p.upkeep ? "bg-[#8B6B3E] text-white" : "bg-[#F0E6D6] text-[#8B6B3E]"}`}>{isPlanDone(p) ? <Check className="w-3 h-3" /> : p.n}</span>
                   <span className="flex-1 min-w-0">
                     <span className={`block text-sm font-medium ${isPlanDone(p) ? "text-muted-foreground line-through" : "text-foreground"}`}>{p.title}</span>
                     {p.text && <span className="block text-xs text-muted-foreground mt-0.5">{p.text}</span>}
@@ -868,7 +868,7 @@ export default function CreditAssistant({ scoreItems = [], onSaveScore, onDelete
                   </span>
                   {!p.upkeep && (
                     <button onClick={(e) => { e.stopPropagation(); togglePlan(p); }} aria-label={isPlanDone(p) ? "Mark not done" : "Mark done"}
-                      className={`w-5 h-5 rounded-full border shrink-0 mt-0.5 flex items-center justify-center ${isPlanDone(p) ? "bg-[#7D8A53] border-[#7D8A53]" : "border-border"}`}>{isPlanDone(p) && <Check className="w-3 h-3 text-white" />}</button>
+                      className={`w-5 h-5 rounded-full border shrink-0 mt-0.5 flex items-center justify-center ${isPlanDone(p) ? "bg-[#8F7E74] border-[#8F7E74]" : "border-border"}`}>{isPlanDone(p) && <Check className="w-3 h-3 text-white" />}</button>
                   )}
                   {!p.upkeep && <ChevronRight className="w-4 h-4 text-[#A7773F] shrink-0 mt-0.5" />}
                 </div>
@@ -1122,7 +1122,7 @@ export default function CreditAssistant({ scoreItems = [], onSaveScore, onDelete
                     {(() => {
                       const first = chartScores[0];
                       const nm = new Date(); nm.setMonth(nm.getMonth() + 1);
-                      const dot = (on) => <span className={`absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full ${on ? "bg-[#7D8A53]" : "bg-card border border-border"}`} />;
+                      const dot = (on) => <span className={`absolute -left-[19px] top-1 w-2.5 h-2.5 rounded-full ${on ? "bg-[#8F7E74]" : "bg-card border border-border"}`} />;
                       return (
                         <>
                           <p className="relative">{dot(!!first)}<span className="text-foreground font-medium">Baseline set</span><span className="text-muted-foreground">{first ? ` · ${first.score} on ${niceDate(first.date)}` : " · add a score or report"}</span></p>
@@ -1135,7 +1135,7 @@ export default function CreditAssistant({ scoreItems = [], onSaveScore, onDelete
                 ) : (
                   <>
                     {head("Done", "text-[#566033]")}
-                    {done.length ? done.slice(0, 5).map((x, i) => <Row key={i} tone={x.win ? "bg-[#7D8A53] text-white" : "bg-[#E9EDDD] text-[#566033]"} icon={<Check className="w-3 h-3" />} text={x.text} right={<span className="text-[11px] text-muted-foreground shrink-0">{niceDate(x.date).replace(/, \d{4}$/, "")}</span>} />)
+                    {done.length ? done.slice(0, 5).map((x, i) => <Row key={i} tone={x.win ? "bg-[#8F7E74] text-white" : "bg-[#E9EDDD] text-[#566033]"} icon={<Check className="w-3 h-3" />} text={x.text} right={<span className="text-[11px] text-muted-foreground shrink-0">{niceDate(x.date).replace(/, \d{4}$/, "")}</span>} />)
                       : <p className="text-xs text-muted-foreground py-1">Nothing yet.</p>}
                     {head("Waiting on", "text-[#8B6B3E]")}
                     {prog.checkBacks.length ? prog.checkBacks.map((c, i) => <Row key={i} tone="bg-[#F0E6D6] text-[#8B6B3E]" icon={<Loader2 className="w-3 h-3" />} text={`${c.to || "Reply"} · ${LETTER_TITLE[c.type] || "letter"}`} right={<span className="text-[10px] rounded-full bg-[#F0E6D6] text-[#8B6B3E] px-2 py-0.5 shrink-0">by {niceDate(c.due).replace(/, \d{4}$/, "")}</span>} />)

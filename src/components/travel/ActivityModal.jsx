@@ -44,7 +44,7 @@ function DaySpilloverToggle({ label, checked, onChange }) {
       className="w-full flex items-center justify-between gap-3 py-2"
     >
       <span className="text-[12.5px] text-foreground">{label}</span>
-      <span className={`relative w-9 h-5 rounded-full flex-shrink-0 transition-colors ${checked ? "bg-[#2E2A27]" : "bg-border"}`}>
+      <span className={`relative w-9 h-5 rounded-full flex-shrink-0 transition-colors ${checked ? "bg-[#3A352F]" : "bg-border"}`}>
         <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
       </span>
     </button>
@@ -307,7 +307,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
               type="button"
               onClick={() => setCategory(t.key)}
               className={`flex-1 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${
-                category === t.key ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-muted text-muted-foreground hover:text-foreground"
+                category === t.key ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-muted text-muted-foreground hover:text-foreground"
               }`}
             >
               {t.label}
@@ -370,12 +370,12 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
                   )}
                   <div className="mt-3 flex flex-wrap items-center gap-2">
                     <button type="button" onClick={() => setArrivesNextDay(v => !v)}
-                      className={`text-[11.5px] px-3 py-1 rounded-full border transition-colors ${arrivesNextDay ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>
+                      className={`text-[11.5px] px-3 py-1 rounded-full border transition-colors ${arrivesNextDay ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>
                       {arrivesNextDay ? "Arrives next day ✓" : "+ Arrives next day"}
                     </button>
                     {isEdit && (
                       <button type="button" onClick={() => (split ? setSplit(false) : startSplit())}
-                        className={`text-[11.5px] px-3 py-1 rounded-full border transition-colors ${split ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`}>
+                        className={`text-[11.5px] px-3 py-1 rounded-full border transition-colors ${split ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`}>
                         {split ? "Split into 2 flights ✓" : "Split into 2 flights"}
                       </button>
                     )}
@@ -510,7 +510,7 @@ export default function ActivityModal({ open, initialActivity, tripLocations, da
         <div className="flex gap-2 p-5 pt-3 border-t border-border">
           <button
             onClick={handleSave}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+            className="flex-1 flex items-center justify-center gap-1.5 bg-[#3A352F] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
           >
             <Check className="w-4 h-4" /> {isEdit ? "Save" : "Add activity"}
           </button>

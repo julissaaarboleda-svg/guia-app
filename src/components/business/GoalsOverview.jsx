@@ -99,7 +99,7 @@ export default function GoalsOverview({
         <div className="mt-2.5 space-y-1.5">
           {stepsOf(g).map((st, idx) => (
             <button key={idx} type="button" disabled={readOnly} onClick={() => onToggleStep?.(g, idx)} className="w-full flex items-center gap-2.5 text-left">
-              <span className={`w-[18px] h-[18px] rounded-full flex-shrink-0 flex items-center justify-center ${st.completed ? "bg-[#7D8A53]" : "border-[1.5px] border-[#CDBFA8]"}`}>
+              <span className={`w-[18px] h-[18px] rounded-full flex-shrink-0 flex items-center justify-center ${st.completed ? "bg-[#8F7E74]" : "border-[1.5px] border-[#CDBFA8]"}`}>
                 {st.completed && <Check className="w-3 h-3 text-white" strokeWidth={2.5} />}
               </span>
               <span className={`text-[13px] flex-1 min-w-0 truncate ${st.completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{st.text}</span>
@@ -108,7 +108,7 @@ export default function GoalsOverview({
           ))}
         </div>
       )}
-      {g._plan && <p className="text-[11px] text-[#7D8A53] mt-2.5">Also in Plan</p>}
+      {g._plan && <p className="text-[11px] text-[#8F7E74] mt-2.5">Also in Plan</p>}
     </div>
   );
 

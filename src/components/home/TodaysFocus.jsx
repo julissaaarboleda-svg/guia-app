@@ -37,7 +37,7 @@ export default function TodaysFocus({ routines = [], onRoutineToggle, onRoutineS
         return (
           <div className="rounded-2xl bg-card border border-border/60 overflow-hidden">
             <button type="button" onClick={toggle} aria-expanded={open} className={`w-full flex items-center gap-2 px-4 text-left ${open ? "pt-3 pb-1" : "py-2.5"}`}>
-              <Leaf className="w-4 h-4 text-[#7D8A53] flex-shrink-0" strokeWidth={1.8} />
+              <Leaf className="w-4 h-4 text-[#8F7E74] flex-shrink-0" strokeWidth={1.8} />
               <span className="font-heading text-[15px] text-foreground">Routines</span>
               <span className="ml-auto text-[12px] text-muted-foreground whitespace-nowrap">{due.length ? (upkeepDue ? `${doneCount} of ${due.length}` : `${doneCount} of ${due.length} done today`) : (upkeepDue ? "" : "None due today")}{upkeepDue ? <>{due.length ? " · " : ""}<span className="text-[#566033]">{upkeepDue} upkeep due</span></> : null}</span>
               <ChevronDown className={`w-4 h-4 text-muted-foreground flex-shrink-0 transition-transform ${open ? "rotate-180" : ""}`} />

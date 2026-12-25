@@ -170,7 +170,7 @@ export default function SavedTab({ trip, onUpdate, cityOrder }) {
         <PillDropdown label="Price " value={price} onChange={setPrice} options={PRICE_OPTIONS} />
         <button
           onClick={() => setNearItin((v) => !v)}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 h-6 font-body text-[10px] leading-none whitespace-nowrap border transition-colors ${nearItin ? "bg-[#2E2A27] text-accent-foreground border-[#2E2A27]" : "bg-card text-foreground border-border hover:border-foreground/25"}`}
+          className={`inline-flex items-center gap-1 rounded-full px-2.5 h-6 font-body text-[10px] leading-none whitespace-nowrap border transition-colors ${nearItin ? "bg-[#3A352F] text-accent-foreground border-[#3A352F]" : "bg-card text-foreground border-border hover:border-foreground/25"}`}
         >
           <MapPin className="w-3 h-3" strokeWidth={1.8} />
           Near itinerary

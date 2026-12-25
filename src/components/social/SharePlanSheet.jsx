@@ -22,7 +22,7 @@ function PickerField({ type, value, onChange, min, Icon, label, placeholder, sho
       <Icon className="w-[18px] h-[18px] text-[#A7773F] flex-shrink-0" strokeWidth={1.7} />
       <span className="flex-1 min-w-0">
         <span className="block text-[11px] text-[#8A8076] leading-none mb-0.5">{label}</span>
-        <span className={`block text-[14.5px] truncate ${value ? "text-[#2E2A27]" : "text-[#B0A698]"}`}>{value ? shown : placeholder}</span>
+        <span className={`block text-[14.5px] truncate ${value ? "text-[#3A352F]" : "text-[#B0A698]"}`}>{value ? shown : placeholder}</span>
       </span>
       {value && <button type="button" onClick={(e) => { e.preventDefault(); onChange(""); }} aria-label={`Clear ${label.toLowerCase()}`} className="relative z-10 p-1 text-[#8A8076]"><X className="w-4 h-4" /></button>}
       {type === "date"
@@ -123,12 +123,12 @@ export default function SharePlanSheet({ place, mode, onClose, onDone, initialDa
   return createPortal(
     <div className={`fixed inset-0 z-[70] flex items-end sm:items-center justify-center transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}>
       <div className="absolute inset-0 bg-black/40" onClick={close} />
-      <div className={`relative w-full sm:max-w-md bg-[#F7F3EC] rounded-t-3xl sm:rounded-3xl px-5 pt-4 pb-6 max-h-[88vh] overflow-y-auto transition-transform duration-200 ${shown ? "translate-y-0" : "translate-y-6"}`} style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
+      <div className={`relative w-full sm:max-w-md bg-[#FAF9F6] rounded-t-3xl sm:rounded-3xl px-5 pt-4 pb-6 max-h-[88vh] overflow-y-auto transition-transform duration-200 ${shown ? "translate-y-0" : "translate-y-6"}`} style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 24px)" }}>
         <div className="w-10 h-1 rounded-full bg-[#D9D0C3] mx-auto mb-3" />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F]">{party ? "🎉 Plan a party" : plan ? "Plan a visit" : "Share this place"}</p>
-            <p className="font-heading text-[21px] text-[#2E2A27] leading-snug truncate">{place.name}</p>
+            <p className="font-heading text-[21px] text-[#3A352F] leading-snug truncate">{place.name}</p>
           </div>
           <button type="button" onClick={close} aria-label="Close" className="p-1 text-[#8A8076]"><X className="w-5 h-5" /></button>
         </div>
@@ -181,7 +181,7 @@ export default function SharePlanSheet({ place, mode, onClose, onDone, initialDa
               <input value={outsideDraft} onChange={(e) => setOutsideDraft(e.target.value)} placeholder="Name of someone not on Guía" maxLength={40}
                 className="flex-1 min-w-0 bg-transparent outline-none placeholder:text-[#B0A698]" style={{ fontSize: 16 }} />
             </div>
-            <button type="submit" className={`h-11 px-4 rounded-xl text-[13px] ${outsideDraft.trim() ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-[#E4DCCF] text-[#8A8076]"}`}>Add</button>
+            <button type="submit" className={`h-11 px-4 rounded-xl text-[13px] ${outsideDraft.trim() ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-[#E4DCCF] text-[#8A8076]"}`}>Add</button>
           </form>
         )}
         {plan && invitees.length > 0 && (
@@ -227,14 +227,14 @@ export default function SharePlanSheet({ place, mode, onClose, onDone, initialDa
           <div className="mt-4">
             <p className="text-[12.5px] text-[#6B625A] mb-1.5">Party list <span className="text-[#8A8076]">· shared with Guía guests, who can check things off and add</span></p>
             {partyItems.map((t, i) => (
-              <div key={i} className="flex items-center justify-between py-1.5 text-[14px] text-[#2E2A27] border-b border-[#EFE8DC]">{t}
+              <div key={i} className="flex items-center justify-between py-1.5 text-[14px] text-[#3A352F] border-b border-[#EFE8DC]">{t}
                 <button type="button" onClick={() => setPartyItems((x) => x.filter((_, j) => j !== i))} aria-label={`Remove ${t}`} className="p-1 text-[#8A8076]"><X className="w-3.5 h-3.5" /></button>
               </div>
             ))}
             <form onSubmit={(e) => { e.preventDefault(); if (partyDraft.trim()) { setPartyItems((x) => [...x, partyDraft.trim()]); setPartyDraft(""); } }} className="flex gap-2 mt-2">
               <input value={partyDraft} onChange={(e) => setPartyDraft(e.target.value)} placeholder="Cake, juice boxes, piñata…" maxLength={80}
                 className="flex-1 min-w-0 bg-white border border-[#E4DCCF] rounded-xl px-3 h-11 outline-none" style={{ fontSize: 16 }} />
-              <button type="submit" className={`h-11 px-4 rounded-xl text-[13px] ${partyDraft.trim() ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-[#E4DCCF] text-[#8A8076]"}`}>Add</button>
+              <button type="submit" className={`h-11 px-4 rounded-xl text-[13px] ${partyDraft.trim() ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-[#E4DCCF] text-[#8A8076]"}`}>Add</button>
             </form>
           </div>
         )}
@@ -243,8 +243,8 @@ export default function SharePlanSheet({ place, mode, onClose, onDone, initialDa
 
         {err && <p className="text-[12.5px] text-destructive mt-2">{err}</p>}
         {toText ? (
-          <button type="button" onClick={() => textOutside(toText)} className="mt-4 w-full h-12 rounded-full bg-[#2E2A27] text-white text-[14px]">Text the plan</button>
-        ) : <button type="button" disabled={saving} onClick={send} className="mt-4 w-full h-12 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[14px] flex items-center justify-center gap-2">
+          <button type="button" onClick={() => textOutside(toText)} className="mt-4 w-full h-12 rounded-full bg-[#3A352F] text-white text-[14px]">Text the plan</button>
+        ) : <button type="button" disabled={saving} onClick={send} className="mt-4 w-full h-12 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[14px] flex items-center justify-center gap-2">
           {saving && <Loader2 className="w-4 h-4 animate-spin" />}{plan ? (!picked.length && !invitees.length ? "Save plan" : "Send plan") : "Share"}
         </button>}
         <p className="text-[11.5px] text-[#8A8076] mt-2 text-center">

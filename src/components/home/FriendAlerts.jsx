@@ -51,7 +51,7 @@ export default function FriendAlerts({ social }) {
                 setWorking(true);
                 try { setPush(await turnOnPush()); } catch { nav("/settings#notifications"); }
                 finally { setWorking(false); done(); }
-              }} className="h-8 px-4 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[12.5px] flex items-center gap-1.5">
+              }} className="h-8 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] flex items-center gap-1.5">
                 {working && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{push.state === "home-screen" ? "Show me how" : "Turn on"}
               </button>
             </div>

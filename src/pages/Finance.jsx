@@ -348,7 +348,7 @@ export default function Finance() {
         {TABS.map(t => (
           <button key={t} onClick={() => { setActiveTab(t); if (t === "budget") setBudgetView("budget"); setAdding(false); setEditingItemId(null); }}
             className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
-              activeTab === t ? "border border-[#2E2A27] bg-[#2E2A27] text-[#F7F3EC]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              activeTab === t ? "border border-[#3A352F] bg-[#3A352F] text-[#FAF9F6]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
             }`}
           >
             {TAB_LABELS[t]}
@@ -367,7 +367,7 @@ export default function Finance() {
           <div className="flex p-1 rounded-full bg-[#ECE7DD] mb-5" role="tablist">
             {[["budget", "Plan"], ["spending", "Actual spending"]].map(([id, l]) => (
               <button key={id} role="tab" aria-selected={budgetView === id} onClick={() => setBudgetView(id)}
-                className={`flex-1 py-1.5 rounded-full text-[13px] transition-all ${budgetView === id ? "bg-[#2E2A27] text-[#F7F3EC] font-medium" : "text-muted-foreground"}`}>{l}</button>
+                className={`flex-1 py-1.5 rounded-full text-[13px] transition-all ${budgetView === id ? "bg-[#3A352F] text-[#FAF9F6] font-medium" : "text-muted-foreground"}`}>{l}</button>
             ))}
           </div>
           {budgetView === "budget" ? <BudgetTab key={`b${spendKey}`} /> : <SpendingTab key={`s${spendKey}`} items={items.filter(i => !isCanceled(i))} onImport={() => setImporting(true)} />}
@@ -510,8 +510,8 @@ export default function Finance() {
 
           {activeTab === "bill" && (
             <div className="flex gap-2">
-              <button onClick={() => setForm(f => ({ ...f, subType: "bill" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType !== "subscription" ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-secondary text-muted-foreground"}`}>Bill</button>
-              <button onClick={() => setForm(f => ({ ...f, subType: "subscription" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType === "subscription" ? "bg-[#2E2A27] text-[#F7F3EC]" : "bg-secondary text-muted-foreground"}`}>Subscription</button>
+              <button onClick={() => setForm(f => ({ ...f, subType: "bill" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType !== "subscription" ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-secondary text-muted-foreground"}`}>Bill</button>
+              <button onClick={() => setForm(f => ({ ...f, subType: "subscription" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType === "subscription" ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-secondary text-muted-foreground"}`}>Subscription</button>
             </div>
           )}
 
@@ -659,7 +659,7 @@ export default function Finance() {
           )}
 
           <div className="flex gap-2">
-            <button onClick={add} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">Add {ADD_LABELS[activeTab]}</button>
+            <button onClick={add} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">Add {ADD_LABELS[activeTab]}</button>
             <button onClick={() => setAdding(false)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
           </div>
         </div>
@@ -692,7 +692,7 @@ export default function Finance() {
           <div className="text-center py-10 text-muted-foreground bg-card border border-border rounded-2xl">
             <p className="font-heading text-base text-foreground">No {TAB_LABELS[activeTab].toLowerCase()} yet.</p>
             <p className="text-xs mt-1 mb-4">Add your first one to get started.</p>
-            <button onClick={() => openAdd()} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full font-heading text-[13px] px-4 py-1.5">+ Add {ADD_LABELS[activeTab]}</button>
+            <button onClick={() => openAdd()} className="bg-[#3A352F] text-[#FAF9F6] rounded-full font-heading text-[13px] px-4 py-1.5">+ Add {ADD_LABELS[activeTab]}</button>
           </div>
         )}
 
@@ -746,7 +746,7 @@ export default function Finance() {
                     <div className="flex flex-wrap gap-1.5">
                       {MOVE_KINDS.map(([k, label]) => (
                         <button key={k} onClick={() => currentKind(item) !== k && moveItem(item, k)}
-                          className={`px-3 py-1 rounded-full text-[11px] ${currentKind(item) === k ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border text-muted-foreground hover:border-[#A7773F]"}`}>
+                          className={`px-3 py-1 rounded-full text-[11px] ${currentKind(item) === k ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-border text-muted-foreground hover:border-[#A7773F]"}`}>
                           {label}
                         </button>
                       ))}
@@ -952,7 +952,7 @@ export default function Finance() {
                 )}
 
                 <div className="flex gap-2">
-                  <button onClick={() => saveEditItem(item)} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">Save</button>
+                  <button onClick={() => saveEditItem(item)} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">Save</button>
                   <button onClick={() => setEditingItemId(null)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
                 </div>
               </div>
@@ -1168,7 +1168,7 @@ export default function Finance() {
                   <div className="space-y-2">
                     <ReactQuill value={notesContent} onChange={setNotesContent} className="bg-card rounded-lg quill-notes" theme="snow" />
                     <div className="flex gap-2">
-                      <button onClick={() => saveNotes(item)} className="bg-[#2E2A27] text-[#F7F3EC] px-3.5 py-1.5 rounded-full text-xs hover:opacity-90 transition-colors">Save</button>
+                      <button onClick={() => saveNotes(item)} className="bg-[#3A352F] text-[#FAF9F6] px-3.5 py-1.5 rounded-full text-xs hover:opacity-90 transition-colors">Save</button>
                       <button onClick={() => { setEditingNotes(null); setNotesContent(item.notes || ""); }} className="px-3 py-1.5 text-muted-foreground text-xs hover:text-foreground transition-colors">Cancel</button>
                     </div>
                   </div>

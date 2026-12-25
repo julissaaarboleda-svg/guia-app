@@ -85,7 +85,7 @@ export default function AppNotifications() {
       ) : (
         <>
           <p className="text-[13px] text-muted-foreground mt-1 leading-[1.5]">Get alerts for what's due: events, tasks, routines, bills and upkeep, plus a morning summary.</p>
-          <button type="button" onClick={turnOn} className="mt-3 w-full h-11 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13.5px]">Turn on notifications</button>
+          <button type="button" onClick={turnOn} className="mt-3 w-full h-11 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13.5px]">Turn on notifications</button>
           <p className="text-[12px] text-muted-foreground mt-2 text-center">Your phone will ask to allow them. Tap Allow.</p>
         </>
       )}

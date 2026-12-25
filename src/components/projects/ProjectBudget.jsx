@@ -268,7 +268,7 @@ export default function ProjectBudget({ target, expenses, collaborators = [], na
                               onClick={() => togglePayerFor(i, currentEmail)}
                               className="w-full flex items-center gap-2 text-left px-3 py-1.5 text-xs hover:bg-secondary"
                             >
-                              <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${payers.includes(currentEmail) ? "bg-[#2E2A27] border-[#2E2A27]" : "border-input"}`}>
+                              <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${payers.includes(currentEmail) ? "bg-[#3A352F] border-[#3A352F]" : "border-input"}`}>
                                 {payers.includes(currentEmail) && <Check className="w-2.5 h-2.5 text-white" />}
                               </span>
                               <span className={payers.includes(currentEmail) ? "font-semibold text-foreground" : "text-muted-foreground"}>Me</span>
@@ -280,7 +280,7 @@ export default function ProjectBudget({ target, expenses, collaborators = [], na
                               onClick={() => togglePayerFor(i, c)}
                               className="w-full flex items-center gap-2 text-left px-3 py-1.5 text-xs hover:bg-secondary"
                             >
-                              <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${payers.includes(c) ? "bg-[#2E2A27] border-[#2E2A27]" : "border-input"}`}>
+                              <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center flex-shrink-0 ${payers.includes(c) ? "bg-[#3A352F] border-[#3A352F]" : "border-input"}`}>
                                 {payers.includes(c) && <Check className="w-2.5 h-2.5 text-white" />}
                               </span>
                               <span className={`truncate ${payers.includes(c) ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{nameFor(c, names)}</span>

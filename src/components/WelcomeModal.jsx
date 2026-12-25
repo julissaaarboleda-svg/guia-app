@@ -62,7 +62,7 @@ export default function WelcomeModal({ onClose }) {
           {/* Getting started */}
           <div className="bg-gradient-to-br from-[#3B2F27] to-[#2A211B] rounded-xl p-5 text-white">
             <h2 className="font-semibold mb-3">Getting started</h2>
-            <ol className="space-y-2 text-sm text-[#F7F3EC]/80">
+            <ol className="space-y-2 text-sm text-[#FAF9F6]/80">
               <li className="flex items-start gap-2">
                 <span className="text-[#D2B48C]">1.</span>
                 <span>Customize your profile in Settings</span>
@@ -85,7 +85,7 @@ export default function WelcomeModal({ onClose }) {
           {/* CTA */}
           <button
             onClick={onClose}
-            className="w-full mt-6 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full font-heading hover:opacity-90 transition-opacity"
+            className="w-full mt-6 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full font-heading hover:opacity-90 transition-opacity"
           >
             Let's get started
           </button>

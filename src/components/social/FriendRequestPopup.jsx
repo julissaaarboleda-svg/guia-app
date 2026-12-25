@@ -55,26 +55,26 @@ export default function FriendRequestPopup() {
 
   return createPortal(
     <div data-guia-overlay data-friend-popup className={`fixed inset-0 z-[96] flex items-center justify-center px-6 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`}>
-      <div className="absolute inset-0 bg-[#2E2A27]/45" />
-      <div className="relative w-full max-w-sm bg-[#F7F3EC] rounded-3xl px-6 py-7 text-center shadow-2xl">
+      <div className="absolute inset-0 bg-[#3A352F]/45" />
+      <div className="relative w-full max-w-sm bg-[#FAF9F6] rounded-3xl px-6 py-7 text-center shadow-2xl">
         <div className="flex justify-center mb-3"><Avatar person={p} size={60} /></div>
         {p.plan ? (
           <>
-            <p className="font-heading text-[21px] text-[#2E2A27] leading-snug">{p.name} invited you to {p.plan.place}</p>
+            <p className="font-heading text-[21px] text-[#3A352F] leading-snug">{p.name} invited you to {p.plan.place}</p>
             <p className="text-[13.5px] text-[#6B625A] mt-1.5">{when}{p.plan.time ? ` at ${p.plan.time}` : ""}. Saying you're in also makes you friends on Guía.</p>
             <div className="flex gap-2 justify-center mt-5">
               <button type="button" disabled={working} onClick={() => next(false)} className="h-10 px-5 rounded-full border border-[#D6CAB8] text-[13.5px] text-[#6B625A]">Can't make it</button>
-              <button type="button" disabled={working} onClick={() => next(true)} className="h-10 px-6 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13.5px]">{working ? "…" : "I'm in"}</button>
+              <button type="button" disabled={working} onClick={() => next(true)} className="h-10 px-6 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13.5px]">{working ? "…" : "I'm in"}</button>
             </div>
             <button type="button" onClick={() => next(null)} className="text-[12.5px] text-[#8A8076] mt-3">Decide later</button>
           </>
         ) : (
           <>
-            <p className="font-heading text-[21px] text-[#2E2A27] leading-snug">{p.name} wants to be friends</p>
+            <p className="font-heading text-[21px] text-[#3A352F] leading-snug">{p.name} wants to be friends</p>
             <p className="text-[13.5px] text-[#6B625A] mt-1.5">You'll be able to share places and make plans together.</p>
             <div className="flex gap-2 justify-center mt-5">
               <button type="button" disabled={working} onClick={() => next(null)} className="h-10 px-5 rounded-full border border-[#D6CAB8] text-[13.5px] text-[#6B625A]">Not now</button>
-              <button type="button" disabled={working} onClick={() => next(true)} className="h-10 px-6 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13.5px]">{working ? "…" : "Accept"}</button>
+              <button type="button" disabled={working} onClick={() => next(true)} className="h-10 px-6 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13.5px]">{working ? "…" : "Accept"}</button>
             </div>
           </>
         )}

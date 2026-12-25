@@ -95,7 +95,7 @@ export default function UpcomingEvent({ trip, onNavigate }) {
             <p className="font-body text-[14px] text-foreground font-medium leading-tight">{title}</p>
             <p className="font-body text-[12px] text-muted-foreground mt-0.5">{sub}</p>
           </div>
-          <button onClick={() => onNavigate(tab, null, add)} className="bg-[#2E2A27] text-[#F7F3EC] font-body text-[12px] font-medium rounded-full px-4 py-2 flex-shrink-0">{cta}</button>
+          <button onClick={() => onNavigate(tab, null, add)} className="bg-[#3A352F] text-[#FAF9F6] font-body text-[12px] font-medium rounded-full px-4 py-2 flex-shrink-0">{cta}</button>
         </div>
       </section>
     );

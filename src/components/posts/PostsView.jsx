@@ -42,13 +42,13 @@ export default function PostsView({ days, day, dayIso, todayIso, posts, onPickDa
           const sel = ds === dayIso;
           return (
             <button key={ds} type="button" onClick={() => onPickDay(ds)} aria-label={`${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${list.length ? `, ${list.length} ${list.length === 1 ? "post" : "posts"}` : ""}`}
-              className={`relative aspect-square rounded-lg overflow-hidden text-left text-[11px] px-1 py-0.5 ${other ? "opacity-40" : ""} ${top && !idea ? "text-white" : "text-foreground"} ${idea ? "border border-dashed border-[#D9C3C6] bg-[#F6EEEE] text-[#A77C81]" : top ? "" : "bg-card border border-border/60"} ${sel ? "ring-2 ring-[#2E2A27] ring-offset-1 ring-offset-background" : ds === todayIso ? "ring-1 ring-[#A7773F]" : ""}`}
+              className={`relative aspect-square rounded-lg overflow-hidden text-left text-[11px] px-1 py-0.5 ${other ? "opacity-40" : ""} ${top && !idea ? "text-white" : "text-foreground"} ${idea ? "border border-dashed border-[#D9C3C6] bg-[#F6EEEE] text-[#A8907F]" : top ? "" : "bg-card border border-border/60"} ${sel ? "ring-2 ring-[#3A352F] ring-offset-1 ring-offset-background" : ds === todayIso ? "ring-1 ring-[#A7773F]" : ""}`}
               style={top && !idea ? (top.photo_url ? undefined : { background: softFor(top.id) }) : undefined}>
               {top?.photo_url && <img src={top.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />}
               {top && !idea && <span className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/25" />}
               <span className="relative" style={top && !idea ? { textShadow: "0 1px 2px rgba(0,0,0,.4)" } : undefined}>{d.getDate()}</span>
               <span className="absolute right-1 bottom-0.5 flex items-center gap-0.5">
-                {shootOn(ds) && <Camera className={`w-2.5 h-2.5 ${top && !idea ? "text-white" : "text-[#7D8A53]"}`} strokeWidth={2} aria-label="Shoot" />}
+                {shootOn(ds) && <Camera className={`w-2.5 h-2.5 ${top && !idea ? "text-white" : "text-[#8F7E74]"}`} strokeWidth={2} aria-label="Shoot" />}
                 {allPosted ? <Check className="w-3 h-3 text-white" strokeWidth={3} aria-label="Posted" />
                   : idea ? <Lightbulb className="w-2.5 h-2.5" strokeWidth={2} />
                   : list.length > 1 ? <span className="text-[9px] text-white font-medium">+{list.length - 1}</span> : null}

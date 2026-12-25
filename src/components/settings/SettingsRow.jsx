@@ -9,7 +9,7 @@ export function SettingsGroup({ title, children, dark = false }) {
   return (
     <div className="mb-5">
       <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F] mx-1 mb-1.5">{title}</p>
-      <div className={`bg-card border border-border rounded-2xl overflow-hidden divide-y divide-border/60 ${dark ? "[&_.srow-ic]:bg-[#2E2A27] [&_.srow-ic]:text-[#F7F3EC]" : ""}`}>{children}</div>
+      <div className={`bg-card border border-border rounded-2xl overflow-hidden divide-y divide-border/60 ${dark ? "[&_.srow-ic]:bg-[#3A352F] [&_.srow-ic]:text-[#FAF9F6]" : ""}`}>{children}</div>
     </div>
   );
 }
@@ -27,7 +27,7 @@ export default function SettingsRow({ id, Icon, title, status, badge, children, 
         <span className="block text-[14px] text-foreground">{title}</span>
         {status && <span className="block text-[12px] text-muted-foreground truncate">{status}</span>}
       </span>
-      {badge > 0 && <span className="text-[11px] bg-[#A77C81] text-white rounded-full px-2 py-px">{badge}</span>}
+      {badge > 0 && <span className="text-[11px] bg-[#A8907F] text-white rounded-full px-2 py-px">{badge}</span>}
       <ChevronRight className={`w-4 h-4 text-[#BDB3A5] transition-transform ${open ? "rotate-90" : ""}`} />
     </>
   );

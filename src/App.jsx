@@ -95,7 +95,7 @@ const AuthenticatedApp = () => {
           <p className="font-body text-[13px] text-muted-foreground mb-5">
             This is usually a dropped connection or an expired sign-in. Your data is safe.
           </p>
-          <button onClick={() => setRetryKey((k) => k + 1)} className="w-full bg-[#2E2A27] text-white rounded-full py-3 font-heading text-[15px] mb-2.5">
+          <button onClick={() => setRetryKey((k) => k + 1)} className="w-full bg-[#3A352F] text-white rounded-full py-3 font-heading text-[15px] mb-2.5">
             Try again
           </button>
           <button onClick={() => { base44.auth.logout(); }} className="w-full border border-border text-foreground rounded-full py-3 font-body text-[13px]">

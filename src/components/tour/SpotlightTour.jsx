@@ -108,16 +108,16 @@ export default function SpotlightTour({ id, ready = true, onActive, onStep }) {
       <div className="absolute pointer-events-none transition-all duration-300 ease-out"
         style={{ left: rect.left - PAD, top: rect.top - PAD, width: rect.width + PAD * 2, height: rect.height + PAD * 2,
           borderRadius: step.round ? 999 : 18, border: "2px solid #A7773F", boxShadow: "0 0 0 9999px rgba(46,42,39,0.58)" }} />
-      <div ref={tipRef} className="absolute left-4 right-4 sm:left-1/2 sm:right-auto sm:w-[380px] sm:-translate-x-1/2 bg-[#F7F3EC] rounded-2xl px-4 py-3.5 shadow-xl transition-[top] duration-300"
+      <div ref={tipRef} className="absolute left-4 right-4 sm:left-1/2 sm:right-auto sm:w-[380px] sm:-translate-x-1/2 bg-[#FAF9F6] rounded-2xl px-4 py-3.5 shadow-xl transition-[top] duration-300"
         style={{ top }}>
         <p className="text-[10.5px] tracking-[0.14em] text-[#A7773F] font-semibold">{i + 1} OF {steps.length}</p>
-        <p className="font-heading text-[18px] text-[#2E2A27] mt-0.5 leading-snug">{step.title}</p>
+        <p className="font-heading text-[18px] text-[#3A352F] mt-0.5 leading-snug">{step.title}</p>
         <p className="text-[13.5px] leading-[1.5] text-[#6B625A] mt-1">{step.body}</p>
         <div className="flex items-center justify-between mt-3">
           <button type="button" onClick={finish} className="text-[13px] text-[#8A8076]">Skip tour</button>
           <div className="flex items-center gap-3">
             {i > 0 && <button type="button" onClick={() => { dir.current = -1; setI(i - 1); }} className="text-[13px] text-[#8A5F2F]">Back</button>}
-            <button type="button" onClick={() => { dir.current = 1; setI(i + 1); }} className="h-9 px-5 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px]">{last ? "Got it" : "Next"}</button>
+            <button type="button" onClick={() => { dir.current = 1; setI(i + 1); }} className="h-9 px-5 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px]">{last ? "Got it" : "Next"}</button>
           </div>
         </div>
       </div>

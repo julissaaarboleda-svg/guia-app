@@ -30,12 +30,12 @@ export default function JourneyProgress({ trip, onNavigate }) {
         {rings.map((r) => (
           <button key={r.tab} onClick={() => onNavigate(r.tab)} aria-label={r.aria} className="flex-1 min-w-0 flex flex-col items-center gap-1">
             <svg width="48" height="48" viewBox="0 0 36 36" aria-hidden="true">
-              <circle cx="18" cy="18" r="15" fill={r.value == null ? "#F7F3EC" : "none"} stroke="#ECE6DC" strokeWidth="3" />
+              <circle cx="18" cy="18" r="15" fill={r.value == null ? "#FAF9F6" : "none"} stroke="#ECE6DC" strokeWidth="3" />
               {r.value > 0 && (
-                <circle cx="18" cy="18" r="15" fill="none" stroke={r.over ? "#8F6368" : "#2E2A27"} strokeWidth="3" strokeLinecap="round"
+                <circle cx="18" cy="18" r="15" fill="none" stroke={r.over ? "#8F6368" : "#3A352F"} strokeWidth="3" strokeLinecap="round"
                   strokeDasharray={`${Math.max(1.5, r.value * C)} ${C}`} transform="rotate(-90 18 18)" />
               )}
-              <text x="18" y="21" textAnchor="middle" fontSize={r.text.length > 4 ? 7.5 : 9} fill="#2E2A27" fontFamily="Inter, sans-serif">{r.text}</text>
+              <text x="18" y="21" textAnchor="middle" fontSize={r.text.length > 4 ? 7.5 : 9} fill="#3A352F" fontFamily="Inter, sans-serif">{r.text}</text>
             </svg>
             <span className="font-body text-[11px] text-foreground">{r.label}</span>
           </button>

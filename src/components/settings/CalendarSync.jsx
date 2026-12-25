@@ -59,8 +59,8 @@ export default function CalendarSync() {
             ))}
           </div>
           <div className="flex flex-wrap gap-2 mb-2">
-            <a href={webcal} className="bg-[#2E2A27] text-[#F7F3EC] rounded-full px-4 py-2 text-[13px] font-medium">Add to Apple Calendar</a>
-            <a href={google} target="_blank" rel="noopener noreferrer" className="bg-[#2E2A27] text-[#F7F3EC] rounded-full px-4 py-2 text-[13px] font-medium">Add to Google Calendar</a>
+            <a href={webcal} className="bg-[#3A352F] text-[#FAF9F6] rounded-full px-4 py-2 text-[13px] font-medium">Add to Apple Calendar</a>
+            <a href={google} target="_blank" rel="noopener noreferrer" className="bg-[#3A352F] text-[#FAF9F6] rounded-full px-4 py-2 text-[13px] font-medium">Add to Google Calendar</a>
             <button type="button" onClick={copy} className="border border-border rounded-full px-4 py-2 text-[13px] text-foreground">{copied ? "Copied" : "Copy link"}</button>
           </div>
           <p className="text-[11.5px] text-muted-foreground break-all mb-1">{https}</p>

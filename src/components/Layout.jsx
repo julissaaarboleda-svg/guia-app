@@ -1,3 +1,4 @@
+import Wordmark from "@/components/brand/Wordmark";
 import { useState, useEffect } from "react";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 import { Outlet, Link, useLocation } from "react-router-dom";
@@ -84,7 +85,7 @@ export default function Layout() {
        
         className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
           active
-            ? "bg-[#2E2A27] text-accent-foreground font-medium"
+            ? "bg-[#3A352F] text-accent-foreground font-medium"
             : "text-sidebar-foreground/60 hover:text-sidebar-foreground hover:bg-sidebar-accent"
         }`}
       >
@@ -102,7 +103,7 @@ export default function Layout() {
           <Link to="/settings" className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 hover:opacity-90 transition-opacity" style={{ backgroundColor: avatarUrl ? 'transparent' : avatarColor, boxShadow: `0 0 0 3px ${avatarColor}` }}>
             {avatarUrl ? <AdjustableImage src={avatarUrl} pos={prefs?.avatar_pos} /> : <span className="text-sm font-semibold text-white">{initials}</span>}
           </Link>
-          <p className="font-heading text-base text-sidebar-foreground tracking-wide font-bold">Guía</p>
+          <Wordmark className="h-7 w-auto" />
         </div>
       </div>
 

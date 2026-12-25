@@ -14,7 +14,7 @@ export default function DateStrip({ days, activeIndex, onSelect, onAddDay }) {
             onClick={() => onSelect(i)}
             className={`flex-shrink-0 w-[58px] py-2 rounded-xl text-center transition-colors border ${
               active
-                ? "bg-[#2E2A27] border-[#2E2A27] text-accent-foreground"
+                ? "bg-[#3A352F] border-[#3A352F] text-accent-foreground"
                 : "bg-card border-border text-foreground hover:border-ring/40"
             }`}
           >

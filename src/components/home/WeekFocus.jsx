@@ -29,7 +29,7 @@ export default function WeekFocus({ prefs, isDone, onToggle }) {
           </div>
           {open && <>
           <div className="h-1 rounded-full bg-[#EFE8DC] overflow-hidden mt-2.5 mb-3">
-            <div className="h-full rounded-full bg-[#2E2A27] transition-all duration-300" style={{ width: `${items.length ? Math.round((doneCount / items.length) * 100) : 0}%` }} />
+            <div className="h-full rounded-full bg-[#3A352F] transition-all duration-300" style={{ width: `${items.length ? Math.round((doneCount / items.length) * 100) : 0}%` }} />
           </div>
           <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-0.5 px-0.5">
             {items.map((it) => {

@@ -243,7 +243,7 @@ export default function Help() {
               key={i}
               onClick={() => setCurrentSlide(i)}
               className={`w-2 h-2 rounded-full transition-all ${
-                i === currentSlide ? 'bg-[#2E2A27] w-6' : 'bg-border hover:bg-muted-foreground'
+                i === currentSlide ? 'bg-[#3A352F] w-6' : 'bg-border hover:bg-muted-foreground'
               }`}
             />
           ))}

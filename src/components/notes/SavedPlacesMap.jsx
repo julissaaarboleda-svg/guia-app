@@ -53,7 +53,7 @@ export default function SavedPlacesMap({ places, onOpen, onCoords }) {
         const tip = document.createElement("button");
         tip.type = "button";
         tip.textContent = p.name || "Place";
-        tip.style.cssText = "font:500 12.5px Inter,sans-serif;color:#2E2A27;background:none;border:0;padding:0;cursor:pointer";
+        tip.style.cssText = "font:500 12.5px Inter,sans-serif;color:#3A352F;background:none;border:0;padding:0;cursor:pointer";
         tip.onclick = () => onOpen?.(p);
         m.bindPopup(tip, { closeButton: false, offset: [0, -4] });
         m.addTo(layer);

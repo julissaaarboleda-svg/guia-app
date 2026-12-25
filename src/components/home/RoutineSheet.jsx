@@ -38,9 +38,9 @@ export default function RoutineSheet({ routine, timeLabel, onStep, onAll, onClos
   return createPortal(
     <div className="fixed inset-0 z-[85]" role="dialog" aria-modal="true" aria-label={name}>
       <button type="button" aria-label="Close" onClick={close}
-        className={`absolute inset-0 bg-[#2E2A27]/30 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} />
+        className={`absolute inset-0 bg-[#3A352F]/30 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} />
       <div
-        className="absolute left-0 right-0 bottom-0 max-w-lg mx-auto bg-[#F7F3EC] rounded-t-[22px] border-t border-[#E4DCCF] max-h-[85vh] flex flex-col"
+        className="absolute left-0 right-0 bottom-0 max-w-lg mx-auto bg-[#FAF9F6] rounded-t-[22px] border-t border-[#E4DCCF] max-h-[85vh] flex flex-col"
         style={{ transform: shown ? `translateY(${drag}px)` : "translateY(100%)", transition: drag ? "none" : "transform 300ms cubic-bezier(.16,1,.3,1)", paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
       >
         <div onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} className="px-5 pt-2.5 pb-1 cursor-grab">
@@ -50,7 +50,7 @@ export default function RoutineSheet({ routine, timeLabel, onStep, onAll, onClos
               <p className="text-[10.5px] tracking-[0.16em] uppercase font-medium" style={{ color: c }}>
                 {timeLabel}{routine.hint ? ` · ${routine.hint}` : ""}
               </p>
-              <h2 className="font-heading text-[21px] leading-tight text-[#2E2A27] mt-1">{name}</h2>
+              <h2 className="font-heading text-[21px] leading-tight text-[#3A352F] mt-1">{name}</h2>
             </div>
             {!offToday && !(steps.length === 1 && steps[0].implicit) && <span className="text-[12px] mt-1" style={{ color: all ? "#7D8A53" : "#8A8078" }}>{done} of {steps.length}</span>}
             <button type="button" onClick={close} aria-label="Close" className="p-1 -mr-1 text-[#8A8078]"><X className="w-5 h-5" strokeWidth={1.5} /></button>
@@ -86,7 +86,7 @@ export default function RoutineSheet({ routine, timeLabel, onStep, onAll, onClos
                     {on && <Check className="w-3.5 h-3.5 text-white" strokeWidth={2.6} />}
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className={`block text-[14.5px] ${on ? "text-[#8A8078] line-through" : "text-[#2E2A27]"}`}>{st.text}</span>
+                    <span className={`block text-[14.5px] ${on ? "text-[#8A8078] line-through" : "text-[#3A352F]"}`}>{st.text}</span>
                     {st.note && <span className="block text-[12.5px] text-[#8A8078] mt-0.5">{st.note}</span>}
                   </span>
                 </button>
@@ -98,7 +98,7 @@ export default function RoutineSheet({ routine, timeLabel, onStep, onAll, onClos
           <div className="grid grid-cols-2 gap-2 mt-3">
             {offToday ? <span /> : (
             <button type="button" onClick={() => onAll(routine, !all)}
-              className="h-11 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[14px]">{all ? "Undo all" : "Mark all done"}</button>
+              className="h-11 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[14px]">{all ? "Undo all" : "Mark all done"}</button>
             )}
             <Link to={`/goals?view=routines&edit=${routine.id}`}
               className="h-11 rounded-xl border border-[#E4DCCF] text-[#6B635C] text-[14px] flex items-center justify-center gap-1.5">

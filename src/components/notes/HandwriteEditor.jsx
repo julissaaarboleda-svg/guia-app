@@ -56,7 +56,7 @@ export function HandwriteThumb({ note, size = 44, fill = false }) {
 export default function HandwriteEditor({ note: initial, onClose, onSaved, onDelete, onNav, hasPrev = false, hasNext = false, notebookName = "" }) {
   const [page, setPage] = useState(() => ({ title: "", paper: "lined", strokes: [], photos: [], page_h: START_H, ...initial }));
   const [tool, setTool] = useState("pen");
-  const [color, setColor] = useState("#2E2A27");
+  const [color, setColor] = useState("#3A352F");
   const [sizeIdx, setSizeIdx] = useState(1);
   const [undo, setUndo] = useState([]);
   const [redo, setRedo] = useState([]);
@@ -187,9 +187,9 @@ export default function HandwriteEditor({ note: initial, onClose, onSaved, onDel
                       <div className="absolute inset-0 rounded-[4px] pointer-events-none" style={{ outline: "1.5px dashed #A7773F" }} />
                       <button type="button" aria-label="Remove photo" onPointerDown={(e) => e.stopPropagation()}
                         onClick={() => { change((p) => ({ ...p, photos: p.photos.filter((x) => x.id !== ph.id) })); setSel(null); }}
-                        className="absolute -top-2.5 -right-2.5 w-6 h-6 rounded-full bg-[#2E2A27] text-white flex items-center justify-center"><X className="w-3.5 h-3.5" /></button>
+                        className="absolute -top-2.5 -right-2.5 w-6 h-6 rounded-full bg-[#3A352F] text-white flex items-center justify-center"><X className="w-3.5 h-3.5" /></button>
                       <div aria-label="Resize" onPointerDown={(e) => startDrag(e, ph, "size")}
-                        className="absolute -right-2.5 -bottom-2.5 w-6 h-6 rounded-full bg-[#F7F3EC] border border-[#A7773F] shadow" style={{ touchAction: "none" }} />
+                        className="absolute -right-2.5 -bottom-2.5 w-6 h-6 rounded-full bg-[#FAF9F6] border border-[#A7773F] shadow" style={{ touchAction: "none" }} />
                     </>
                   )}
                 </div>
@@ -225,7 +225,7 @@ export default function HandwriteEditor({ note: initial, onClose, onSaved, onDel
             <div className="grid grid-cols-3 gap-2">
               {[["lined", "Lined"], ["dots", "Dots"], ["blank", "Blank"]].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => { setPage((p) => ({ ...p, paper: id })); queueSave(); }}
-                  className={`rounded-2xl border overflow-hidden text-[12.5px] ${page.paper === id ? "border-[#2E2A27] ring-1 ring-[#2E2A27]" : "border-border"}`}>
+                  className={`rounded-2xl border overflow-hidden text-[12.5px] ${page.paper === id ? "border-[#3A352F] ring-1 ring-[#3A352F]" : "border-border"}`}>
                   <span className="block h-16" style={paperStyle(id, 240)} />
                   <span className="block py-1.5">{label}</span>
                 </button>

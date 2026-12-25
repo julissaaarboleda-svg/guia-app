@@ -97,7 +97,7 @@ export default function LinkPlaceImport({ onPickOne, onSaveMany, bare = false })
         </div>
         <div className="grid grid-cols-2 gap-2 mt-2.5">
           <button type="button" onClick={() => setResult(null)} className="h-10 rounded-xl border border-border text-[13px] text-muted-foreground">Back</button>
-          <button type="button" onClick={saveMany} disabled={saving || !picked.length} className="h-10 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] disabled:opacity-60 inline-flex items-center justify-center gap-1.5">
+          <button type="button" onClick={saveMany} disabled={saving || !picked.length} className="h-10 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13px] disabled:opacity-60 inline-flex items-center justify-center gap-1.5">
             {saving && <Loader2 className="w-4 h-4 animate-spin" />}Save {picked.length} {picked.length === 1 ? "place" : "places"}
           </button>
         </div>
@@ -119,9 +119,9 @@ export default function LinkPlaceImport({ onPickOne, onSaveMany, bare = false })
             className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] text-foreground outline-none placeholder:text-muted-foreground" />
         </div>
         {link.trim() ? (
-          <button type="button" onClick={() => fromLink()} disabled={busy} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] disabled:opacity-60">Find</button>
+          <button type="button" onClick={() => fromLink()} disabled={busy} className="h-10 px-3.5 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13px] disabled:opacity-60">Find</button>
         ) : (
-          <button type="button" onClick={paste} disabled={busy} className="h-10 px-3 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px] inline-flex items-center gap-1.5 disabled:opacity-60">
+          <button type="button" onClick={paste} disabled={busy} className="h-10 px-3 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13px] inline-flex items-center gap-1.5 disabled:opacity-60">
             <ClipboardPaste className="w-4 h-4" />Paste
           </button>
         )}

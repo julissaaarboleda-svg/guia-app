@@ -70,7 +70,7 @@ export default function CategorySheet({ categoryId, startAdding = false, items, 
                     <button
                       onClick={() => onToggle(realIdx)}
                       className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition-colors ${
-                        item.packed ? "bg-[#2E2A27] border-[#2E2A27] text-white" : "border-input hover:border-[#A7773F]"
+                        item.packed ? "bg-[#3A352F] border-[#3A352F] text-white" : "border-input hover:border-[#A7773F]"
                       }`}
                     >
                       {item.packed && <Check className="w-3 h-3" strokeWidth={1.5} />}
@@ -131,7 +131,7 @@ export default function CategorySheet({ categoryId, startAdding = false, items, 
                   </button>
                   <button
                     onClick={submit}
-                    className="px-4 py-1.5 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[12px] font-medium hover:opacity-90"
+                    className="px-4 py-1.5 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12px] font-medium hover:opacity-90"
                   >
                     Add
                   </button>

@@ -74,7 +74,7 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
             <p className="text-[12.5px] text-muted-foreground mt-0.5">{(s.sent || []).length
               ? `You've sent ${s.sent.length === 1 ? "a friend request" : `${s.sent.length} friend requests`}. Once ${s.sent.length === 1 ? "they accept" : "someone accepts"}, you can share this list with them.`
               : "Find someone by name and send a request. Once they accept, you can share this list with them."}</p>
-            <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px]">
+            <Link to="/settings#friends" onClick={onClose} className="mt-2.5 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px]">
               <UserPlus className="w-4 h-4" /> Find friends
             </Link>
           </div>
@@ -84,14 +84,14 @@ export function ShareListSheet({ note, onClose, onChanged, onSendText }) {
           return (
             <button key={f.id} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== f.id) : [...p, f.id]))} className="w-full flex items-center gap-3 py-2 border-t border-border/60 text-left">
               <Avatar person={f} size={30} /><span className="flex-1 text-[14px] text-foreground">{f.name}</span>
-              <span className={`w-5 h-5 rounded-full border flex items-center justify-center ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+              <span className={`w-5 h-5 rounded-full border flex items-center justify-center ${on ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
             </button>
           );
         })}
         {(friends.length > 0 || members.length > 0) && <p className="text-[12px] text-muted-foreground mt-2">They can check items off and add to the list. Only you can delete it.</p>}
         {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
         {picked.length > 0 && (
-          <button onClick={share} disabled={busy} className="w-full mt-4 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
+          <button onClick={share} disabled={busy} className="w-full mt-4 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">
             {busy ? "Sharing…" : `Share with ${names(friends.filter((f) => picked.includes(f.id)))}`}
           </button>
         )}
@@ -159,7 +159,7 @@ export function SharedListView({ list: initial, onBack, onUpdated, toast }) {
     return (
       <li key={idx} className="flex items-center gap-3">
         <button onClick={() => toggle(idx)} aria-label={item.checked ? "Uncheck" : "Check"}
-          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${item.checked ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-muted-foreground/30"}`}>
+          className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${item.checked ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-muted-foreground/30"}`}>
           {item.checked && <Check className="w-3 h-3" strokeWidth={3} />}
         </button>
         <button type="button" onClick={() => toggle(idx)} className={`text-sm flex-1 text-left py-1 ${item.checked ? "line-through text-muted-foreground" : "text-foreground"}`}>{item.text}</button>
@@ -185,13 +185,13 @@ export function SharedListView({ list: initial, onBack, onUpdated, toast }) {
         </div>
         <div className="flex items-center gap-2">
           <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} placeholder="Add item…" enterKeyHint="done" className="flex-1 bg-card border border-border rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]" />
-          <button onClick={add} aria-label="Add item" className="bg-[#2E2A27] text-[#F7F3EC] w-10 h-10 flex items-center justify-center rounded-xl flex-shrink-0"><Plus className="w-4 h-4" /></button>
+          <button onClick={add} aria-label="Add item" className="bg-[#3A352F] text-[#FAF9F6] w-10 h-10 flex items-center justify-center rounded-xl flex-shrink-0"><Plus className="w-4 h-4" /></button>
         </div>
         {err && <p className="text-[12.5px] text-[#8F5F65]">{err}</p>}
         {items.length > 0 && (
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">{open.length} to do · {done.length} done</p>
-            <button type="button" onClick={() => setAisle(!aisle)} className={`text-[11.5px] px-3 py-1 rounded-full border ${aisle ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>By aisle</button>
+            <button type="button" onClick={() => setAisle(!aisle)} className={`text-[11.5px] px-3 py-1 rounded-full border ${aisle ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-muted-foreground"}`}>By aisle</button>
           </div>
         )}
         <ul className="space-y-1.5">
@@ -201,7 +201,7 @@ export function SharedListView({ list: initial, onBack, onUpdated, toast }) {
               <ul className="space-y-1.5">{g.entries.map(row)}</ul>
             </li>
           )) : open.filter(({ item }) => !isPantry(item)).map(row)}
-          {open.some(({ item }) => isPantry(item)) && <li className="pt-2.5 mt-1 border-t border-border"><p className="text-[10.5px] tracking-[0.16em] uppercase font-semibold text-[#7D8A53]">Pantry · you may have these</p></li>}
+          {open.some(({ item }) => isPantry(item)) && <li className="pt-2.5 mt-1 border-t border-border"><p className="text-[10.5px] tracking-[0.16em] uppercase font-semibold text-[#8F7E74]">Pantry · you may have these</p></li>}
           {open.filter(({ item }) => isPantry(item)).map(row)}
           {open.length === 0 && done.length > 0 && <li className="text-sm text-muted-foreground py-1">All done. Nice work.</li>}
           {done.length > 0 && (

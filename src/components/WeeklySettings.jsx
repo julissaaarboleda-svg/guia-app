@@ -35,7 +35,7 @@ export default function WeeklySettings() {
 
   if (!prefs) return null;
   const { day, time, off } = weeklySettings(prefs);
-  const pill = (on) => `px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`;
+  const pill = (on) => `px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`;
 
   return (
     <section className="bg-card border border-border rounded-2xl p-5">

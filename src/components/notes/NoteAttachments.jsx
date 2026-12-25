@@ -49,7 +49,7 @@ export default function NoteAttachments({ attachments, onRemove, onPreview }) {
               <div className="relative aspect-[4/5] bg-[#EFE8DC] flex items-center justify-center">
                 {att.thumb_url ? <img src={att.thumb_url} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <Link2 className="w-7 h-7 text-[#A7773F]" />}
                 {att.is_video && (
-                  <span className="relative w-10 h-10 rounded-full bg-white/85 flex items-center justify-center shadow-sm"><Play className="w-5 h-5 text-[#2E2A27] ml-0.5" fill="currentColor" /></span>
+                  <span className="relative w-10 h-10 rounded-full bg-white/85 flex items-center justify-center shadow-sm"><Play className="w-5 h-5 text-[#3A352F] ml-0.5" fill="currentColor" /></span>
                 )}
                 <span className="absolute top-1.5 left-1.5 text-[10px] text-white bg-black/45 px-1.5 py-0.5 rounded-full">{KIND_LABEL[att.kind] || att.site || "Link"}</span>
               </div>

@@ -64,7 +64,7 @@ export default function FollowingSection() {
                 <span className="block font-body text-[14px] font-medium text-foreground truncate">{who ? `${who} in ${snap.country || snap.title}` : snap.title}</span>
                 <span className="block font-body text-[12px] text-muted-foreground truncate">
                   {last
-                    ? <><CheckCircle2 className="inline w-3.5 h-3.5 -mt-0.5 mr-1 text-[#7D8A53]" strokeWidth={1.8} />{last.label}{last.place ? ` · ${last.place.split(",").pop().trim()}` : ""} · {formatDistanceToNow(new Date(last.at), { addSuffix: true })}</>
+                    ? <><CheckCircle2 className="inline w-3.5 h-3.5 -mt-0.5 mr-1 text-[#8F7E74]" strokeWidth={1.8} />{last.label}{last.place ? ` · ${last.place.split(",").pop().trim()}` : ""} · {formatDistanceToNow(new Date(last.at), { addSuffix: true })}</>
                     : "No check-ins yet"}
                 </span>
               </span>

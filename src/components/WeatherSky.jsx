@@ -1,6 +1,6 @@
 // The top of the Daily welcome: today's weather drawn in the logo's sunrise style.
 // Everything sits above the horizon line. Calm loops; still when "Reduce motion" is on.
-const L = "#A7773F", INK = "#2E2A27", OLIVE = "#7D8A53", HY = 122;
+const L = "#A7773F", INK = "#3A352F", OLIVE = "#7D8A53", HY = 122;
 
 const Horizon = () => (
   <>
@@ -43,7 +43,7 @@ const Flakes = ({ n = 8, x0 = 118, x1 = 230, y = 68 }) => Array.from({ length: n
 
 const Moon = () => (
   <>
-    <g className="ws-rise"><circle cx="160" cy="60" r="24" fill={L} opacity=".92" /><circle cx="171" cy="52" r="22" fill="#F7F3EC" /></g>
+    <g className="ws-rise"><circle cx="160" cy="60" r="24" fill={L} opacity=".92" /><circle cx="171" cy="52" r="22" fill="#FAF9F6" /></g>
     {[[100, 32], [226, 26], [250, 62], [80, 68], [205, 90], [128, 96]].map(([x, y], i) => (
       <circle key={i} className="ws-twinkle" style={{ animationDelay: `${i * 0.4}s` }} cx={x} cy={y} r="2" fill={L} />
     ))}
@@ -55,8 +55,8 @@ export default function WeatherSky({ kind = "sun", night = false, part = "mornin
   let scene;
   if (night && (kind === "sun" || kind === "sunCloud")) scene = <Moon />;
   else if (kind === "sunCloud") scene = <><Sun cx={145} cy={58} r={22} /><Cloud x={185} y={72} s={1} /></>;
-  else if (kind === "cloud") scene = <><Sun cx={150} cy={56} r={20} rays={false} dim /><Cloud x={150} y={60} s={1.1} fill="#F7F3EC" /><Cloud x={205} y={70} s={0.8} slow /></>;
-  else if (kind === "rain" || kind === "drizzle") scene = <><Sun cx={120} cy={44} r={16} rays={false} dim /><Cloud x={150} y={46} s={1.1} fill="#EFE8DC" /><Cloud x={205} y={54} s={0.8} slow fill="#F7F3EC" /><Drops n={kind === "drizzle" ? 5 : 9} /></>;
+  else if (kind === "cloud") scene = <><Sun cx={150} cy={56} r={20} rays={false} dim /><Cloud x={150} y={60} s={1.1} fill="#FAF9F6" /><Cloud x={205} y={70} s={0.8} slow /></>;
+  else if (kind === "rain" || kind === "drizzle") scene = <><Sun cx={120} cy={44} r={16} rays={false} dim /><Cloud x={150} y={46} s={1.1} fill="#EFE8DC" /><Cloud x={205} y={54} s={0.8} slow fill="#FAF9F6" /><Drops n={kind === "drizzle" ? 5 : 9} /></>;
   else if (kind === "storm") scene = <><rect className="ws-flash" x="0" y="0" width="320" height={HY} fill="#F2E3C4" /><Cloud x={150} y={44} s={1.15} fill="#E6DDCD" /><Cloud x={208} y={52} s={0.85} slow fill="#EFE8DC" /><Drops n={8} x0={122} x1={228} /><path className="ws-flash" d="M168 62 l-9 16 h8 l-6 14" fill="none" stroke={L} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></>;
   else if (kind === "snow") scene = <><Cloud x={160} y={46} s={1.15} /><Flakes /></>;
   else if (kind === "fog") scene = <><Sun cx={160} cy={62} r={22} rays={false} dim />{[54, 70, 86, 102].map((y, i) => <line key={y} className="ws-haze" style={{ animationDelay: `${i * 0.8}s` }} x1={70 + i * 8} y1={y} x2={250 - i * 8} y2={y} stroke={INK} strokeOpacity=".35" strokeWidth="3" strokeLinecap="round" />)}</>;

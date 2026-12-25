@@ -160,7 +160,7 @@ export default function BusinessDocuments({ docs, onChange, businessId, addSigna
             {error && <p className="text-xs text-destructive mt-3">{error}</p>}
             <div className="flex items-center gap-3 mt-4">
               <button onClick={save} disabled={!file || busy}
-                className="bg-[#2E2A27] text-[#F7F3EC] px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-90 disabled:opacity-50">
+                className="bg-[#3A352F] text-[#FAF9F6] px-5 py-2.5 rounded-full text-sm font-medium hover:opacity-90 disabled:opacity-50">
                 {busy ? "Uploading…" : "Save document"}
               </button>
               <button onClick={closeSheet} disabled={busy} className="text-sm text-muted-foreground hover:text-foreground">Cancel</button>

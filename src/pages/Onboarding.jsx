@@ -1,3 +1,4 @@
+import Wordmark from "@/components/brand/Wordmark";
 import { useState } from "react";
 import ViaIntro from "../components/ViaIntro";
 import { base44 } from "@/api/base44Client";
@@ -94,7 +95,7 @@ export default function Onboarding() {
             </div>
 
             {/* Brand */}
-            <p className="text-center text-xs font-semibold tracking-[0.2em] text-muted-foreground mb-6 uppercase">Guía</p>
+            <div className="flex justify-center mb-6"><Wordmark className="h-8 w-auto" /></div>
 
             {/* STEP 0 */}
             {step === 0 && (
@@ -111,7 +112,7 @@ export default function Onboarding() {
                 />
                 <button
                   onClick={() => setStep(1)}
-                  className="w-full py-3.5 rounded-full text-[#F7F3EC] text-sm font-heading transition-opacity hover:opacity-90"
+                  className="w-full py-3.5 rounded-full text-[#FAF9F6] text-sm font-heading transition-opacity hover:opacity-90"
                   style={{ backgroundColor: "#A7773F" }}
                 >
                   Continue
@@ -155,7 +156,7 @@ export default function Onboarding() {
                   <button
                     onClick={() => setStep(2)}
                     disabled={selected.size === 0}
-                    className="flex-1 py-3 rounded-full text-[#F7F3EC] text-sm font-heading transition-opacity hover:opacity-90 disabled:opacity-40"
+                    className="flex-1 py-3 rounded-full text-[#FAF9F6] text-sm font-heading transition-opacity hover:opacity-90 disabled:opacity-40"
                     style={{ backgroundColor: "#A7773F" }}
                   >
                     Continue
@@ -183,7 +184,7 @@ export default function Onboarding() {
                 <button
                   onClick={finish}
                   disabled={saving}
-                  className="w-full py-3.5 rounded-full text-[#F7F3EC] text-sm font-heading transition-opacity hover:opacity-90 disabled:opacity-50 mb-2"
+                  className="w-full py-3.5 rounded-full text-[#FAF9F6] text-sm font-heading transition-opacity hover:opacity-90 disabled:opacity-50 mb-2"
                   style={{ backgroundColor: "#A7773F" }}
                 >
                   {saving ? "Setting up..." : "Open Guía"}

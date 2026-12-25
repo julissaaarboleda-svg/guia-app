@@ -314,7 +314,7 @@ export function buildProgress({ routines = [], selection = null, trips = [], pro
   };
 
   const picks = (selection && selection.length ? selection : DEFAULT_RINGS).filter((r) => builders[r.id]).slice(0, MAX_RINGS);
-  const RING_COLOR = { business: "#A7773F", finance: "#7D8A53", routines: "#A77C81", projects: "#2E2A27", project: "#2E2A27", trip: "#A7773F", goal: "#7D8A53", quarter: "#A7773F", loans: "#7D8A53", bills: "#A77C81", spending: "#A77C81", credit: "#7D8A53" };
+  const RING_COLOR = { business: "#A7773F", finance: "#7D8A53", routines: "#A77C81", projects: "#3A352F", project: "#3A352F", trip: "#A7773F", goal: "#7D8A53", quarter: "#A7773F", loans: "#7D8A53", bills: "#A77C81", spending: "#A77C81", credit: "#7D8A53" };
   return picks.map((r) => ({ ...builders[r.id](r.ref), color: RING_COLOR[r.id] || "#A7773F", short: r.id }));
 }
 

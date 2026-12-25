@@ -495,7 +495,7 @@ export default function Business({ switcher = null }) {
       )}
       <ReactQuill value={form.notes} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Notes" className="bg-card rounded-xl quill-business" theme="snow" />
       <div className="flex gap-2">
-        <button onClick={updateEntry} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
+        <button onClick={updateEntry} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
         <button onClick={cancelEditEntry} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
       </div>
     </div>
@@ -527,7 +527,7 @@ export default function Business({ switcher = null }) {
       </div>
       <ReactQuill value={goalForm.notes} onChange={(value) => setGoalForm(f => ({ ...f, notes: value }))} placeholder="Notes" className="bg-card rounded-xl quill-business" theme="snow" />
       <div className="flex gap-2">
-        <button onClick={updateGoal} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
+        <button onClick={updateGoal} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors">Save</button>
         <button onClick={cancelEditGoal} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
       </div>
     </div>
@@ -553,7 +553,7 @@ export default function Business({ switcher = null }) {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-[#2E2A27] text-[#F7F3EC] hover:opacity-90 transition-opacity"
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-[#3A352F] text-[#FAF9F6] hover:opacity-90 transition-opacity"
                   aria-label="Add"
                   title="Add"
                 >
@@ -592,7 +592,7 @@ export default function Business({ switcher = null }) {
         {TABS.map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)} className={`relative pb-2.5 pt-1 text-[14px] whitespace-nowrap transition-colors ${tab === id ? "text-foreground font-semibold" : "text-muted-foreground hover:text-foreground"}`}>
             {label}
-            {tab === id && <span className="absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-[#2E2A27]" />}
+            {tab === id && <span className="absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-[#3A352F]" />}
           </button>
         ))}
       </div>
@@ -605,7 +605,7 @@ export default function Business({ switcher = null }) {
             <div className="flex gap-4">
               {[["entry", "Entry"], ["goal", "Goal"]].map(([id, label]) => (
                 <button key={id} onClick={() => setAddTab(id)} className={`relative pb-1 text-[13px] ${addTab === id ? "text-foreground font-semibold" : "text-muted-foreground"}`}>
-                  {label}{addTab === id && <span className="absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-[#2E2A27]" />}
+                  {label}{addTab === id && <span className="absolute left-0 right-0 -bottom-px h-0.5 rounded-full bg-[#3A352F]" />}
                 </button>
               ))}
             </div>
@@ -694,7 +694,7 @@ export default function Business({ switcher = null }) {
           )}
 
           <div className="flex gap-2 mt-4">
-            <button onClick={addTab === "entry" ? add : addGoal} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors">
+            <button onClick={addTab === "entry" ? add : addGoal} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2.5 rounded-full text-sm font-medium hover:opacity-90 transition-colors">
               Add {addTab === "entry" ? "Entry" : "Goal"}
             </button>
             <button onClick={() => setAdding(false)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>

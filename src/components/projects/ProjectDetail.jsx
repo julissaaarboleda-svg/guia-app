@@ -509,7 +509,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
                 <span className="text-muted-foreground truncate">
                   Budget · ${totalSpent.toLocaleString()} spent{budgetTarget > 0 ? ` of $${budgetTarget.toLocaleString()}` : ""}
                 </span>
-                <span className="flex-shrink-0 font-semibold" style={{ color: budgetTarget > 0 && totalSpent > budgetTarget ? "#BE123C" : "#2E2A27" }}>
+                <span className="flex-shrink-0 font-semibold" style={{ color: budgetTarget > 0 && totalSpent > budgetTarget ? "#BE123C" : "#3A352F" }}>
                   {budgetTarget > 0
                     ? totalSpent > budgetTarget ? `$${(totalSpent - budgetTarget).toLocaleString()} over` : `$${(budgetTarget - totalSpent).toLocaleString()} left`
                     : "Details →"}

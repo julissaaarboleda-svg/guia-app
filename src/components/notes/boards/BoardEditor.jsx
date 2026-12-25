@@ -159,7 +159,7 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
         <input value={board.title} onChange={(e) => update({ title: e.target.value })} aria-label="Board name"
           className="flex-1 min-w-0 text-center bg-transparent font-heading text-[17px] text-foreground outline-none" />
         <button type="button" onClick={() => setMenu((m) => !m)} aria-label="More" className="p-1.5 text-muted-foreground"><MoreHorizontal className="w-5 h-5" /></button>
-        <button type="button" onClick={download} disabled={!!busy} className="inline-flex items-center gap-1 bg-[#2E2A27] text-[#F7F3EC] rounded-full px-3 py-1.5 text-[13px] disabled:opacity-60">
+        <button type="button" onClick={download} disabled={!!busy} className="inline-flex items-center gap-1 bg-[#3A352F] text-[#FAF9F6] rounded-full px-3 py-1.5 text-[13px] disabled:opacity-60">
           <Download className="w-3.5 h-3.5" /> Save
         </button>
         {menu && (
@@ -227,7 +227,7 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
         <div className="flex gap-1.5 justify-center mb-2">
           {FORMATS.map((f) => (
             <button key={f.id} type="button" onClick={() => changeFormat(f)}
-              className={`inline-flex items-center gap-1.5 text-[12.5px] rounded-full px-3 py-1 border ${fmt.id === f.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border"}`}>
+              className={`inline-flex items-center gap-1.5 text-[12.5px] rounded-full px-3 py-1 border ${fmt.id === f.id ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border"}`}>
               <span className="inline-block border-[1.5px] border-current rounded-[2px]" style={{ width: f.w > f.h ? 14 : f.w === f.h ? 10 : 8, height: f.w > f.h ? 8 : f.w === f.h ? 10 : 14 }} />{f.label}
             </button>
           ))}
@@ -265,20 +265,20 @@ export default function BoardEditor({ board: initial, onClose, onSaved, onDelete
             </div>
             <textarea autoFocus rows={2} value={textEdit.text} onChange={(e) => setTextEdit({ ...textEdit, text: e.target.value })} placeholder="2027, softly"
               className="w-full bg-card border border-border rounded-xl px-3 py-2 text-[16px] outline-none"
-              style={{ fontFamily: textEdit.font === "sans" ? "Inter, system-ui, sans-serif" : "'Playfair Display', Georgia, serif", fontStyle: textEdit.italic ? "italic" : "normal" }} />
+              style={{ fontFamily: textEdit.font === "sans" ? "Inter, system-ui, sans-serif" : "'Cormorant Garamond', Georgia, serif", fontStyle: textEdit.italic ? "italic" : "normal" }} />
             <div className="flex items-center gap-2 mt-3 flex-wrap">
-              {[["serif", "Playfair"], ["sans", "Inter"]].map(([f, l]) => (
+              {[["serif", "Serif"], ["sans", "Inter"]].map(([f, l]) => (
                 <button key={f} type="button" onClick={() => setTextEdit({ ...textEdit, font: f })}
-                  className={`text-[13px] rounded-full px-3 py-1 border ${textEdit.font === f ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border"}`}>{l}</button>
+                  className={`text-[13px] rounded-full px-3 py-1 border ${textEdit.font === f ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border"}`}>{l}</button>
               ))}
               <button type="button" onClick={() => setTextEdit({ ...textEdit, italic: !textEdit.italic })}
-                className={`text-[13px] italic rounded-full px-3 py-1 border ${textEdit.italic ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border"}`}>Italic</button>
+                className={`text-[13px] italic rounded-full px-3 py-1 border ${textEdit.italic ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border"}`}>Italic</button>
               <span className="flex gap-1.5 ml-auto">
                 {INK.map((c) => <button key={c} type="button" onClick={() => setTextEdit({ ...textEdit, color: c })} aria-label={`Color ${c}`}
                   className={`w-7 h-7 rounded-full border-2 ${textEdit.color === c ? "border-[#A7773F]" : "border-border"}`} style={{ background: c }} />)}
               </span>
             </div>
-            <button type="button" onClick={saveText} className="mt-4 w-full bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">{textEdit.id ? "Save" : "Add"}</button>
+            <button type="button" onClick={saveText} className="mt-4 w-full bg-[#3A352F] text-[#FAF9F6] rounded-full py-2.5 text-[14px] font-medium">{textEdit.id ? "Save" : "Add"}</button>
           </div>
         </div>
       )}

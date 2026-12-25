@@ -6,7 +6,7 @@ import { pickCoverImage, visibleMedia, visiblePlaces, tripDuration, wentPlaces, 
 import { geocodeCity } from "./TripRouteMap";
 
 const BROWN = "#A7773F";
-const INK = "#2E2A27";
+const INK = "#3A352F";
 const MUTED = "#7A736A";
 const PANEL = "#EFEBE3";
 const BAR_COLORS = ["#4A503D", "#7D8A53", "#C98B6B", BROWN, "#8A6B4F", "#D9C7A3"];
@@ -222,7 +222,7 @@ function RouteArt({ points, loading, pendingRef }) {
                   <circle cx={p.x} cy={p.y} r="7" fill={BROWN} stroke="#fff" strokeWidth="2.5" />
                   <text x={p.x} y={p.y + 3.5} fontSize="9" textAnchor="middle" fill="#fff" fontFamily="Plus Jakarta Sans, sans-serif" fontWeight="700">{i + 1}</text>
                   <rect x={L.x} y={L.y} width={L.w} height={L.h} rx="10" fill="#F9F8F6" stroke="#E1DACB" />
-                  <text x={L.x + L.w / 2} y={L.y + 14} fontSize="11" textAnchor="middle" fill={INK} fontFamily="Playfair Display, Georgia, serif">{p.name}</text>
+                  <text x={L.x + L.w / 2} y={L.y + 14} fontSize="11" textAnchor="middle" fill={INK} fontFamily="Cormorant Garamond, Georgia, serif">{p.name}</text>
                 </g>
               );
             })}
@@ -246,7 +246,7 @@ function CardView({ w, kind, data, img, logo }) {
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", height: "2em" }}>
-        {logo ? <img src={logo} alt="Guía" style={{ height: "2em", width: "auto" }} /> : <span className="font-heading" style={{ fontSize: "1.1em" }}>Guía</span>}
+        {logo ? <img src={logo} alt="Guía" style={{ height: "1.6em", width: "auto" }} /> : <span className="font-heading" style={{ fontSize: "1.1em" }}>Guía</span>}
         <span className="font-body" style={{ fontSize: "0.68em", letterSpacing: "0.18em", color: MUTED }}>{year}</span>
       </div>
       <p className="font-body" style={{ margin: "1.3em 0 0", fontSize: "0.62em", letterSpacing: "0.2em", color: MUTED }}>{kicker}</p>
@@ -418,8 +418,7 @@ export default function TripCardsPage({ trip, onBack }) {
     fetch("/guia-logo.svg")
       .then((r) => r.text())
       .then((svg) => {
-        const cropped = svg.replace('width="1344" height="896"', 'width="1012" height="716" viewBox="172 72 1012 716"');
-        if (alive) setLogo(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(cropped)}`);
+        if (alive) setLogo(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
       })
       .catch(() => {});
     return () => { alive = false; };

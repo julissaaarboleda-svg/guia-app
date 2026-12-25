@@ -66,7 +66,7 @@ export default function EventTodos({ entryId, eventName, draft, setDraft, onCost
         return (
           <div key={it.id || it._id} className="flex items-center gap-2 py-1.5 border-b border-border/60">
             <button type="button" onClick={() => toggle(it)} aria-label={it.completed ? "Mark not done" : "Mark done"}
-              className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${it.completed ? "bg-[#7D8A53] text-white" : "border-[1.5px] border-[#CFC6B8]"}`}>
+              className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${it.completed ? "bg-[#8F7E74] text-white" : "border-[1.5px] border-[#CFC6B8]"}`}>
               {it.completed && <Check className="w-3 h-3" strokeWidth={3} />}
             </button>
             <span className={`flex-1 min-w-0 text-[13.5px] truncate ${it.completed ? "line-through text-muted-foreground" : "text-foreground"}`}>{it.title}</span>
@@ -81,7 +81,7 @@ export default function EventTodos({ entryId, eventName, draft, setDraft, onCost
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
         <DateInput value={due} onChange={(e) => setDue(e.target.value)} placeholder="Deadline" className={field} />
         <input type="number" inputMode="decimal" step="0.01" value={cost} onChange={(e) => setCost(e.target.value)} placeholder="$ cost" className={field} />
-        <button type="button" onClick={add} aria-label="Add task" className="bg-[#2E2A27] text-white rounded-xl flex items-center justify-center"><Plus className="w-4 h-4" /></button>
+        <button type="button" onClick={add} aria-label="Add task" className="bg-[#3A352F] text-white rounded-xl flex items-center justify-center"><Plus className="w-4 h-4" /></button>
       </div>
       {total > 0 && <p className="text-[12px] text-muted-foreground mt-2">To-do costs: <span className="text-foreground font-medium">{money(total)}</span> · added to this event's expense</p>}
     </div>

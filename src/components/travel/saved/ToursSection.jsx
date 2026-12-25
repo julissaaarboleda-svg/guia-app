@@ -46,7 +46,7 @@ export default function ToursSection({ trip, city, isSaved, onWishlist, onAddToI
           <button
             key={f.value}
             onClick={() => setKind(f.value)}
-            className={`flex-shrink-0 font-body text-[11px] rounded-full px-3 h-7 border transition-colors ${kind === f.value ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card text-foreground border-border"}`}
+            className={`flex-shrink-0 font-body text-[11px] rounded-full px-3 h-7 border transition-colors ${kind === f.value ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "bg-card text-foreground border-border"}`}
           >
             {f.label}
           </button>
@@ -74,9 +74,9 @@ export default function ToursSection({ trip, city, isSaved, onWishlist, onAddToI
               </button>
               <div className="flex items-center gap-1.5 mt-2.5">
                 {t.website ? (
-                  <a href={t.website} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] rounded-full px-3 h-8 inline-flex items-center bg-[#2E2A27] text-[#F7F3EC]">Website</a>
+                  <a href={t.website} target="_blank" rel="noopener noreferrer" className="font-body text-[11px] rounded-full px-3 h-8 inline-flex items-center bg-[#3A352F] text-[#FAF9F6]">Website</a>
                 ) : (
-                  <button onClick={() => setOpen(t)} className="font-body text-[11px] rounded-full px-3 h-8 inline-flex items-center bg-[#2E2A27] text-[#F7F3EC]">Details</button>
+                  <button onClick={() => setOpen(t)} className="font-body text-[11px] rounded-full px-3 h-8 inline-flex items-center bg-[#3A352F] text-[#FAF9F6]">Details</button>
                 )}
                 <button onClick={() => onAddToItinerary(t)} aria-label="Add to itinerary" className="ml-auto w-8 h-8 rounded-full border border-[#A7773F] text-[#A7773F] flex items-center justify-center">
                   <CalendarPlus className="w-3.5 h-3.5" />

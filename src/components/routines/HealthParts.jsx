@@ -216,7 +216,7 @@ export default function LogSheet({ routine: r, onSave, onClose, checkinOnly = fa
               <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${scale.values.length > 5 ? 5 : scale.values.length}, minmax(0,1fr))` }}>
                 {scale.values.map((v, i) => (
                   <button key={v} type="button" aria-pressed={level === v} onClick={() => setLevel(level === v ? null : v)}
-                    className={`py-2 rounded-xl border text-[12.5px] ${level === v ? "bg-[#2E2A27] border-[#2E2A27] text-white" : "border-border text-foreground bg-card"}`}>{scale.names[i]}</button>
+                    className={`py-2 rounded-xl border text-[12.5px] ${level === v ? "bg-[#3A352F] border-[#3A352F] text-white" : "border-border text-foreground bg-card"}`}>{scale.names[i]}</button>
                 ))}
               </div>
               {(ck.symptoms || []).length > 0 && (
@@ -243,7 +243,7 @@ export default function LogSheet({ routine: r, onSave, onClose, checkinOnly = fa
 
           <div className="flex gap-2 mt-4">
             {checkinOnly && <button type="button" onClick={close} className="flex-1 h-11 rounded-xl border border-border text-[14px] text-foreground">Skip</button>}
-            <button type="button" onClick={() => save(close)} className="flex-1 h-11 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[14px]">{checkinOnly ? "Save" : "Log it"}</button>
+            <button type="button" onClick={() => save(close)} className="flex-1 h-11 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[14px]">{checkinOnly ? "Save" : "Log it"}</button>
           </div>
           {currentWx() && <p className="text-[11px] text-muted-foreground text-center mt-2">Weather is added on its own · {currentWx()}</p>}
         </div>

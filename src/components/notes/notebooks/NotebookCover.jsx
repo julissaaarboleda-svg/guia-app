@@ -1,7 +1,7 @@
 // A notebook's cover, drawn at any width (height is 1.36x). One look, set by
 // cover.style: "title" (name on leather), "monogram", or "photo".
 export const LEATHERS = [
-  { id: "charcoal", color: "#2E2A27", ink: "gold" },
+  { id: "charcoal", color: "#3A352F", ink: "gold" },
   { id: "cognac", color: "#A7773F", ink: "ivory" },
   { id: "olive", color: "#7D8A53", ink: "ivory" },
   { id: "mauve", color: "#A77C81", ink: "gold" },
@@ -18,7 +18,7 @@ export const PRESETS = [
   { style: "monogram", leather: "navy", ink: "gold", frame: "crest", letter_style: "serif", one: true },
   { style: "monogram", leather: "charcoal", ink: "gold", frame: "oval", letter_style: "classic" },
 ];
-export const INKS = { gold: "#E2C893", ivory: "#F7F3EC", charcoal: "#2E2A27", cognac: "#A7773F" };
+export const INKS = { gold: "#E2C893", ivory: "#FAF9F6", charcoal: "#3A352F", cognac: "#A7773F" };
 export const FRAMES = ["oval", "circle", "crest", "none"];
 export const LETTER_STYLES = ["serif", "italic", "initials", "classic"];
 
@@ -26,7 +26,7 @@ export const leatherOf = (id) => LEATHERS.find((l) => l.id === id) || LEATHERS[0
 export const initialsOf = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).map((w) => w[0].toUpperCase()).join("").slice(0, 3);
 export const defaultCover = () => ({ style: "title", leather: "charcoal", ink: "gold", frame: "oval", letters: "", letter_style: "serif", photo: "" });
 
-const SERIF = "'Playfair Display', Georgia, serif";
+const SERIF = "'Cormorant Garamond', Georgia, serif";
 
 function Letters({ cover, ink, px }) {
   const raw = (cover.letters || "J").toUpperCase().replace(/[^A-Z0-9ÁÉÍÓÚÑ]/g, "").slice(0, 3) || "J";

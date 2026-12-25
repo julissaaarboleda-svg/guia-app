@@ -8,8 +8,8 @@ module.exports = {
   theme: {
   	extend: {
   		fontFamily: {
-  			serif: ['"Playfair Display"', 'Georgia', 'serif'],
-  			heading: ['"Playfair Display"', 'Georgia', 'serif'],
+  			serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+  			heading: ['"Cormorant Garamond"', 'Georgia', 'serif'],
   			body: ['"Inter"', '-apple-system', 'sans-serif'],
   		},
   		borderRadius: {

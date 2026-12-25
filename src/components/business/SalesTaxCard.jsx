@@ -23,7 +23,7 @@ function MoneyInput({ label, value, onChange }) {
 }
 
 const Btn = ({ onClick, children, solid, href, disabled }) => {
-  const cls = `inline-flex items-center gap-1 text-[12.5px] rounded-full px-3 py-1.5 whitespace-nowrap ${solid ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-[#A7773F]/70 text-[#8A5F2F]"} disabled:opacity-50`;
+  const cls = `inline-flex items-center gap-1 text-[12.5px] rounded-full px-3 py-1.5 whitespace-nowrap ${solid ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-[#A7773F]/70 text-[#8A5F2F]"} disabled:opacity-50`;
   if (href) return <a href={href} target="_blank" rel="noreferrer" onClick={onClick} className={cls}>{children}<ExternalLink className="w-3 h-3" /></a>;
   return <button type="button" onClick={onClick} disabled={disabled} className={cls}>{children}</button>;
 };
@@ -242,7 +242,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
       </div>
 
       {catchUp.length > 0 && (
-        <div className="bg-card border border-[#A77C81]/50 rounded-2xl p-4">
+        <div className="bg-card border border-[#A8907F]/50 rounded-2xl p-4">
           <p className="text-[12px] text-[#8F5F65]">Catch up · {catchUp.length} past quarter{catchUp.length === 1 ? "" : "s"}</p>
           {owedTotal > 0 && <p className="text-[13px] text-foreground mt-1">{money(owedTotal)} owed right now. It's in your Finance bills.</p>}
           {catchUp.filter((q) => byId[q.id]?.penalty > 0 && byId[q.id]?.penalty_status === "due").length > 2 && (
@@ -303,7 +303,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
                     <div className="mt-1.5 space-y-2 pl-[22px]">
                       {p.tax_owed > 0 && (
                         <div className="flex items-center gap-2 text-[13px]">
-                          <span className={`w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 ${p.tax_paid ? "bg-[#7D8A53]" : "border-[1.5px] border-[#A7773F]"}`}>{p.tax_paid && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
+                          <span className={`w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 ${p.tax_paid ? "bg-[#8F7E74]" : "border-[1.5px] border-[#A7773F]"}`}>{p.tax_paid && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
                           <span className="flex-1 min-w-0">Tax {money(p.tax_owed)}{p.tax_paid ? " · paid" : ""}</span>
                           {!p.tax_paid && !readOnly && <><Btn href={WEBFILE_URL}>Pay</Btn><Btn disabled={busy === q.id} onClick={() => markTaxPaid(p)}>Paid</Btn></>}
                         </div>
@@ -311,7 +311,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
                       {p.penalty > 0 && (
                         <div className="text-[13px]">
                           <div className="flex items-center gap-2">
-                            <span className={`w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 ${["approved", "paid"].includes(p.penalty_status) ? "bg-[#7D8A53]" : "border-[1.5px] border-[#A77C81]"}`}>{["approved", "paid"].includes(p.penalty_status) && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
+                            <span className={`w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 ${["approved", "paid"].includes(p.penalty_status) ? "bg-[#8F7E74]" : "border-[1.5px] border-[#A8907F]"}`}>{["approved", "paid"].includes(p.penalty_status) && <Check className="w-3 h-3 text-white" strokeWidth={3} />}</span>
                             <span className="flex-1 min-w-0">
                               Penalty {money(p.penalty)}
                               <span className="text-muted-foreground">{p.penalty_status === "pending" ? " · waiver pending, set aside in your budget" : p.penalty_status === "denied" ? " · waiver denied" : p.penalty_status === "approved" ? " · waived" : p.penalty_status === "paid" ? " · paid" : ""}</span>
@@ -371,7 +371,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
           </div>
         ) : (
           <div className="flex gap-2 mt-3">
-            <button type="button" onClick={() => setFiling({ tax: "", paid: true })} className="flex-1 h-10 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13.5px]">Mark as filed</button>
+            <button type="button" onClick={() => setFiling({ tax: "", paid: true })} className="flex-1 h-10 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13.5px]">Mark as filed</button>
             <a href={WEBFILE_URL} target="_blank" rel="noreferrer" className="h-10 px-3.5 rounded-xl border border-border text-[13px] text-foreground inline-flex items-center gap-1">File online<ExternalLink className="w-3.5 h-3.5" /></a>
           </div>
         ))}
@@ -395,7 +395,7 @@ export default function SalesTaxCard({ business, entries, readOnly, onEntriesCha
                   <div key={p.id} className="py-2 text-[13px]">
                     <button type="button" onClick={() => setHistOpen((h) => (h === p.id ? null : p.id))} className="w-full flex items-center gap-2 text-left">
                       <span className="flex-1 text-foreground">{labelOf(p.period, true)}{quarterStart(p.period) > today() ? <span className="text-muted-foreground"> · hasn't started</span> : null}</span>
-                      <span className={`text-[11px] px-2 py-0.5 rounded-full ${good ? "bg-[#7D8A53]/15 text-[#566033]" : owed ? "bg-[#A77C81]/15 text-[#8F5F65]" : "bg-muted text-muted-foreground"}`}>{tag}</span>
+                      <span className={`text-[11px] px-2 py-0.5 rounded-full ${good ? "bg-[#8F7E74]/15 text-[#566033]" : owed ? "bg-[#A8907F]/15 text-[#8F5F65]" : "bg-muted text-muted-foreground"}`}>{tag}</span>
                     </button>
                     {histOpen === p.id && !readOnly && (
                       <div className="flex items-center gap-2 mt-1.5">

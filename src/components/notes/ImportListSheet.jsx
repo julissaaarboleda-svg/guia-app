@@ -92,9 +92,9 @@ export default function ImportListSheet({ open, onClose, lists = [], currentList
   const count = picked.size;
   return createPortal(
     <div className="fixed inset-0 z-[75] flex items-end md:items-center justify-center bg-black/40" onClick={onClose}>
-      <div className="bg-[#F7F3EC] w-full max-w-md rounded-t-3xl md:rounded-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}
+      <div className="bg-[#FAF9F6] w-full max-w-md rounded-t-3xl md:rounded-2xl max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}
         style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
-        <div className="flex items-center justify-between px-5 pt-5 pb-2 sticky top-0 bg-[#F7F3EC] z-10">
+        <div className="flex items-center justify-between px-5 pt-5 pb-2 sticky top-0 bg-[#FAF9F6] z-10">
           <h2 className="font-heading text-[20px] text-foreground">{result ? `${result.title || "Your list"} · ${result.groups.reduce((n, g) => n + g.items.length, 0)} items` : "Import list"}</h2>
           <button onClick={onClose} aria-label="Close" className="text-muted-foreground"><X className="w-5 h-5" /></button>
         </div>
@@ -109,9 +109,9 @@ export default function ImportListSheet({ open, onClose, lists = [], currentList
                   <input value={link} onChange={(e) => { setLink(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && fromLink()} placeholder="Paste a link" inputMode="url" autoComplete="off"
                     className="flex-1 min-w-0 bg-transparent text-[16px] md:text-[14px] text-foreground outline-none" />
                 </div>
-                {link.trim() && <button type="button" onClick={fromLink} className="h-10 px-3.5 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13px]">Read</button>}
+                {link.trim() && <button type="button" onClick={fromLink} className="h-10 px-3.5 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13px]">Read</button>}
               </div>
-              <button type="button" onClick={() => fileRef.current?.click()} className="w-full h-10 mt-2 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[13.5px] inline-flex items-center justify-center gap-1.5">
+              <button type="button" onClick={() => fileRef.current?.click()} className="w-full h-10 mt-2 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13.5px] inline-flex items-center justify-center gap-1.5">
                 <Upload className="w-4 h-4" />Choose files or photos
               </button>
               <input ref={fileRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif,application/pdf,.pdf,text/plain,.txt,.md,.csv,*/*" multiple className="hidden" onChange={(e) => { fromFiles(e.target.files); e.target.value = ""; }} />
@@ -168,7 +168,7 @@ export default function ImportListSheet({ open, onClose, lists = [], currentList
                   <span className="text-[13px] text-foreground">Also save the {result.steps.length} steps in the list's instructions</span>
                 </button>
               )}
-              <button type="button" onClick={add} disabled={saving || !count} className="w-full h-12 mt-3 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[14.5px] disabled:opacity-60 inline-flex items-center justify-center gap-2">
+              <button type="button" onClick={add} disabled={saving || !count} className="w-full h-12 mt-3 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[14.5px] disabled:opacity-60 inline-flex items-center justify-center gap-2">
                 {saving && <Loader2 className="w-4 h-4 animate-spin" />}Add {count} {count === 1 ? "item" : "items"}
               </button>
             </>

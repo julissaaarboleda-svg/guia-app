@@ -85,7 +85,7 @@ function makePdf(reps, p, who) {
   const ink = (h) => doc.setTextColor(...hex(h));
   const fill = (h) => doc.setFillColor(...hex(h));
   const header = () => {
-    doc.setFont("times", "normal"); doc.setFontSize(20); ink("#2E2A27"); doc.text("Health summary", M, y + 4);
+    doc.setFont("times", "normal"); doc.setFontSize(20); ink("#3A352F"); doc.text("Health summary", M, y + 4);
     doc.setFont("helvetica", "normal"); doc.setFontSize(10); ink("#6B625B");
     doc.text(`${p.label}${who ? ` · ${who}` : ""}`, W - M, y + 4, { align: "right" });
     y += 14; doc.setDrawColor(...hex("#A7773F")); doc.setLineWidth(1); doc.line(M, y, W - M, y); y += 20;
@@ -105,7 +105,7 @@ function makePdf(reps, p, who) {
     r.tiles.forEach(([v, l], i) => {
       const x = M + i * (tw + 8);
       doc.setDrawColor(...hex("#E6DDCF")); doc.setLineWidth(0.8); doc.roundedRect(x, y, tw, 40, 5, 5);
-      doc.setFont("times", "normal"); doc.setFontSize(16); ink("#2E2A27"); doc.text(v, x + 9, y + 19);
+      doc.setFont("times", "normal"); doc.setFontSize(16); ink("#3A352F"); doc.text(v, x + 9, y + 19);
       doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); ink("#6B625B"); doc.text(l, x + 9, y + 32);
     });
     y += 52;
@@ -124,7 +124,7 @@ function makePdf(reps, p, who) {
     r.patterns.forEach(([k, v, bad]) => {
       room(14);
       doc.setFontSize(9.5); ink("#6B625B"); doc.text(k, M, y);
-      ink(bad ? "#8A3F3A" : "#2E2A27"); const lines = doc.splitTextToSize(v, IW - 120); doc.text(lines, M + 120, y);
+      ink(bad ? "#8A3F3A" : "#3A352F"); const lines = doc.splitTextToSize(v, IW - 120); doc.text(lines, M + 120, y);
       y += 13 * lines.length;
     });
     // log table
@@ -136,7 +136,7 @@ function makePdf(reps, p, who) {
         const det = [x.level, x.detail, x.note ? `“${x.note}”` : ""].filter(Boolean).join(" · ");
         const lines = doc.splitTextToSize(det || "–", IW - 80 - 60);
         room(12 * lines.length + 6);
-        doc.setFontSize(9); ink("#2E2A27"); doc.text(`${x.when}, ${x.time}`, M, y);
+        doc.setFontSize(9); ink("#3A352F"); doc.text(`${x.when}, ${x.time}`, M, y);
         doc.text(lines, M + 80, y); doc.text(x.dose || "", W - M, y, { align: "right" });
         y += 12 * lines.length + 4;
       });
@@ -184,7 +184,7 @@ export default function HealthExport({ routines, preselect, onClose, who = "" })
           <div className="grid grid-cols-3 bg-[#EFE8DC] rounded-xl p-1 text-[13px]" role="tablist" aria-label="Period">
             {[["week", "Week"], ["month", "Month"], ["year", "Year"]].map(([k, l]) => (
               <button key={k} type="button" role="tab" aria-selected={kind === k} onClick={() => { setKind(k); setOffset(0); }}
-                className={`py-1.5 rounded-lg ${kind === k ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>{l}</button>
+                className={`py-1.5 rounded-lg ${kind === k ? "bg-[#3A352F] text-[#FAF9F6]" : "text-muted-foreground"}`}>{l}</button>
             ))}
           </div>
           <div className="flex items-center justify-between mt-2.5 mb-3">
@@ -197,7 +197,7 @@ export default function HealthExport({ routines, preselect, onClose, who = "" })
               const on = ids.includes(r.id);
               return (
                 <button key={r.id} type="button" aria-pressed={on} onClick={() => setIds((l) => (on ? l.filter((x) => x !== r.id) : [...l, r.id]))}
-                  className={`px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-white" : "border-border text-foreground"}`}>{on ? "✓ " : ""}{r.name}</button>
+                  className={`px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#3A352F] border-[#3A352F] text-white" : "border-border text-foreground"}`}>{on ? "✓ " : ""}{r.name}</button>
               );
             })}
           </div>
@@ -206,7 +206,7 @@ export default function HealthExport({ routines, preselect, onClose, who = "" })
           </div>
           <div className="flex gap-2 mt-4">
             <button type="button" disabled={!reps.length || busy} onClick={share} className="flex-1 h-11 rounded-xl border border-border text-[14px] text-foreground disabled:opacity-40">Share</button>
-            <button type="button" disabled={!reps.length || busy} onClick={savePdf} className="flex-1 h-11 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[14px] disabled:opacity-40">{busy ? "Making PDF…" : "Save PDF"}</button>
+            <button type="button" disabled={!reps.length || busy} onClick={savePdf} className="flex-1 h-11 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[14px] disabled:opacity-40">{busy ? "Making PDF…" : "Save PDF"}</button>
           </div>
         </div>
       )}

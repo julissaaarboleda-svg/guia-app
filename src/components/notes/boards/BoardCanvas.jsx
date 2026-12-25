@@ -131,7 +131,7 @@ function Frame({ onHandle }) {
     <>
       <div className="absolute inset-0 pointer-events-none rounded-[6px]" style={{ outline: "1.5px dashed rgba(247,243,236,.95)", boxShadow: "0 0 0 1px rgba(46,42,39,.35)" }} />
       <div onPointerDown={onHandle} aria-label="Resize and turn"
-        className="absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-[#F7F3EC] border border-[#A7773F] shadow" style={{ touchAction: "none" }} />
+        className="absolute -right-3 -bottom-3 w-6 h-6 rounded-full bg-[#FAF9F6] border border-[#A7773F] shadow" style={{ touchAction: "none" }} />
     </>
   );
 }

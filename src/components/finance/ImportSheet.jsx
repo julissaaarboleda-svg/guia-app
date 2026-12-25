@@ -249,7 +249,7 @@ export default function ImportSheet({ open, onClose, existing = [], statements =
 
   const chip = (active, label, onClick) => (
     <button key={label} onClick={onClick}
-      className={`px-3 py-1 rounded-full text-[11px] whitespace-nowrap ${active ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-dashed border-[#2E2A27] text-[#A7773F]"}`}>
+      className={`px-3 py-1 rounded-full text-[11px] whitespace-nowrap ${active ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-dashed border-[#3A352F] text-[#A7773F]"}`}>
       {label}
     </button>
   );
@@ -280,7 +280,7 @@ export default function ImportSheet({ open, onClose, existing = [], statements =
         </label>
         {confirmed && r.action === "merge" && differs && (
           <button onClick={() => setRow(r.id, { updateAmount: !r.updateAmount })} className="flex items-center gap-2 text-xs text-foreground">
-            <span className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center ${r.updateAmount ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>
+            <span className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center ${r.updateAmount ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-border"}`}>
               {r.updateAmount && <Check className="w-3 h-3" strokeWidth={2.5} />}
             </span>
             Update {t.name} from {fmt(amtOf(t))} to {fmt(r.amount)}
@@ -339,7 +339,7 @@ export default function ImportSheet({ open, onClose, existing = [], statements =
                   {matches.map((m) => (
                     <div key={m.id} className="flex items-center gap-3 p-3">
                       <button onClick={() => setMatches((ms) => ms.map((x) => (x.id === m.id ? { ...x, tick: !x.tick } : x)))} aria-label="Mark paid"
-                        className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${m.tick ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>
+                        className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${m.tick ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-border"}`}>
                         {m.tick && <Check className="w-3 h-3" strokeWidth={2.5} />}
                       </button>
                       <div className="flex-1 min-w-0">
@@ -378,7 +378,7 @@ export default function ImportSheet({ open, onClose, existing = [], statements =
                     <div key={r.id}>
                       <div className="flex items-center gap-3 p-3">
                         <button onClick={() => setRow(r.id, r.action === "skip" ? { action: "new" } : { action: "skip" })} aria-label="Include"
-                          className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${r.action !== "skip" ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>
+                          className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center flex-shrink-0 ${r.action !== "skip" ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-border"}`}>
                           {r.action !== "skip" && <Check className="w-3 h-3" strokeWidth={2.5} />}
                         </button>
                         <div className="flex-1 min-w-0">
@@ -414,7 +414,7 @@ export default function ImportSheet({ open, onClose, existing = [], statements =
                         </div>
                         {differs ? (
                           <button onClick={() => setRow(r.id, r.action === "merge" ? { action: "skip", updateAmount: false } : { action: "merge", updateAmount: true })}
-                            className={`text-[11px] px-2.5 py-1 rounded-full whitespace-nowrap ${r.action === "merge" ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-dashed border-[#2E2A27] text-[#A7773F]"}`}>
+                            className={`text-[11px] px-2.5 py-1 rounded-full whitespace-nowrap ${r.action === "merge" ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-dashed border-[#3A352F] text-[#A7773F]"}`}>
                             Update to {fmt(r.amount)}
                           </button>
                         ) : <span className="text-[11px] text-muted-foreground">Skipped</span>}
@@ -430,7 +430,7 @@ export default function ImportSheet({ open, onClose, existing = [], statements =
                 <div className="flex items-center justify-between mt-5 mb-2">
                   <p className="text-[10px] font-bold tracking-[0.14em] uppercase text-muted-foreground">Spending</p>
                   <button onClick={() => setIncludeSpend((v) => !v)} className="flex items-center gap-2 text-xs text-foreground">
-                    <span className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center ${includeSpend ? "bg-[#2E2A27] text-[#F7F3EC]" : "border border-border"}`}>{includeSpend && <Check className="w-3 h-3" strokeWidth={2.5} />}</span>
+                    <span className={`w-[18px] h-[18px] rounded-[5px] flex items-center justify-center ${includeSpend ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-border"}`}>{includeSpend && <Check className="w-3 h-3" strokeWidth={2.5} />}</span>
                     Include
                   </button>
                 </div>
@@ -472,7 +472,7 @@ export default function ImportSheet({ open, onClose, existing = [], statements =
 
             {error && <p className="text-xs text-destructive mt-3">{error}</p>}
             <button onClick={save} disabled={step === "saving" || total === 0}
-              className="w-full mt-5 bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 font-heading text-sm hover:opacity-90 disabled:opacity-50 transition-opacity">
+              className="w-full mt-5 bg-[#3A352F] text-[#FAF9F6] rounded-full py-2.5 font-heading text-sm hover:opacity-90 disabled:opacity-50 transition-opacity">
               {step === "saving" ? "Saving…" : total === 0 ? "Nothing to add yet" : `Save · ${[willCreate ? `add ${willCreate}` : "", willUpdate ? `update ${willUpdate}` : "", willPay ? `mark ${willPay} paid` : "", willSpend ? "add spending" : ""].filter(Boolean).join(", ")}${asks.length ? ` · ${asks.length} to choose` : ""}`}
               </button>
             <p className="text-xs text-muted-foreground text-center mt-2">Nothing is saved until you tap the button.</p>

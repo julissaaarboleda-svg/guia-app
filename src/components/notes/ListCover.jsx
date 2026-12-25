@@ -59,7 +59,7 @@ function PhotosSheet({ photos, onChange, onClose }) {
         {photos.map((p, i) => (
           <button key={p + i} type="button" onClick={() => setOpen(i)} className="relative aspect-square rounded-xl overflow-hidden bg-[#EFE9DF]">
             <img src={p} alt="" className="w-full h-full object-cover" />
-            {i === 0 && <span className="absolute left-1.5 bottom-1.5 bg-[#2E2A27] text-[#F7F3EC] text-[10px] rounded-full px-1.5 py-0.5">Cover</span>}
+            {i === 0 && <span className="absolute left-1.5 bottom-1.5 bg-[#3A352F] text-[#FAF9F6] text-[10px] rounded-full px-1.5 py-0.5">Cover</span>}
           </button>
         ))}
         <button type="button" onClick={pick} disabled={busy}
@@ -79,7 +79,7 @@ function PhotosSheet({ photos, onChange, onClose }) {
           <div className="flex gap-2 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
             {open > 0 && (
               <button type="button" onClick={() => { onChange([url, ...photos.filter((_, k) => k !== open)]); setOpen(0); }}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white text-[#2E2A27] rounded-full py-2.5 text-[13px]"><Star className="w-4 h-4" /> Make cover</button>
+                className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white text-[#3A352F] rounded-full py-2.5 text-[13px]"><Star className="w-4 h-4" /> Make cover</button>
             )}
             <button type="button" onClick={() => saveFile(url, `guia-photo-${open + 1}.jpg`).catch(() => {})}
               className="flex-1 inline-flex items-center justify-center gap-1.5 bg-white/15 text-white rounded-full py-2.5 text-[13px]"><Download className="w-4 h-4" /> Save</button>
@@ -106,7 +106,7 @@ export function ListCover({ photos, title, count, onChange }) {
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent pointer-events-none" />
       {photos.length > 1 && <span className="absolute top-2.5 left-3 bg-black/45 text-white rounded-full px-2 py-0.5 text-[11px] pointer-events-none">{Math.min(at, photos.length - 1) + 1} / {photos.length}</span>}
       <button type="button" onClick={() => setSheet(true)}
-        className="absolute top-2.5 right-3 inline-flex items-center gap-1 bg-white/90 text-[#2E2A27] rounded-full px-2.5 py-1 text-[11.5px]">
+        className="absolute top-2.5 right-3 inline-flex items-center gap-1 bg-white/90 text-[#3A352F] rounded-full px-2.5 py-1 text-[11.5px]">
         <ImageIcon className="w-3.5 h-3.5" /> Photos
       </button>
       <div className={`absolute left-4 right-4 text-white pointer-events-none ${photos.length > 1 ? "bottom-5" : "bottom-3"}`}>
@@ -148,7 +148,7 @@ export function CoverAsk({ title, onPicked, onClose }) {
         <p className="font-body text-[12.5px] text-muted-foreground mt-0.5">It becomes the cover of {title ? `“${title}”` : "this list"}.</p>
         <div className="flex gap-2 mt-3.5">
           <button type="button" onClick={pick} disabled={busy}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 text-[13.5px] disabled:opacity-60">
+            className="flex-1 inline-flex items-center justify-center gap-1.5 bg-[#3A352F] text-[#FAF9F6] rounded-full py-2.5 text-[13.5px] disabled:opacity-60">
             {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />} Choose photo
           </button>
           <button type="button" onClick={onClose} className="flex-1 border border-border rounded-full py-2.5 text-[13.5px] text-foreground">Not now</button>

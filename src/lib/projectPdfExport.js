@@ -1,7 +1,7 @@
 import jsPDF from "jspdf";
 import { parseISO } from "date-fns";
 
-const CHARCOAL = "#2E2A27";
+const CHARCOAL = "#3A352F";
 const COGNAC = "#A7773F";
 const OLIVE = "#7D8A53";
 const MUTED = "#8E8A84";

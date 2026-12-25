@@ -43,7 +43,7 @@ export default function BottomNav({ prefs, onFeedback }) {
       >
         <span className="relative">
           <Icon className="w-5 h-5" />
-          {waiting > 0 && path === "/notes" && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#A77C81] border-2 border-background" />}
+          {waiting > 0 && path === "/notes" && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#A8907F] border-2 border-background" />}
         </span>
         <span className="font-body text-[10px] leading-tight truncate max-w-full">{label}</span>
       </Link>
@@ -74,7 +74,7 @@ export default function BottomNav({ prefs, onFeedback }) {
         >
           <span className="relative">
             <MoreHorizontal className="w-5 h-5" />
-            {waiting > 0 && !notesInBar && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#A77C81] border-2 border-background" />}
+            {waiting > 0 && !notesInBar && <span className="absolute -top-0.5 -right-1 w-2.5 h-2.5 rounded-full bg-[#A8907F] border-2 border-background" />}
           </span>
           <span className="font-body text-[10px] leading-tight">More</span>
         </button>
@@ -105,7 +105,7 @@ export default function BottomNav({ prefs, onFeedback }) {
                     onClick={() => setShowMore(false)}
                     className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${
                       isActive(meta.path)
-                        ? "bg-[#2E2A27] text-accent-foreground font-medium"
+                        ? "bg-[#3A352F] text-accent-foreground font-medium"
                         : "text-foreground hover:bg-secondary"
                     }`}
                   >
@@ -117,7 +117,7 @@ export default function BottomNav({ prefs, onFeedback }) {
               <div className="border-t border-border my-2" />
               {[["/review", "Weekly review", Sparkles], ["/recap", "Recap", BarChart3]].map(([path, label, I]) => (
                 <Link key={path} to={path} onClick={() => setShowMore(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(path) ? "bg-[#2E2A27] text-accent-foreground font-medium" : "text-foreground hover:bg-secondary"}`}>
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors ${isActive(path) ? "bg-[#3A352F] text-accent-foreground font-medium" : "text-foreground hover:bg-secondary"}`}>
                   <I className="w-4 h-4" />
                   <span className="font-body">{label}</span>
                 </Link>

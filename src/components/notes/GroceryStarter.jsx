@@ -60,7 +60,7 @@ export default function GroceryStarterSheet({ existing = [], usuals = [], onClos
         </div>
         <div className="px-5 pt-2 border-t border-border" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
           <button onClick={() => { onAdd(picked); onClose(); }} disabled={!picked.length}
-            className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
+            className="w-full bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">
             {picked.length ? `Add ${picked.length} ${picked.length === 1 ? "item" : "items"}` : "Pick a few items"}
           </button>
         </div>

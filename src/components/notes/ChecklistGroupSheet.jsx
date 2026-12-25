@@ -53,7 +53,7 @@ export default function ChecklistGroupSheet({ open, lists = [], folders = [], pr
           <div className="flex gap-2.5">
             {Object.entries(COLLECTION_ACCENTS).map(([k, hex]) => (
               <button key={k} type="button" onClick={() => setAccent(k)} aria-label={k} aria-pressed={accent === k}
-                className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: hex, outline: accent === k ? "2px solid #2E2A27" : "none", outlineOffset: 2 }}>
+                className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: hex, outline: accent === k ? "2px solid #3A352F" : "none", outlineOffset: 2 }}>
                 {accent === k && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3} />}
               </button>
             ))}
@@ -67,7 +67,7 @@ export default function ChecklistGroupSheet({ open, lists = [], folders = [], pr
                   const inF = n.folder_id && folderName(n.folder_id);
                   return (
                     <button key={n.id} type="button" onClick={() => toggle(n.id)} className={`w-full flex items-center gap-3 px-3.5 py-2.5 text-left text-[13.5px] ${i ? "border-t border-border/60" : ""}`}>
-                      <span className={`w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+                      <span className={`w-[18px] h-[18px] rounded-[5px] border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                       <span className="flex-1 min-w-0 truncate">{nameOf(n)}</span>
                       {inF && <span className="text-[11px] text-muted-foreground flex-shrink-0">in {inF}</span>}
                     </button>
@@ -79,7 +79,7 @@ export default function ChecklistGroupSheet({ open, lists = [], folders = [], pr
           )}
         </div>
         <div className="px-5 pt-2 border-t border-border" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
-          <button onClick={create} disabled={!name.trim() || busy} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">
+          <button onClick={create} disabled={!name.trim() || busy} className="w-full bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">
             {busy ? "Creating…" : name.trim() ? `Create ${name.trim()}` : "Create"}
           </button>
         </div>

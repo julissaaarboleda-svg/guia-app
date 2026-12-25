@@ -44,9 +44,9 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
 
   const chip = (key, label, n, dot) => (
     <button type="button" onClick={() => setOpen((o) => (o === key ? null : key))}
-      className={`relative px-3 py-1 rounded-full text-[12px] font-medium whitespace-nowrap border transition-colors ${open === key ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-[#E6D3B0] bg-[#F3E8D6] text-[#8A5F27]"}`}>
+      className={`relative px-3 py-1 rounded-full text-[12px] font-medium whitespace-nowrap border transition-colors ${open === key ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-[#E6D3B0] bg-[#F3E8D6] text-[#8A5F27]"}`}>
       {label} · {n}
-      {dot && open !== key && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#A77C81] border-2 border-background" />}
+      {dot && open !== key && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#A8907F] border-2 border-background" />}
     </button>
   );
 
@@ -112,7 +112,7 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
             {past ? (
               <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
                 <p className="text-[13px] flex-1">Did you go?</p>
-                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, async () => { await onMarkVisited?.(p.place); await closePlan(p.id); }, "Marked as been there")} className="h-8 px-4 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[12.5px]">Yes</button>
+                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, async () => { await onMarkVisited?.(p.place); await closePlan(p.id); }, "Marked as been there")} className="h-8 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px]">Yes</button>
                 <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => closePlan(p.id))} className="h-8 px-4 rounded-full border border-border text-[12.5px]">Not this time</button>
               </div>
             ) : p.mine ? (
@@ -123,8 +123,8 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
               </div>
             ) : (
               <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
-                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => rsvpPlan(p.id, "in"))} className={`h-8 px-4 rounded-full text-[12.5px] ${mine === "in" ? "bg-[#7D8A53] text-white" : "border border-[#7D8A53] text-[#5E6A3B]"}`}>{mine === "in" ? "You're in" : "I'm in"}</button>
-                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => rsvpPlan(p.id, "out"))} className={`h-8 px-4 rounded-full text-[12.5px] ${mine === "out" ? "bg-[#A77C81] text-white" : "border border-border text-muted-foreground"}`}>Can't make it</button>
+                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => rsvpPlan(p.id, "in"))} className={`h-8 px-4 rounded-full text-[12.5px] ${mine === "in" ? "bg-[#8F7E74] text-white" : "border border-[#8F7E74] text-[#5E6A3B]"}`}>{mine === "in" ? "You're in" : "I'm in"}</button>
+                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => rsvpPlan(p.id, "out"))} className={`h-8 px-4 rounded-full text-[12.5px] ${mine === "out" ? "bg-[#A8907F] text-white" : "border border-border text-muted-foreground"}`}>Can't make it</button>
               </div>
             )}
           </div>
@@ -142,7 +142,7 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
             </div>
           </div>
           <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
-            <button type="button" disabled={busy === it.id} onClick={() => run(it.id, async () => { await onSavePlace?.(it.place, it.from); await dismissShared(it.id); }, "Saved to your places")} className="h-8 px-4 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[12.5px]">Save to my places</button>
+            <button type="button" disabled={busy === it.id} onClick={() => run(it.id, async () => { await onSavePlace?.(it.place, it.from); await dismissShared(it.id); }, "Saved to your places")} className="h-8 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px]">Save to my places</button>
             <button type="button" disabled={busy === it.id} onClick={() => run(it.id, () => dismissShared(it.id))} className="h-8 px-4 rounded-full border border-border text-[12.5px] text-muted-foreground">No thanks</button>
           </div>
         </div>

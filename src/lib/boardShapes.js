@@ -57,16 +57,16 @@ export function scalePath(d, w, h, ox = 0, oy = 0) {
 }
 
 export const BOARD_BGS = [
-  { id: "charcoal", color: "#2E2A27", ink: "#F7F3EC" },
-  { id: "ivory", color: "#F7F3EC", ink: "#2E2A27" },
-  { id: "cognac", color: "#A7773F", ink: "#F7F3EC" },
-  { id: "olive", color: "#7D8A53", ink: "#F7F3EC" },
-  { id: "mauve", color: "#A77C81", ink: "#F7F3EC" },
-  { id: "blush", color: "#F3E3DF", ink: "#2E2A27" },
+  { id: "charcoal", color: "#3A352F", ink: "#FAF9F6" },
+  { id: "ivory", color: "#FAF9F6", ink: "#3A352F" },
+  { id: "cognac", color: "#A7773F", ink: "#FAF9F6" },
+  { id: "olive", color: "#7D8A53", ink: "#FAF9F6" },
+  { id: "mauve", color: "#A77C81", ink: "#FAF9F6" },
+  { id: "blush", color: "#F3E3DF", ink: "#3A352F" },
 ];
 export const bgOf = (id) => BOARD_BGS.find((b) => b.id === id) || BOARD_BGS[0];
 
-export const INK = ["#F7F3EC", "#2E2A27", "#A7773F", "#7D8A53", "#A77C81", "#C9A36B"];
+export const INK = ["#FAF9F6", "#3A352F", "#A7773F", "#7D8A53", "#A77C81", "#C9A36B"];
 export const STICKERS = ["✨", "☀️", "🌙", "⭐", "❤️", "🤍", "🌸", "🌿", "✈️", "🏡", "💰", "📚", "🧘🏽‍♀️", "🥂", "🌊", "🦋"];
 
 // Which way the board runs. Positions are fractions of the board, so changing
@@ -81,7 +81,7 @@ export const formatOf = (b) => FORMATS.find((f) => f.id === b?.format) || FORMAT
 // Font size in px for a text or sticker item on a board this many px wide.
 export const textPx = (it, W) => it.w * W * 0.2;
 export const stickerPx = (it, W) => it.w * W * 0.8;
-export const fontFamily = (f) => (f === "sans" ? "Inter, system-ui, sans-serif" : "'Playfair Display', Georgia, serif");
+export const fontFamily = (f) => (f === "sans" ? "Inter, system-ui, sans-serif" : "'Cormorant Garamond', Georgia, serif");
 
 const loadImage = (src) => new Promise((resolve) => {
   const img = new Image();
@@ -119,7 +119,7 @@ export async function exportBoard(board, name = "vision-board") {
       const sticker = it.type === "sticker";
       const px = sticker ? stickerPx(it, W) : textPx(it, W);
       ctx.font = `${it.italic ? "italic " : ""}${sticker ? "" : "500 "}${px}px ${sticker ? "system-ui, sans-serif" : fontFamily(it.font)}`;
-      ctx.fillStyle = it.color || "#F7F3EC";
+      ctx.fillStyle = it.color || "#FAF9F6";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       const lines = String(sticker ? it.emoji : it.text || "").split("\n");
       const lh = px * 1.15;

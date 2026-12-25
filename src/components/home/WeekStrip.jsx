@@ -105,10 +105,10 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
             const on = ds === selIso;
             return (
               <button key={ds} type="button" onClick={() => setSel(ds)} aria-pressed={on} aria-label={d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                className={`rounded-xl py-1 flex flex-col items-center transition-colors ${on ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>
+                className={`rounded-xl py-1 flex flex-col items-center transition-colors ${on ? "bg-[#3A352F] text-[#FAF9F6]" : "text-muted-foreground"}`}>
                 <span className="text-[10px]">{ds === todayIso && !on ? "Today" : d.toLocaleDateString("en-US", { weekday: "narrow" })}</span>
                 <span className={`text-[13.5px] font-medium leading-tight ${on ? "" : "text-foreground"}`}>{d.getDate()}</span>
-                <span className="flex gap-0.5 h-1.5 mt-0.5">{dots.map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: on ? "#F7F3EC" : c }} />)}</span>
+                <span className="flex gap-0.5 h-1.5 mt-0.5">{dots.map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: on ? "#FAF9F6" : c }} />)}</span>
               </button>
             );
           })}

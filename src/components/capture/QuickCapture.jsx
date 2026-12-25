@@ -256,7 +256,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                 <div className="inline-flex mt-3 rounded-full border border-border bg-card p-0.5" role="radiogroup" aria-label="Language you'll speak">
                   {LANGS.map(([id, label]) => (
                     <button key={id} type="button" role="radio" aria-checked={lang === id} onClick={() => setLang(id)}
-                      className={`px-3 py-1 rounded-full text-[12px] ${lang === id ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>{label}</button>
+                      className={`px-3 py-1 rounded-full text-[12px] ${lang === id ? "bg-[#3A352F] text-[#FAF9F6]" : "text-muted-foreground"}`}>{label}</button>
                   ))}
                 </div>
               )}
@@ -270,8 +270,8 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
               <div className="flex items-center justify-center gap-6">
                 <button type="button" onClick={() => setPhase("type")} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><Keyboard className="w-4 h-4" /> Type</button>
                 {phase === "recording"
-                  ? <button type="button" onClick={stop} aria-label="Stop and sort" className="w-16 h-16 rounded-full bg-[#2E2A27] text-white flex items-center justify-center"><Square className="w-5 h-5" fill="currentColor" /></button>
-                  : <button type="button" onClick={start} aria-label="Start recording" className="w-16 h-16 rounded-full bg-[#2E2A27] text-white flex items-center justify-center"><Mic className="w-6 h-6" /></button>}
+                  ? <button type="button" onClick={stop} aria-label="Stop and sort" className="w-16 h-16 rounded-full bg-[#3A352F] text-white flex items-center justify-center"><Square className="w-5 h-5" fill="currentColor" /></button>
+                  : <button type="button" onClick={start} aria-label="Start recording" className="w-16 h-16 rounded-full bg-[#3A352F] text-white flex items-center justify-center"><Mic className="w-6 h-6" /></button>}
                 <span className="w-[42px]" />
               </div>
             </div>
@@ -284,7 +284,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                 className={`${field} resize-none leading-snug py-2.5`} aria-label="What to add" />
               <div className="flex items-center justify-between mt-3">
                 {canRecord() ? <button type="button" onClick={() => setPhase("record")} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><Mic className="w-4 h-4" /> Talk instead</button> : <span />}
-                <button type="button" disabled={!typed.trim()} onClick={() => think({ text: typed.trim() })} className="bg-[#2E2A27] text-white rounded-full px-5 py-2.5 text-[13.5px] disabled:opacity-40">Sort it</button>
+                <button type="button" disabled={!typed.trim()} onClick={() => think({ text: typed.trim() })} className="bg-[#3A352F] text-white rounded-full px-5 py-2.5 text-[13.5px] disabled:opacity-40">Sort it</button>
               </div>
             </div>
           )}
@@ -363,7 +363,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                                 </span>
                                 {p.friend && (
                                   <button type="button" role="switch" aria-checked={!!p.invite} aria-label={`Invite ${p.name}`} onClick={() => patch(i, { people: it.people.map((x, k) => (k === j ? { ...x, invite: !x.invite } : x)) })}
-                                    className={`w-9 h-[22px] rounded-full relative flex-shrink-0 transition-colors ${p.invite ? "bg-[#7D8A53]" : "bg-[#D9D0C3]"}`}>
+                                    className={`w-9 h-[22px] rounded-full relative flex-shrink-0 transition-colors ${p.invite ? "bg-[#8F7E74]" : "bg-[#D9D0C3]"}`}>
                                     <span className={`absolute top-[2px] w-[18px] h-[18px] rounded-full bg-white transition-all ${p.invite ? "right-[2px]" : "left-[2px]"}`} />
                                   </button>
                                 )}
@@ -386,7 +386,7 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
                   ) : (
                     <div className="flex items-center gap-2.5 py-2.5">
                       <button type="button" role="checkbox" aria-checked={it.on} aria-label={it.on ? `Skip ${it.title}` : `Keep ${it.title}`} onClick={() => patch(i, { on: !it.on })}
-                        className={`w-5 h-5 rounded-[6px] flex items-center justify-center flex-shrink-0 border ${it.on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{it.on && <Check className="w-3 h-3" strokeWidth={3} />}</button>
+                        className={`w-5 h-5 rounded-[6px] flex items-center justify-center flex-shrink-0 border ${it.on ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-[#C9BBA8]"}`}>{it.on && <Check className="w-3 h-3" strokeWidth={3} />}</button>
                       <button type="button" onClick={() => setEditing(i)} className={`flex-1 min-w-0 text-left ${it.on ? "" : "opacity-45"}`}>
                         <span className="block text-[14px] text-foreground truncate">{it.title}</span>
                         <span className="block text-[11.5px] text-muted-foreground truncate">
@@ -406,14 +406,14 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
           {err && <p className="text-[12.5px] text-[#8F5F65] mt-2 text-center">{err}</p>}
           {err && retry && phase === "record" && (
             <div className="flex justify-center mt-2">
-              <button type="button" onClick={() => think(retry)} className="inline-flex items-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] rounded-full px-4 py-2 text-[13px]"><RotateCcw className="w-3.5 h-3.5" /> Try again</button>
+              <button type="button" onClick={() => think(retry)} className="inline-flex items-center gap-1.5 bg-[#3A352F] text-[#FAF9F6] rounded-full px-4 py-2 text-[13px]"><RotateCcw className="w-3.5 h-3.5" /> Try again</button>
             </div>
           )}
         </div>
 
         {(phase === "review" || phase === "saving") && (
           <div className="px-5 pt-2 border-t border-border" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
-            <button type="button" onClick={save} disabled={!chosen.length || phase === "saving"} className="w-full bg-[#2E2A27] text-white py-3 rounded-full text-sm font-medium disabled:opacity-50">
+            <button type="button" onClick={save} disabled={!chosen.length || phase === "saving"} className="w-full bg-[#3A352F] text-white py-3 rounded-full text-sm font-medium disabled:opacity-50">
               {phase === "saving" ? "Saving…" : `Save ${chosen.length} ${chosen.length === 1 ? "item" : "items"}${invites.length ? ` · invite ${invites.length <= 2 ? invites.join(" and ") : `${invites.length} people`}` : ""}`}
             </button>
           </div>

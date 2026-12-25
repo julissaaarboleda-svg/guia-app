@@ -64,7 +64,7 @@ function CityTyper({ onPick }) {
     <form onSubmit={(e) => { e.preventDefault(); if (v.trim()) onPick(v.trim()); }} className="mt-4 flex gap-2">
       <input value={v} onChange={(e) => setV(e.target.value)} placeholder="Another city, e.g. Austin"
         className="flex-1 min-w-0 bg-card border border-border rounded-full px-4 h-10 text-[14px] outline-none" />
-      <button type="submit" className="px-4 h-10 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13px] font-medium">Use</button>
+      <button type="submit" className="px-4 h-10 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px] font-medium">Use</button>
     </form>
   );
 }
@@ -312,7 +312,7 @@ export default function NotesLanding({
             key={t.id}
             onClick={() => setView(t.id)}
             className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
-              view === t.id ? "border border-[#2E2A27] bg-[#2E2A27] text-[#F7F3EC]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
+              view === t.id ? "border border-[#3A352F] bg-[#3A352F] text-[#FAF9F6]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
             }`}
           >
             {t.label}
@@ -336,7 +336,7 @@ export default function NotesLanding({
         </div>
         {view === "places" && query.trim() ? (
           <button onClick={() => setScopeOpen(true)} aria-label="Choose the city to search"
-            className="h-10 px-3 rounded-full bg-[#2E2A27] text-[#F7F3EC] font-body text-[12.5px] flex-shrink-0 inline-flex items-center gap-1 max-w-[132px]">
+            className="h-10 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] font-body text-[12.5px] flex-shrink-0 inline-flex items-center gap-1 max-w-[132px]">
             <MapPin className="w-3.5 h-3.5 flex-shrink-0" strokeWidth={1.8} />
             <span className="truncate">{scopeCity || "Anywhere"}</span>
             <ChevronDown className="w-3 h-3 flex-shrink-0" />
@@ -348,13 +348,13 @@ export default function NotesLanding({
           className={`relative w-10 h-10 flex items-center justify-center rounded-full border border-border bg-card flex-shrink-0 ${view === "places" && activeFilters ? "text-[#A7773F]" : "text-foreground"}`}
         >
           <SlidersHorizontal className="w-4 h-4" strokeWidth={1.6} />
-          {view === "places" && activeFilters > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2E2A27] text-white text-[9.5px] flex items-center justify-center">{activeFilters}</span>}
+          {view === "places" && activeFilters > 0 && <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#3A352F] text-white text-[9.5px] flex items-center justify-center">{activeFilters}</span>}
         </button>}
         <button
           data-tour="notes-new"
           onClick={onAdd}
           aria-label={view === "places" ? "Paste a TikTok, Instagram or Maps link" : `New ${addLabel.toLowerCase()}`}
-          className="h-10 pl-3 pr-4 rounded-full bg-[#2E2A27] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
+          className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
         >
           {view === "places"
             ? <><Link2 className="w-4 h-4" strokeWidth={2} /> Paste link</>
@@ -483,7 +483,7 @@ export default function NotesLanding({
             <ExampleCard tour="notes-checklists">
               <p className="font-heading text-[16px] text-foreground">Grocery run</p>
               <p className="font-body text-[11px] text-muted-foreground mt-0.5">1 of 4</p>
-              <div className="h-1 rounded-full bg-[#EFE9DF] overflow-hidden mt-2"><div className="h-full w-1/4 rounded-full bg-[#7D8A53]" /></div>
+              <div className="h-1 rounded-full bg-[#EFE9DF] overflow-hidden mt-2"><div className="h-full w-1/4 rounded-full bg-[#8F7E74]" /></div>
               <p className="font-body text-[12.5px] text-foreground mt-2">○ Eggs · ○ Spinach · ○ Oat milk</p>
             </ExampleCard>
           ) : recentChecklists.length === 0 ? (
@@ -589,7 +589,7 @@ export default function NotesLanding({
                     <button key={l} onClick={() => setSortNewest(v)} className={`px-3 py-1.5 rounded-full text-[12.5px] border ${sortNewest === v ? "bg-[#F3E8D6] text-[#8A5F27] border-[#E6D3B0]" : "border-border text-muted-foreground"}`}>{l}</button>
                   ))}
                 </div>
-                <button onClick={() => setFilterOpen(false)} className="w-full mt-5 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium">
+                <button onClick={() => setFilterOpen(false)} className="w-full mt-5 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium">
                   Show {filteredPlaces.length} {filteredPlaces.length === 1 ? "place" : "places"}
                 </button>
               </div>
@@ -685,7 +685,7 @@ export default function NotesLanding({
                       <span className="block font-body text-[14px] text-foreground truncate">{h.name || h.description}</span>
                       {h.secondary && <span className="block font-body text-[11.5px] text-muted-foreground truncate">{h.secondary}</span>}
                     </span>
-                    <span className="w-8 h-8 rounded-full bg-[#2E2A27] text-[#F7F3EC] flex items-center justify-center flex-shrink-0" aria-label={`Save ${h.name || "place"}`}>
+                    <span className="w-8 h-8 rounded-full bg-[#3A352F] text-[#FAF9F6] flex items-center justify-center flex-shrink-0" aria-label={`Save ${h.name || "place"}`}>
                       <Plus className="w-4 h-4" strokeWidth={2} />
                     </span>
                   </button>
@@ -703,7 +703,7 @@ export default function NotesLanding({
                     const on = (c === "Anywhere" && !scopeCity) || c === scopeCity;
                     return (
                       <button key={c} onClick={() => { setScope(c); setScopeOpen(false); }}
-                        className={`px-3 py-1.5 rounded-full text-[13px] border ${on ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-foreground"}`}>
+                        className={`px-3 py-1.5 rounded-full text-[13px] border ${on ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-foreground"}`}>
                         {c}
                       </button>
                     );

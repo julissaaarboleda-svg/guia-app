@@ -124,7 +124,7 @@ export async function exportResumePdf(resume, header, filename = "resume") {
   const W = 612, M = 54, CW = W - M * 2;
   let y = M;
   const need = (h) => { if (y + h > 792 - M) { doc.addPage(); y = M; } };
-  const text = (str, { size = 10.5, bold = false, color = "#2E2A27", indent = 0, gap = 3, font = "helvetica" } = {}) => {
+  const text = (str, { size = 10.5, bold = false, color = "#3A352F", indent = 0, gap = 3, font = "helvetica" } = {}) => {
     doc.setFont(font, bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(color);
     const lines = doc.splitTextToSize(str, CW - indent);
     lines.forEach((l) => { need(size * 1.3); doc.text(l, M + indent, y); y += size * 1.3; });
@@ -162,7 +162,7 @@ export async function exportLetterPdf(letter, header, filename = "cover-letter")
   doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor("#6B655D");
   const contact = [header.location, header.email, header.phone].filter(Boolean).join("  ·  ");
   if (contact) { doc.text(contact, M, y); y += 28; }
-  doc.setTextColor("#2E2A27"); doc.setFontSize(11);
+  doc.setTextColor("#3A352F"); doc.setFontSize(11);
   letter.split(/\n/).forEach((para) => {
     const lines = doc.splitTextToSize(para || " ", CW);
     lines.forEach((l) => { if (y > 792 - M) { doc.addPage(); y = M; } doc.text(l, M, y); y += 15; });

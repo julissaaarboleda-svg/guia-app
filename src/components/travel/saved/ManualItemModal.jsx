@@ -99,7 +99,7 @@ export default function ManualItemModal({ city, onClose, onAdd }) {
         <div className="flex gap-2 p-5 pt-3 border-t border-border">
           <button
             onClick={submit}
-            className="flex-1 flex items-center justify-center gap-1.5 bg-[#2E2A27] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+            className="flex-1 flex items-center justify-center gap-1.5 bg-[#3A352F] text-accent-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
           >
             <Check className="w-4 h-4" /> Add to wishlist
           </button>

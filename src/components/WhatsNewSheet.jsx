@@ -18,8 +18,8 @@ export default function WhatsNewSheet({ releases = RELEASES.slice(0, 1), onClose
 
   return createPortal(
     <div className={`fixed inset-0 z-[101] flex items-end sm:items-center justify-center transition-opacity duration-200 ${shown ? "opacity-100" : "opacity-0"}`}>
-      <div className="absolute inset-0 bg-[#2E2A27]/40" onClick={close} />
-      <div className={`relative w-full sm:max-w-md bg-[#F7F3EC] text-[#2E2A27] rounded-t-3xl sm:rounded-3xl px-5 pt-4 max-h-[85vh] overflow-y-auto transition-transform duration-200 ${shown ? "translate-y-0" : "translate-y-6"}`} style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
+      <div className="absolute inset-0 bg-[#3A352F]/40" onClick={close} />
+      <div className={`relative w-full sm:max-w-md bg-[#FAF9F6] text-[#3A352F] rounded-t-3xl sm:rounded-3xl px-5 pt-4 max-h-[85vh] overflow-y-auto transition-transform duration-200 ${shown ? "translate-y-0" : "translate-y-6"}`} style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         <div className="w-10 h-1 rounded-full bg-[#D9D0C3] mx-auto mb-3" />
         <div className="flex items-start justify-between">
           <p className="font-heading text-[23px]">What's new</p>
@@ -43,7 +43,7 @@ export default function WhatsNewSheet({ releases = RELEASES.slice(0, 1), onClose
             })}
           </div>
         ))}
-        <div className="flex justify-end mt-3"><button type="button" onClick={close} className="h-10 px-6 rounded-full bg-[#2E2A27] text-[#F7F3EC] text-[13.5px]">Got it</button></div>
+        <div className="flex justify-end mt-3"><button type="button" onClick={close} className="h-10 px-6 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13.5px]">Got it</button></div>
       </div>
     </div>,
     document.body

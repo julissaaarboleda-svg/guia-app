@@ -129,7 +129,7 @@ function FromPostBox({ onFilled }) {
       <div className="flex gap-1.5">
         <input value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} inputMode="url" placeholder="Paste a link" aria-label="Link to the post"
           className="flex-1 min-w-0 bg-card border border-border rounded-full px-3.5 py-2 text-[13px] outline-none focus:border-[#A7773F]" />
-        <button type="button" onClick={() => go()} disabled={busy || !url.trim()} className="rounded-full bg-[#2E2A27] text-white px-3.5 text-[13px] font-medium disabled:opacity-50 inline-flex items-center gap-1">
+        <button type="button" onClick={() => go()} disabled={busy || !url.trim()} className="rounded-full bg-[#3A352F] text-white px-3.5 text-[13px] font-medium disabled:opacity-50 inline-flex items-center gap-1">
           {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}{busy ? "Reading" : "Read"}
         </button>
       </div>
@@ -153,7 +153,7 @@ function Chips({ options, value, onChange, multi }) {
         const on = multi ? value.includes(v) : value === v;
         return (
           <button key={v} type="button" onClick={() => onChange(multi ? (on ? value.filter((x) => x !== v) : [...value, v]) : v)}
-            className={`px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card border-border text-muted-foreground"}`}>{l}</button>
+            className={`px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "bg-card border-border text-muted-foreground"}`}>{l}</button>
         );
       })}
     </div>
@@ -201,7 +201,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       footer={(
         <div className="flex gap-2">
           {editing && <button onClick={remove} disabled={busy} aria-label="Delete event" className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground"><Trash2 className="w-4 h-4" /></button>}
-          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : clashes.length ? "Save anyway" : "Save event"}</button>
+          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : clashes.length ? "Save anyway" : "Save event"}</button>
         </div>
       )}>
       <div className="grid grid-cols-5 gap-1.5 mb-3">
@@ -209,7 +209,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
           const on = (f.kind || "") === k;
           return (
             <button key={l} type="button" onClick={() => (["trip", "dinner", "party"].includes(k) ? onType?.(k, f.date) : setF((x) => ({ ...x, kind: k, ...(k === "birthday" ? { title: birthdayName(x.title), remind: x.remind || "day" } : {}) })))}
-              className={`rounded-xl py-2 flex flex-col items-center gap-0.5 text-[11px] border ${on ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "bg-card border-border text-muted-foreground"}`}>
+              className={`rounded-xl py-2 flex flex-col items-center gap-0.5 text-[11px] border ${on ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "bg-card border-border text-muted-foreground"}`}>
               <span className="text-[17px] leading-none" aria-hidden="true">{e}</span>{l}
             </button>
           );
@@ -261,14 +261,14 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
             onKeyDown={(e) => { if (e.key === "Enter") { const v = (f.linkDraft || "").trim(); if (/^https?:\/\/\S+\.\S+/i.test(v)) { setF((x) => ({ ...x, link: v, linkDraft: "" })); setLinkOpen(false); } } }}
             className={`${field} flex-1`} />
           <button type="button" onClick={() => { const v = (f.linkDraft || "").trim(); if (/^https?:\/\/\S+\.\S+/i.test(v)) { setF((x) => ({ ...x, link: v, linkDraft: "" })); setLinkOpen(false); } else setLinkOpen(false); }}
-            className="px-3.5 py-2.5 rounded-xl bg-[#2E2A27] text-white text-[13px] font-medium">Add</button>
+            className="px-3.5 py-2.5 rounded-xl bg-[#3A352F] text-white text-[13px] font-medium">Add</button>
         </div>
       ) : (
         <button type="button" onClick={() => setLinkOpen(true)} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[#A7773F]"><Link2 className="w-3.5 h-3.5" /> Add a link to the post</button>
       ))}
       {f.link && (
         <div className="flex items-center gap-2 bg-card border border-border rounded-xl px-3 py-2 mt-2 text-[12.5px]">
-          <Link2 className="w-3.5 h-3.5 text-[#A77C81] flex-shrink-0" />
+          <Link2 className="w-3.5 h-3.5 text-[#A8907F] flex-shrink-0" />
           <a href={f.link} target="_blank" rel="noopener noreferrer" className="flex-1 min-w-0 truncate text-muted-foreground">{/instagram\.com/i.test(f.link) ? "Saved Instagram post" : /tiktok\.com/i.test(f.link) ? "Saved TikTok" : "Saved link"}</a>
           <ExternalLink className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
           <button type="button" onClick={() => setF((x) => ({ ...x, link: "" }))} aria-label="Remove link" className="text-muted-foreground"><X className="w-3.5 h-3.5" /></button>
@@ -351,7 +351,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
     const n = found.length - off.size;
     return (
       <Sheet title={`Found ${found.length} ${found.length === 1 ? "event" : "events"}`} onClose={onClose}
-        footer={<button onClick={add} disabled={busy || !n} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Adding…" : `Add ${n} ${n === 1 ? "event" : "events"}`}</button>}>
+        footer={<button onClick={add} disabled={busy || !n} className="w-full bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Adding…" : `Add ${n} ${n === 1 ? "event" : "events"}`}</button>}>
         <p className="text-[12.5px] text-muted-foreground">Coming up in the next 3 months. Untick anything you don't need.</p>
         <ul className="mt-2">
           {found.map((e, i) => {
@@ -359,7 +359,7 @@ function ImportSheet({ hasFamily, groupLabel, onClose, onDone }) {
             return (
               <li key={i}>
                 <button type="button" onClick={() => setOff((s) => { const x = new Set(s); if (x.has(i)) x.delete(i); else x.add(i); return x; })} className="w-full flex items-center gap-3 py-2 border-t border-border/60 text-left">
-                  <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+                  <span className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${on ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
                   <span className="flex-1 min-w-0">
                     <span className={`block text-[13.5px] truncate ${on ? "text-foreground" : "text-muted-foreground"}`}>{e.kind === "birthday" ? `🎂 ${possessive(e.title)} birthday` : e.title}</span>
                     <span className="block text-[11.5px] text-muted-foreground">{fromIso(e.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}{e.time ? ` · ${clock(e.time)}` : ""}{e.repeat && e.repeat !== "none" ? ` · repeats ${e.every > 1 ? `every ${e.every} ${({ daily: "days", weekly: "weeks", monthly: "months", yearly: "years" })[e.repeat]}` : e.repeat}` : ""}</span>
@@ -442,7 +442,7 @@ function FamilySheet({ fam, onClose, onDone }) {
 
   return (
     <Sheet title={fam ? fam.name : "Start a group"} onClose={onClose}
-      footer={owner && canSave ? <button onClick={save} disabled={busy} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : fam ? "Save" : "Create group"}</button> : null}>
+      footer={owner && canSave ? <button onClick={save} disabled={busy} className="w-full bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : fam ? "Save" : "Create group"}</button> : null}>
       {!fam && <p className="text-[12.5px] text-muted-foreground">See everyone's week in one place: family, roommates, a book club. Each person decides which of their events the group sees.</p>}
       {owner && <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name it: family, roommates, book club…" className={`${field} mt-3`} />}
       {fam && (
@@ -468,7 +468,7 @@ function FamilySheet({ fam, onClose, onDone }) {
             return (
               <button key={f.id} type="button" onClick={() => setPicked((p) => (on ? p.filter((x) => x !== f.id) : [...p, f.id]))} className="w-full flex items-center gap-3 py-2 border-t border-border/60 text-left">
                 <Avatar person={f} size={28} /><span className="flex-1 text-[14px] text-foreground">{f.name}</span>
-                <span className={`w-5 h-5 rounded-full border flex items-center justify-center ${on ? "bg-[#7D8A53] border-[#7D8A53] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
+                <span className={`w-5 h-5 rounded-full border flex items-center justify-center ${on ? "bg-[#8F7E74] border-[#8F7E74] text-white" : "border-[#C9BBA8]"}`}>{on && <Check className="w-3 h-3" strokeWidth={3} />}</span>
               </button>
             );
           })}
@@ -540,7 +540,7 @@ function PartyStartSheet({ onClose, onNext }) {
   const [where, setWhere] = useState({ place_name: "", location: "" });
   return (
     <Sheet title="🎉 Plan a party" onClose={onClose}
-      footer={<button onClick={() => onNext({ name: name.trim(), address: [where.place_name, where.location].filter(Boolean).join(", "), place_id: where.place_id || "" })} disabled={!name.trim()} className="w-full bg-[#2E2A27] text-[#F7F3EC] py-3 rounded-full text-sm font-medium disabled:opacity-50">Next: date and guests</button>}>
+      footer={<button onClick={() => onNext({ name: name.trim(), address: [where.place_name, where.location].filter(Boolean).join(", "), place_id: where.place_id || "" })} disabled={!name.trim()} className="w-full bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">Next: date and guests</button>}>
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Mateo's 8th birthday party" className={field} autoFocus />
       <PlaceFields placeName={where.place_name || ""} address={where.location || ""} onChange={(p) => setWhere((x) => ({ ...x, ...p }))} />
       <p className="text-[12px] text-muted-foreground mt-2">Next you'll pick the date, invite people and start a party list they can help with.</p>
@@ -694,7 +694,7 @@ export default function CalendarPage() {
   const bdayCard = (it) => (
     <li key={it.key} className="mt-2">
       <div className="relative overflow-hidden rounded-2xl bg-[#F1E4E5] p-3.5">
-        <span className="absolute right-3 top-2 text-[10px] tracking-[3px] text-[#A77C81]/70" aria-hidden="true">✦ · ✧ · ✦</span>
+        <span className="absolute right-3 top-2 text-[10px] tracking-[3px] text-[#A8907F]/70" aria-hidden="true">✦ · ✧ · ✦</span>
         <button type="button" onClick={() => tap(it)} className="flex items-center gap-3 text-left w-full">
           <span className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-[20px] flex-shrink-0" aria-hidden="true">🎂</span>
           <span className="min-w-0">
@@ -703,7 +703,7 @@ export default function CalendarPage() {
           </span>
         </button>
         <div className="flex gap-2 mt-3">
-          <a href={smsTo(it.name)} className="flex-1 text-center bg-[#A77C81] text-white rounded-full py-2 text-[12.5px]">Text happy birthday</a>
+          <a href={smsTo(it.name)} className="flex-1 text-center bg-[#A8907F] text-white rounded-full py-2 text-[12.5px]">Text happy birthday</a>
           <button type="button" onClick={() => navigate(`/notes?gift=${encodeURIComponent(it.name)}`)} className="bg-white text-[#7E5358] rounded-full px-3.5 py-2 text-[12.5px]">Gift ideas</button>
         </div>
       </div>
@@ -728,7 +728,7 @@ export default function CalendarPage() {
         <div className="flex flex-wrap gap-1.5 pt-1">
           {/^https?:\/\//.test(e.link || "") && (
             <a href={e.link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] text-foreground">
-              <Link2 className="w-3.5 h-3.5 text-[#A77C81]" />{/instagram\.com/i.test(e.link) ? "Open Instagram post" : /tiktok\.com/i.test(e.link) ? "Open TikTok" : "Open link"}<ExternalLink className="w-3 h-3 text-muted-foreground" />
+              <Link2 className="w-3.5 h-3.5 text-[#A8907F]" />{/instagram\.com/i.test(e.link) ? "Open Instagram post" : /tiktok\.com/i.test(e.link) ? "Open TikTok" : "Open link"}<ExternalLink className="w-3 h-3 text-muted-foreground" />
             </a>
           )}
           <button type="button" onClick={() => setSheet({ kind: "event", initial: e })} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground"><Pencil className="w-3 h-3" /> Edit</button>
@@ -753,7 +753,7 @@ export default function CalendarPage() {
   const tint = (c) => `${c}22`;
   const pill = (it) => (
     <button key={it.key} type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post}
-      className="inline-flex items-center gap-1 max-w-full text-[11.5px] px-2 py-[3px] rounded-md mr-1 mb-1 truncate" style={{ background: tint(colorOf(it)), color: "#2E2A27" }}>
+      className="inline-flex items-center gap-1 max-w-full text-[11.5px] px-2 py-[3px] rounded-md mr-1 mb-1 truncate" style={{ background: tint(colorOf(it)), color: "#3A352F" }}>
       {it.busy && <Lock className="w-3 h-3 flex-shrink-0" />}
       <span className="truncate">{it.time ? `${clock(it.time).replace(":00", "").replace(" ", "").toLowerCase()} ` : ""}{it.title}</span>
     </button>
@@ -768,14 +768,14 @@ export default function CalendarPage() {
         <button onClick={() => step(1)} aria-label={mode === "week" ? "Next week" : "Next month"} className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:bg-secondary"><ChevronRight className="w-4 h-4" /></button>
         {!postsMode && <div className="ml-auto inline-flex bg-secondary rounded-full p-0.5 flex-shrink-0">
           {[["month", "Month"], ["week", "Week"]].map(([v, l]) => (
-            <button key={v} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-full text-[12px] ${mode === v ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>{l}</button>
+            <button key={v} onClick={() => setMode(v)} className={`px-3 py-1.5 rounded-full text-[12px] ${mode === v ? "bg-[#3A352F] text-[#FAF9F6]" : "text-muted-foreground"}`}>{l}</button>
           ))}
         </div>}
       </div>
 
       <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar">
         {[{ id: "mine", name: "Mine" }, { id: "posts", name: "Posts" }, ...joined].map((g) => (
-          <button key={g.id} data-tour={g.id === "posts" ? "cal-posts-chip" : undefined} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border inline-flex items-center gap-1 ${view === g.id ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-muted-foreground"}`}>{g.id === "posts" && <Camera className="w-3 h-3" />}{g.name}</button>
+          <button key={g.id} data-tour={g.id === "posts" ? "cal-posts-chip" : undefined} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border inline-flex items-center gap-1 ${view === g.id ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-muted-foreground"}`}>{g.id === "posts" && <Camera className="w-3 h-3" />}{g.name}</button>
         ))}
         <button onClick={() => setSheet({ kind: "family", fam: null })} className="px-3 py-1 rounded-full text-[12px] whitespace-nowrap border border-dashed border-[#C9BBA8] text-[#A7773F]">{joined.length ? "+ Group" : "+ Start a group"}</button>
         {fam && <button onClick={() => setSheet({ kind: "family", fam })} className="ml-auto px-2 text-[12px] whitespace-nowrap text-[#A7773F]">{fam.isOwner ? "Manage" : "Group"}</button>}
@@ -786,7 +786,7 @@ export default function CalendarPage() {
           <p className="text-[13.5px] text-foreground"><b className="font-medium">{(f.members.find((m) => m.id === f.owner) || {}).first || "A friend"}</b> added you to <b className="font-medium">{f.name}</b></p>
           <p className="text-[12px] text-muted-foreground mt-0.5">You'll see the group's calendar. Your events stay private unless you share them.</p>
           <div className="flex gap-2 mt-2.5">
-            <button onClick={async () => { await joinFamily(f.id, true).catch(() => {}); wantGroup.current = false; await loadGroups(); setView(f.id); }} className="flex-1 bg-[#2E2A27] text-[#F7F3EC] py-2 rounded-full text-[13px]">Join</button>
+            <button onClick={async () => { await joinFamily(f.id, true).catch(() => {}); wantGroup.current = false; await loadGroups(); setView(f.id); }} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2 rounded-full text-[13px]">Join</button>
             <button onClick={async () => { await joinFamily(f.id, false).catch(() => {}); loadGroups(); }} className="flex-1 border border-border py-2 rounded-full text-[13px] text-muted-foreground">Not now</button>
           </div>
         </div>
@@ -811,7 +811,7 @@ export default function CalendarPage() {
             {days.map((d) => {
               const ds = iso(d); const sel = ds === dayIso; const other = d.getMonth() !== day.getMonth();
               return (
-                <button key={ds} onClick={() => setDay(d)} className={`rounded-xl h-11 flex flex-col items-center pt-1 ${sel ? "bg-[#2E2A27] text-[#F7F3EC]" : ds === todayIso ? "bg-[#F3E7D8] text-foreground" : other ? "text-muted-foreground/40" : "text-foreground"}`}>
+                <button key={ds} onClick={() => setDay(d)} className={`rounded-xl h-11 flex flex-col items-center pt-1 ${sel ? "bg-[#3A352F] text-[#FAF9F6]" : ds === todayIso ? "bg-[#F3E7D8] text-foreground" : other ? "text-muted-foreground/40" : "text-foreground"}`}>
                   <span className="text-[13.5px]">{d.getDate()}</span>
                   {list.some((x) => x.date === ds && x.kind === "birthday")
                     ? <span className="text-[9px] leading-none mt-0.5" aria-label="Birthday">🎂</span>
@@ -866,11 +866,11 @@ export default function CalendarPage() {
 
       {postsMode ? (
       <div className="flex gap-2 mt-4" data-tour="cal-posts-add">
-        <button onClick={() => setSheet({ kind: "post", initial: { date: dayIso >= todayIso ? dayIso : "" } })} className="inline-flex items-center gap-1 bg-[#2E2A27] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add post</button>
+        <button onClick={() => setSheet({ kind: "post", initial: { date: dayIso >= todayIso ? dayIso : "" } })} className="inline-flex items-center gap-1 bg-[#3A352F] text-[#FAF9F6] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add post</button>
       </div>
       ) : (
       <div className="flex gap-2 mt-4">
-        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="inline-flex items-center gap-1 bg-[#2E2A27] text-[#F7F3EC] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add event</button>
+        <button onClick={() => setSheet({ kind: "event", initial: { date: dayIso, who: fam && meId ? [meId] : [] } })} className="inline-flex items-center gap-1 bg-[#3A352F] text-[#FAF9F6] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px] font-medium"><Plus className="w-3.5 h-3.5" /> Add event</button>
         <button onClick={() => setSheet({ kind: "import" })} className="inline-flex items-center gap-1 border border-border text-[#A7773F] pl-3 pr-3.5 py-1.5 rounded-full text-[12.5px]"><Download className="w-3.5 h-3.5" /> Import</button>
       </div>
       )}

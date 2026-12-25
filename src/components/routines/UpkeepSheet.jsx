@@ -21,8 +21,8 @@ export function Sheet({ label, onClose, children }) {
   return createPortal(
     <div className="fixed inset-0 z-[85]" role="dialog" aria-modal="true" aria-label={label}>
       <button type="button" aria-label="Close" onClick={close}
-        className={`absolute inset-0 bg-[#2E2A27]/30 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} />
-      <div className="absolute left-0 right-0 bottom-0 max-w-lg mx-auto bg-[#F7F3EC] rounded-t-[22px] border-t border-[#E4DCCF] max-h-[88vh] flex flex-col"
+        className={`absolute inset-0 bg-[#3A352F]/30 transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`} />
+      <div className="absolute left-0 right-0 bottom-0 max-w-lg mx-auto bg-[#FAF9F6] rounded-t-[22px] border-t border-[#E4DCCF] max-h-[88vh] flex flex-col"
         style={{ transform: shown ? `translateY(${drag}px)` : "translateY(100%)", transition: drag ? "none" : "transform 300ms cubic-bezier(.16,1,.3,1)", paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
         <div onTouchStart={(e) => { startY.current = e.touches[0].clientY; }}
           onTouchMove={(e) => { if (startY.current != null) setDrag(Math.max(0, e.touches[0].clientY - startY.current)); }}
@@ -37,7 +37,7 @@ export function Sheet({ label, onClose, children }) {
   );
 }
 
-const chip = (on) => `px-3.5 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#2E2A27] border-[#2E2A27] text-[#F7F3EC]" : "border-border text-muted-foreground"}`;
+const chip = (on) => `px-3.5 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground"}`;
 const FIELD = "w-full bg-card border border-border rounded-xl px-3 py-2.5 text-sm text-foreground outline-none focus:border-[#A7773F]";
 
 // The "Every [n] [unit]" picker, shared by the routine form and this sheet.
@@ -84,7 +84,7 @@ export default function UpkeepSheet({ item, onSave, onDelete, onClose }) {
             <button type="button" onClick={() => { if (!confirm("Delete this and its history?")) return; onDelete(item); close(); }}
               className="h-11 px-4 rounded-xl border border-border text-[#8F5F65] inline-flex items-center gap-1.5 text-[14px]"><Trash2 className="w-4 h-4" />Delete</button>
             <button type="button" disabled={!f.name.trim()} onClick={() => { onSave(item, { ...f, name: f.name.trim(), every: Number(f.every) || 1 }); setEditing(false); }}
-              className="flex-1 h-11 rounded-xl bg-[#2E2A27] text-[#F7F3EC] text-[14px] disabled:opacity-50">Save</button>
+              className="flex-1 h-11 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[14px] disabled:opacity-50">Save</button>
           </div>
         </div>
       ) : (
@@ -107,7 +107,7 @@ export default function UpkeepSheet({ item, onSave, onDelete, onClose }) {
               placeholder="Filter size, brand, who to call…" className={`${FIELD} mt-1 text-[13.5px] resize-none`} />
           </label>
           <div className="flex gap-2 mt-3">
-            <button type="button" onClick={() => act(markDone(item), close)} className="flex-1 h-11 rounded-xl bg-[#7D8A53] text-white text-[14px] font-medium">Mark done</button>
+            <button type="button" onClick={() => act(markDone(item), close)} className="flex-1 h-11 rounded-xl bg-[#8F7E74] text-white text-[14px] font-medium">Mark done</button>
             <button type="button" onClick={() => act(snooze(item), close)} className="flex-1 h-11 rounded-xl border border-[#CFC4B3] text-foreground text-[14px]">Snooze 1 week</button>
           </div>
           <button type="button" onClick={() => act(skip(item), close)} className="w-full py-2.5 text-[13px] text-[#A7773F]">Skip this time</button>

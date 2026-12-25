@@ -246,7 +246,7 @@ export default function Travel() {
             </button>
             <button
               onClick={() => setShowAdd(true)}
-              className="w-9 h-9 flex items-center justify-center rounded-full bg-[#2E2A27] text-[#F7F3EC] hover:opacity-90 transition-opacity"
+              className="w-9 h-9 flex items-center justify-center rounded-full bg-[#3A352F] text-[#FAF9F6] hover:opacity-90 transition-opacity"
             >
               <Plus className="w-[18px] h-[18px]" strokeWidth={1.8} />
             </button>
@@ -278,7 +278,7 @@ export default function Travel() {
             <p className="font-body text-[14px] text-muted-foreground max-w-xs mx-auto">
               Create your first journey and we'll compose a cover worthy of it.
             </p>
-            <button onClick={() => setShowAdd(true)} className="mt-5 inline-flex items-center gap-1.5 bg-[#2E2A27] text-[#F7F3EC] px-5 py-2.5 rounded-full text-[14px] font-medium hover:opacity-90 transition-opacity">
+            <button onClick={() => setShowAdd(true)} className="mt-5 inline-flex items-center gap-1.5 bg-[#3A352F] text-[#FAF9F6] px-5 py-2.5 rounded-full text-[14px] font-medium hover:opacity-90 transition-opacity">
               <Plus className="w-4 h-4" /> New Journey
             </button>
           </div>
@@ -323,7 +323,7 @@ export default function Travel() {
                       <div className="flex bg-[#ECE6DC] rounded-full p-[3px]" role="tablist">
                         {[["upcoming", "Upcoming", upcoming.length], ["past", "Past", pastAll.length]].map(([k, label, n]) => (
                           <button key={k} role="tab" aria-selected={moreTab === k} onClick={() => setMoreTab(k)}
-                            className={`px-3 py-1.5 rounded-full font-body text-[12.5px] transition-colors ${moreTab === k ? "bg-[#2E2A27] text-[#F7F3EC]" : "text-muted-foreground"}`}>
+                            className={`px-3 py-1.5 rounded-full font-body text-[12.5px] transition-colors ${moreTab === k ? "bg-[#3A352F] text-[#FAF9F6]" : "text-muted-foreground"}`}>
                             {label} · {n}
                           </button>
                         ))}

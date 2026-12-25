@@ -11,7 +11,7 @@ const INK_LABELS = [["gold", "Gold"], ["ivory", "Ivory"], ["charcoal", "Charcoal
 
 const Chip = ({ on, onClick, children }) => (
   <button type="button" onClick={onClick}
-    className={`px-3 py-1.5 rounded-full text-[12.5px] border whitespace-nowrap ${on ? "bg-[#2E2A27] text-[#F7F3EC] border-[#2E2A27]" : "border-border text-foreground"}`}>{children}</button>
+    className={`px-3 py-1.5 rounded-full text-[12.5px] border whitespace-nowrap ${on ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-foreground"}`}>{children}</button>
 );
 const Label = ({ children }) => <p className="font-body text-[11.5px] text-muted-foreground mb-1.5">{children}</p>;
 
@@ -127,7 +127,7 @@ export default function NotebookSheet({ notebook, userName, onClose, onSave, onD
             <div className="grid grid-cols-3 gap-2 mb-4">
               {[["lined", "Lined"], ["dots", "Dots"], ["blank", "Blank"]].map(([id, label]) => (
                 <button key={id} type="button" onClick={() => setPaper(id)}
-                  className={`rounded-xl border overflow-hidden text-[12px] ${paper === id ? "border-[#2E2A27] ring-1 ring-[#2E2A27]" : "border-border"}`}>
+                  className={`rounded-xl border overflow-hidden text-[12px] ${paper === id ? "border-[#3A352F] ring-1 ring-[#3A352F]" : "border-border"}`}>
                   <span className="block h-10" style={paperStyle(id, 200)} /><span className="block py-1">{label}</span>
                 </button>
               ))}
@@ -135,7 +135,7 @@ export default function NotebookSheet({ notebook, userName, onClose, onSave, onD
           </>
         )}
 
-        <button type="button" onClick={save} className="w-full bg-[#2E2A27] text-[#F7F3EC] rounded-full py-2.5 text-[14px] font-medium">{editing ? "Save" : "Create notebook"}</button>
+        <button type="button" onClick={save} className="w-full bg-[#3A352F] text-[#FAF9F6] rounded-full py-2.5 text-[14px] font-medium">{editing ? "Save" : "Create notebook"}</button>
         {editing && onDelete && (
           <button type="button" onClick={() => onDelete(notebook)} className="w-full mt-2 inline-flex items-center justify-center gap-2 py-2 text-[13px] text-[#9B4A4A]">
             <Trash2 className="w-4 h-4" /> Delete notebook (pages stay in your notes)

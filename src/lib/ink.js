@@ -5,7 +5,7 @@ import { getStroke } from "perfect-freehand";
 // same writing looks the same at any screen size and in the saved picture.
 // { id, tool: "pen" | "marker", color, size, pts: [[x, y, pressure], ...] }
 
-export const INK_COLORS = ["#2E2A27", "#A7773F", "#7D8A53", "#A77C81", "#5F7C8E", "#F7F3EC"];
+export const INK_COLORS = ["#3A352F", "#A7773F", "#7D8A53", "#A77C81", "#5F7C8E", "#FAF9F6"];
 export const INK_SIZES = { pen: [0.006, 0.009, 0.014], marker: [0.03, 0.045, 0.06] };
 
 const round = (v) => Math.round(v * 10000) / 10000;
@@ -44,7 +44,7 @@ export function drawStrokes(ctx, strokes, W, offsetY = 0) {
     ctx.save();
     ctx.translate(0, offsetY);
     ctx.globalAlpha = strokeOpacity(s);
-    ctx.fillStyle = s.color || "#2E2A27";
+    ctx.fillStyle = s.color || "#3A352F";
     ctx.fill(new Path2D(d));
     ctx.restore();
   }

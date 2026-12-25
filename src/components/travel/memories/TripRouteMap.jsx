@@ -13,7 +13,7 @@ export function loadLeaflet() {
 
     const style = document.createElement("style");
     style.textContent = `
-      .trip-map-label { background: #A7773F; color: #F7F3EC; border: none; border-radius: 20px; padding: 3px 9px; font-size: 11px; font-weight: 500; box-shadow: none; }
+      .trip-map-label { background: #A7773F; color: #FAF9F6; border: none; border-radius: 20px; padding: 3px 9px; font-size: 11px; font-weight: 500; box-shadow: none; }
       .trip-map-label::before { display: none; }
     `;
     document.head.appendChild(style);

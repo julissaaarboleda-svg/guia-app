@@ -73,7 +73,7 @@ export default function ProjectCollaborators({ open, onClose, collaborators, nam
                 placeholder="their@email.com"
                 className="flex-1 bg-muted border border-input rounded-lg px-3 py-2 text-sm outline-none focus:border-ring"
               />
-              <button onClick={submit} className="px-4 bg-[#2E2A27] text-[#F7F3EC] rounded-full text-sm font-medium">Add</button>
+              <button onClick={submit} className="px-4 bg-[#3A352F] text-[#FAF9F6] rounded-full text-sm font-medium">Add</button>
             </div>
           </>
         )}
