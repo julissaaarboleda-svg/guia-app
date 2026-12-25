@@ -83,7 +83,7 @@ export default function HealthTab({ onCount }) {
             {todayLog ? [todayLog.level != null ? feelName(todayLog.level) : "Logged", (todayLog.tags || []).slice(0, 2).join(", ").toLowerCase()].filter(Boolean).join(" · ") : "Feelings, symptoms, or anything you took"}
           </p>
         </div>
-        <button type="button" onClick={() => setFeelOpen({})} className="px-5 py-2.5 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[14px] flex-shrink-0">Log</button>
+        <button type="button" onClick={() => setFeelOpen({})} className="h-10 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px] font-medium flex-shrink-0 hover:opacity-90">Log</button>
       </div>
 
       {/* Today's supplements */}
