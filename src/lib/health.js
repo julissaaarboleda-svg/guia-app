@@ -140,3 +140,14 @@ export function summaryText(list, days, today = new Date()) {
   });
   return out.join("\n").trim();
 }
+
+// Supplement or medicine. Set on the routine as r.kind; otherwise guessed: anything taken
+// when needed, and inhalers, injections and sprays, are medicines; vitamins and the like are supplements.
+const SUPP_NAME = /vitamin|multivit|supplement|synbiotic|probiotic|prebiotic|collagen|magnesium|omega|fish oil|zinc|iron\b|biotin|creatine|melatonin|hyacera|turmeric|ashwagandha|elderberry|fiber|protein|electrolyte|calcium|b12|d3/i;
+export function medKind(r) {
+  if (r?.kind === "supplement" || r?.kind === "medicine") return r.kind;
+  if (r?.as_needed) return "medicine";
+  if (["inhaler", "injection", "spray", "drops"].includes(r?.med?.form)) return "medicine";
+  if (SUPP_NAME.test(String(r?.name || ""))) return "supplement";
+  return r?.med?.strength ? "medicine" : "supplement";
+}

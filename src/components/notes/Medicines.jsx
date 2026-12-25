@@ -4,7 +4,7 @@ import { Sheet } from "@/components/routines/UpkeepSheet";
 import { MedFields, CheckinFields, Switch } from "@/components/routines/HealthParts";
 import { ent } from "@/lib/freshEntities";
 import { SLOTS, DAY_LETTERS, scheduleLabel } from "@/lib/routines";
-import { medLabel, setOf } from "@/lib/health";
+import { medLabel, setOf, medKind } from "@/lib/health";
 import { toast } from "@/components/ui/use-toast";
 
 const label = "text-[10.5px] tracking-[0.13em] uppercase text-muted-foreground";
@@ -14,9 +14,10 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 
 // Add or edit one medicine or supplement. Saved as a Routine of type "supplements", so
 // daily ones keep their check-offs and streaks, and as-needed ones keep their logs.
-export function MedEditor({ routine, onClose, onSaved }) {
+export function MedEditor({ routine, kind: startKind, onClose, onSaved }) {
   const r = routine || {};
   const [name, setName] = useState(r.name || "");
+  const [kind, setKind] = useState(r.id ? medKind(r) : startKind || "supplement");
   const [asNeeded, setAsNeeded] = useState(!!r.as_needed);
   const [med, setMed] = useState(r.med || { form: "capsule", dose: 1, dose_unit: "capsules" });
   const [slot, setSlot] = useState(r.slot && r.slot !== "home" ? r.slot : "morning");
@@ -29,7 +30,7 @@ export function MedEditor({ routine, onClose, onSaved }) {
     if (!name.trim()) { toast({ title: "Give it a name first." }); return; }
     setBusy(true);
     const patch = {
-      name: name.trim(), type: "supplements", med, as_needed: asNeeded,
+      name: name.trim(), type: "supplements", kind, med, as_needed: asNeeded,
       slot: asNeeded ? "anytime" : slot, days: asNeeded ? null : days,
       checkin: asNeeded && ask ? checkin : asNeeded ? null : r.checkin || null,
     };
@@ -60,6 +61,12 @@ export function MedEditor({ routine, onClose, onSaved }) {
           </div>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Magnesium" className={FIELD} />
           <input value={med.generic || ""} onChange={(e) => setMed((m) => ({ ...m, generic: e.target.value }))} placeholder="Generic name (optional), e.g. albuterol" className={`${FIELD} mt-2 text-[13px] py-2`} />
+
+          <p className={`${label} mt-4 mb-2`}>Type</p>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setKind("supplement")} className={pill(kind === "supplement")}>Supplement</button>
+            <button type="button" onClick={() => setKind("medicine")} className={pill(kind === "medicine")}>Medicine</button>
+          </div>
 
           <p className={`${label} mt-4 mb-2`}>How you take it</p>
           <div className="flex gap-2">
@@ -105,8 +112,8 @@ export function MedEditor({ routine, onClose, onSaved }) {
 
 // Every medicine and supplement, daily and as needed.
 export function MedsSheet({ meds, onClose, onEdit, onAdd }) {
-  const daily = meds.filter((r) => !r.as_needed);
-  const needed = meds.filter((r) => r.as_needed);
+  const daily = meds.filter((r) => medKind(r) === "supplement");
+  const needed = meds.filter((r) => medKind(r) === "medicine");
   const Row = ({ r, sub }) => (
     <button type="button" onClick={() => onEdit(r)} className="w-full flex items-center gap-3 py-2.5 border-t border-border/60 first:border-t-0 text-left">
       <span className="flex-1 min-w-0">
@@ -124,15 +131,15 @@ export function MedsSheet({ meds, onClose, onEdit, onAdd }) {
             <h2 className="flex-1 font-heading text-[22px] text-foreground">My medicines</h2>
             <button type="button" onClick={close} aria-label="Close" className="p-1 -mr-1 text-muted-foreground"><X className="w-5 h-5" strokeWidth={1.5} /></button>
           </div>
-          <p className={`${label} mb-1.5`}>Every day</p>
+          <p className={`${label} mb-1.5`}>Supplements</p>
           <div className="bg-card border border-border rounded-2xl px-3.5">
-            {daily.length ? daily.map((r) => <Row key={r.id} r={r} sub={[medLabel(r.med), SLOTS.find(([k]) => k === r.slot)?.[1], r.days?.length ? scheduleLabel(r) : ""].filter(Boolean).join(" · ") || "Every day"} />)
+            {daily.length ? daily.map((r) => <Row key={r.id} r={r} sub={[medLabel(r.med), r.as_needed ? "when needed" : SLOTS.find(([k]) => k === r.slot)?.[1], !r.as_needed && r.days?.length ? scheduleLabel(r) : ""].filter(Boolean).join(" · ") || "Every day"} />)
               : <p className="py-3 text-[13px] text-muted-foreground">None yet.</p>}
           </div>
-          <p className={`${label} mt-4 mb-1.5`}>When needed</p>
+          <p className={`${label} mt-4 mb-1.5`}>Medicines</p>
           <div className="bg-card border border-border rounded-2xl px-3.5">
-            {needed.length ? needed.map((r) => <Row key={r.id} r={r} sub={[medLabel(r.med), r.checkin ? "asks how it felt" : ""].filter(Boolean).join(" · ") || "As needed"} />)
-              : <p className="py-3 text-[13px] text-muted-foreground">None yet. Add an inhaler or anything you take now and then.</p>}
+            {needed.length ? needed.map((r) => <Row key={r.id} r={r} sub={[medLabel(r.med), r.as_needed ? "when needed" : SLOTS.find(([k]) => k === r.slot)?.[1], r.checkin ? "asks how it felt" : ""].filter(Boolean).join(" · ")} />)
+              : <p className="py-3 text-[13px] text-muted-foreground">None yet. Add an inhaler or a prescription.</p>}
           </div>
           <button type="button" onClick={() => { close(); setTimeout(onAdd, 280); }} className="mt-4 w-full h-11 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[14px] inline-flex items-center justify-center gap-1"><Plus className="w-4 h-4" />Add a medicine or supplement</button>
         </div>

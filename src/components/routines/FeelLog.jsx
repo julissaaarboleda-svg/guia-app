@@ -28,7 +28,7 @@ export function useFeelLogs() {
 }
 
 // ---- the log sheet -------------------------------------------------------------------------
-export function FeelSheet({ routines: given, logs = [], initialLevel = null, onClose, onSaved }) {
+export function FeelSheet({ routines: given, logs = [], initialLevel = null, preselect = null, onClose, onSaved }) {
   const [routines, setRoutines] = useState(given || []);
   useEffect(() => { if (!given) ent.Routine.list().then((l) => setRoutines(l || [])).catch(() => {}); }, [given]);
 
@@ -42,6 +42,13 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
   const [busy, setBusy] = useState(false);
 
   const yours = yoursOf(routines);
+  // Opened from a medicine's Log button: start with it picked.
+  const [didPick, setDidPick] = useState(false);
+  useEffect(() => {
+    if (didPick || !preselect) return;
+    const r = routines.find((x) => x.id === preselect);
+    if (r) { setDidPick(true); pickYours(r); }
+  }, [routines, preselect, didPick]);
   const usedBefore = useMemo(() => {
     const known = new Set([...yours.map((r) => r.name.toLowerCase()), ...COMMON_MEDS.map((m) => m.name.toLowerCase())]);
     const out = [];

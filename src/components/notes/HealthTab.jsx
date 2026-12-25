@@ -5,7 +5,7 @@ import { ent } from "@/lib/freshEntities";
 import { useAuth } from "@/lib/AuthContext";
 import { dayKey, isScheduled, stepsFor, completeOn, setAllToday, streaks, SLOTS } from "@/lib/routines";
 import { typeOf } from "@/lib/routineTypes";
-import { whenLabel, medLabel, levelLabel, doseText } from "@/lib/health";
+import { whenLabel, medLabel, levelLabel, doseText, weekCount, medKind } from "@/lib/health";
 import { feelName, tookText, feelDay } from "@/lib/feel";
 import HealthExport from "@/components/routines/HealthExport";
 import { FeelSheet, FeelHistory, useFeelLogs } from "@/components/routines/FeelLog";
@@ -28,7 +28,9 @@ export default function HealthTab({ onCount }) {
   const [medsOpen, setMedsOpen] = useState(false);
   const [editing, setEditing] = useState(null); // a routine, or {} for a new one
   // Sections fold; the choice is remembered on this device.
-  const [todayOpen, setTodayOpen] = useState(() => { try { return localStorage.getItem("guia.health.today") !== "closed"; } catch { return true; } });
+  const openPref = (k) => { try { return localStorage.getItem(`guia.health.${k}`) !== "closed"; } catch { return true; } };
+  const [suppOpen, setSuppOpen] = useState(() => openPref("supp"));
+  const [medOpen, setMedOpen] = useState(() => openPref("med"));
   const [recentOpen, setRecentOpen] = useState(() => { try { return localStorage.getItem("guia.health.recent") !== "closed"; } catch { return true; } });
   const [moreRecent, setMoreRecent] = useState(false);
   const flip = (key, v, set) => { set(v); try { localStorage.setItem(key, v ? "open" : "closed"); } catch { /* ignore */ } };
@@ -42,8 +44,11 @@ export default function HealthTab({ onCount }) {
   const daily = meds.filter((r) => !r.as_needed);
   const asNeeded = meds.filter((r) => r.as_needed);
   const order = (r) => SLOTS.findIndex(([k]) => k === r.slot);
-  const due = daily.filter((r) => isScheduled(r) && stepsFor(r).length).sort((a, b) => order(a) - order(b));
-  const doneCount = due.filter((r) => completeOn(r, today)).length;
+  const dueOf = (list) => list.filter((r) => isScheduled(r) && stepsFor(r).length).sort((a, b) => order(a) - order(b));
+  const supps = meds.filter((r) => medKind(r) === "supplement");
+  const medsOnly = meds.filter((r) => medKind(r) === "medicine");
+  const dueSupp = dueOf(supps);
+  const dueMed = dueOf(daily.filter((r) => medKind(r) === "medicine"));
   const todayLog = logs.find((l) => feelDay(l) === today);
 
   const tick = async (r) => {
@@ -104,41 +109,62 @@ export default function HealthTab({ onCount }) {
         </DropdownMenu>
       </div>
 
-      {/* Today's supplements */}
-      <section>
-        <div className="flex items-center mb-2">
-          <button type="button" onClick={() => flip("guia.health.today", !todayOpen, setTodayOpen)} aria-expanded={todayOpen} className="flex-1 flex items-center gap-1.5 text-left">
-            <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${todayOpen ? "" : "-rotate-90"}`} />
-            <span className={label}>Supplements & meds{due.length ? ` · ${doneCount} of ${due.length} today` : ""}</span>
-          </button>
-          <button type="button" onClick={() => setEditing({})} className="text-[12px] text-[#A7773F]">+ Add</button>
-        </div>
-        {!todayOpen ? null : due.length ? (
-          <div className="rounded-2xl border border-border bg-card px-3.5">
-            {due.map((r, i) => {
-              const fin = completeOn(r, today); const s = streaks(r).current;
-              const sub = [r.med?.dose ? doseText(r.med.dose, r.med.dose_unit) : medLabel(r.med), SLOTS.find(([k]) => k === r.slot)?.[1]?.toLowerCase()].filter(Boolean).join(" · ");
-              return (
-                <div key={r.id} className={`flex items-center gap-3 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
-                  <button type="button" onClick={() => tick(r)} aria-label={fin ? `Undo ${r.name}` : `Took ${r.name}`}
-                    className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${fin ? "bg-[#8F7E74]" : "border-[1.5px] border-[#C6B3A2]"}`}>
-                    {fin && <Check className="w-4 h-4 text-white" strokeWidth={2.4} />}
-                  </button>
-                  <button type="button" onClick={() => setEditing(r)} className="flex-1 min-w-0 text-left">
-                    <span className={`block text-[14px] truncate ${fin ? "text-muted-foreground" : "text-foreground"}`}>{r.name}</span>
-                    {sub && <span className="block text-[11.5px] text-muted-foreground truncate">{sub}</span>}
-                  </button>
-                  {s > 0 && <span className="text-[11px] text-[#8F7E74] inline-flex items-center gap-0.5"><Flame className="w-3 h-3" strokeWidth={2} />{s}</span>}
-                </div>
-              );
-            })}
-          </div>
-        ) : loaded && (
-          <button type="button" onClick={() => setEditing({})} className="w-full rounded-2xl border border-dashed border-border bg-card px-4 py-4 text-left text-[13px] text-muted-foreground">
-            <Pill className="w-4 h-4 inline -mt-0.5 mr-1.5 text-[#A7773F]" strokeWidth={1.6} />{daily.length ? "Nothing due today." : "Add the supplements or meds you take every day to check them off here."}
-          </button>
-        )}
-      </section>
+      {/* Supplements, then medicines (daily ones to check off, as-needed ones to log) */}
+      {[
+        { key: "supp", title: "Supplements", items: dueSupp, extra: asNeeded.filter((r) => medKind(r) === "supplement"), open: suppOpen, setOpen: setSuppOpen, empty: "Add the vitamins and supplements you take to check them off here.", hasAny: supps.length > 0 },
+        { key: "med", title: "Medicines", items: dueMed, extra: asNeeded.filter((r) => medKind(r) === "medicine"), open: medOpen, setOpen: setMedOpen, empty: "Add a medicine you take every day, or one you take when needed, like an inhaler.", hasAny: medsOnly.length > 0 },
+      ].map((sec) => {
+        const done = sec.items.filter((r) => completeOn(r, today)).length;
+        return (
+          <section key={sec.key}>
+            <div className="flex items-center mb-2">
+              <button type="button" onClick={() => flip(`guia.health.${sec.key}`, !sec.open, sec.setOpen)} aria-expanded={sec.open} className="flex-1 flex items-center gap-1.5 text-left">
+                <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${sec.open ? "" : "-rotate-90"}`} />
+                <span className={label}>{sec.title}{sec.items.length ? ` · ${done} of ${sec.items.length} today` : ""}</span>
+              </button>
+              <button type="button" onClick={() => setEditing({ kind: sec.key === "med" ? "medicine" : "supplement" })} className="text-[12px] text-[#A7773F]">+ Add</button>
+            </div>
+            {!sec.open ? null : sec.items.length || (sec.extra || []).length ? (
+              <div className="rounded-2xl border border-border bg-card px-3.5">
+                {sec.items.map((r, i) => {
+                  const fin = completeOn(r, today); const st = streaks(r).current;
+                  const sub = [r.med?.dose ? doseText(r.med.dose, r.med.dose_unit) : medLabel(r.med), SLOTS.find(([k]) => k === r.slot)?.[1]?.toLowerCase()].filter(Boolean).join(" · ");
+                  return (
+                    <div key={r.id} className={`flex items-center gap-3 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
+                      <button type="button" onClick={() => tick(r)} aria-label={fin ? `Undo ${r.name}` : `Took ${r.name}`}
+                        className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${fin ? "bg-[#8F7E74]" : "border-[1.5px] border-[#C6B3A2]"}`}>
+                        {fin && <Check className="w-4 h-4 text-white" strokeWidth={2.4} />}
+                      </button>
+                      <button type="button" onClick={() => setEditing(r)} className="flex-1 min-w-0 text-left">
+                        <span className={`block text-[14px] truncate ${fin ? "text-muted-foreground" : "text-foreground"}`}>{r.name}</span>
+                        {sub && <span className="block text-[11.5px] text-muted-foreground truncate">{sub}</span>}
+                      </button>
+                      {st > 0 && <span className="text-[11px] text-[#8F7E74] inline-flex items-center gap-0.5"><Flame className="w-3 h-3" strokeWidth={2} />{st}</span>}
+                    </div>
+                  );
+                })}
+                {(sec.extra || []).map((r, i) => {
+                  const last = (r.entries || [])[0]; const wk = weekCount(r);
+                  return (
+                    <div key={r.id} className={`flex items-center gap-3 py-2.5 ${i || sec.items.length ? "border-t border-border/70" : ""}`}>
+                      <span className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-[#F3EDE6] text-[#A7773F]"><Pill className="w-3.5 h-3.5" strokeWidth={1.8} /></span>
+                      <button type="button" onClick={() => setEditing(r)} className="flex-1 min-w-0 text-left">
+                        <span className="block text-[14px] text-foreground truncate">{r.name}</span>
+                        <span className="block text-[11.5px] text-muted-foreground truncate">{["When needed", last ? `last ${whenLabel(last.at).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")}` : "", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</span>
+                      </button>
+                      <button type="button" onClick={() => setFeelOpen({ pick: r.id })} aria-label={`Log ${r.name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border border-[#C6B3A2] text-foreground flex-shrink-0">Log</button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : loaded && (
+              <button type="button" onClick={() => setEditing({ kind: sec.key === "med" ? "medicine" : "supplement" })} className="w-full rounded-2xl border border-dashed border-border bg-card px-4 py-3.5 text-left text-[13px] text-muted-foreground">
+                {sec.hasAny ? "Nothing due today." : sec.empty}
+              </button>
+            )}
+          </section>
+        );
+      })}
 
       {/* Recent */}
       {recent.length > 0 && (
@@ -192,11 +218,11 @@ export default function HealthTab({ onCount }) {
       )}
 
 
-      {feelOpen && <FeelSheet routines={routines} logs={logs} initialLevel={feelOpen.level ?? null} onClose={() => setFeelOpen(null)} onSaved={() => { loadFeel(); loadR(); }} />}
+      {feelOpen && <FeelSheet routines={routines} logs={logs} initialLevel={feelOpen.level ?? null} preselect={feelOpen.pick || null} onClose={() => setFeelOpen(null)} onSaved={() => { loadFeel(); loadR(); }} />}
       {hist && <FeelHistory logs={logs} meds={asNeeded} onClose={() => setHist(false)} onLog={() => setFeelOpen({})} onExport={() => setExportOpen(true)} onDelete={delFeel} onDeleteEntry={delEntry} />}
       {exportOpen && <HealthExport who={user?.full_name || ""} logs={logs} routines={meds} onClose={() => setExportOpen(false)} />}
       {medsOpen && <MedsSheet meds={meds} onClose={() => setMedsOpen(false)} onEdit={(r) => { setMedsOpen(false); setTimeout(() => setEditing(r), 280); }} onAdd={() => setEditing({})} />}
-      {editing && <MedEditor routine={editing.id ? editing : null} onClose={() => setEditing(null)} onSaved={loadR} />}
+      {editing && <MedEditor routine={editing.id ? editing : null} kind={editing.kind} onClose={() => setEditing(null)} onSaved={loadR} />}
     </div>
   );
 }
