@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Flame, Trash2, Pill, Download, MoreVertical } from "lucide-react";
+import { Check, Flame, Trash2, Pill, Download, MoreVertical, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ent } from "@/lib/freshEntities";
 import { useAuth } from "@/lib/AuthContext";
@@ -27,6 +27,11 @@ export default function HealthTab({ onCount }) {
   const [exportOpen, setExportOpen] = useState(false);
   const [medsOpen, setMedsOpen] = useState(false);
   const [editing, setEditing] = useState(null); // a routine, or {} for a new one
+  // Sections fold; the choice is remembered on this device.
+  const [todayOpen, setTodayOpen] = useState(() => { try { return localStorage.getItem("guia.health.today") !== "closed"; } catch { return true; } });
+  const [recentOpen, setRecentOpen] = useState(() => { try { return localStorage.getItem("guia.health.recent") !== "closed"; } catch { return true; } });
+  const [moreRecent, setMoreRecent] = useState(false);
+  const flip = (key, v, set) => { set(v); try { localStorage.setItem(key, v ? "open" : "closed"); } catch { /* ignore */ } };
 
   const loadR = () => ent.Routine.list().then((l) => setRoutines(l || [])).catch(() => {}).finally(() => setLoaded(true));
   useEffect(() => { loadR(); }, []);
@@ -72,7 +77,8 @@ export default function HealthTab({ onCount }) {
   const recent = [
     ...logs.slice(0, 20).map((l) => ({ at: l.at, l })),
     ...asNeeded.flatMap((r) => (r.entries || []).slice(0, 10).filter((e) => !(e.from_feel && feelIds.has(e.from_feel))).map((e) => ({ at: e.at, r, e }))),
-  ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 6);
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 10);
+  const shown = moreRecent ? recent : recent.slice(0, 3);
 
   return (
     <div className="space-y-5">
@@ -101,10 +107,13 @@ export default function HealthTab({ onCount }) {
       {/* Today's supplements */}
       <section>
         <div className="flex items-center mb-2">
-          <p className={`${label} flex-1`}>Today{due.length ? ` · ${doneCount} of ${due.length}` : ""}</p>
+          <button type="button" onClick={() => flip("guia.health.today", !todayOpen, setTodayOpen)} aria-expanded={todayOpen} className="flex-1 flex items-center gap-1.5 text-left">
+            <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${todayOpen ? "" : "-rotate-90"}`} />
+            <span className={label}>Supplements & meds{due.length ? ` · ${doneCount} of ${due.length} today` : ""}</span>
+          </button>
           <button type="button" onClick={() => setEditing({})} className="text-[12px] text-[#A7773F]">+ Add</button>
         </div>
-        {due.length ? (
+        {!todayOpen ? null : due.length ? (
           <div className="rounded-2xl border border-border bg-card px-3.5">
             {due.map((r, i) => {
               const fin = completeOn(r, today); const s = streaks(r).current;
@@ -135,11 +144,14 @@ export default function HealthTab({ onCount }) {
       {recent.length > 0 && (
         <section>
           <div className="flex items-center mb-2">
-            <p className={`${label} flex-1`}>Recent</p>
+            <button type="button" onClick={() => flip("guia.health.recent", !recentOpen, setRecentOpen)} aria-expanded={recentOpen} className="flex-1 flex items-center gap-1.5 text-left">
+              <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${recentOpen ? "" : "-rotate-90"}`} />
+              <span className={label}>Recent</span>
+            </button>
             <button type="button" onClick={() => setHist(true)} className="text-[12px] text-[#A7773F]">See all</button>
           </div>
-          <div className="rounded-2xl border border-border bg-card px-3.5">
-            {recent.map((x, i) => (
+          {recentOpen && <div className="rounded-2xl border border-border bg-card px-3.5">
+            {shown.map((x, i) => (
               <div key={x.l ? `f-${x.l.id}` : `m-${x.e.id}`} className={`flex items-start gap-2 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
                 <div className="flex-1 min-w-0 text-[13px]">
                   <p className="text-[11.5px] text-muted-foreground">{whenLabel(x.at)}</p>
@@ -170,7 +182,12 @@ export default function HealthTab({ onCount }) {
                 <button type="button" onClick={() => (x.l ? delFeel(x.l) : delEntry(x.r, x.e))} aria-label="Delete" className="p-1 text-muted-foreground"><Trash2 className="w-4 h-4" strokeWidth={1.4} /></button>
               </div>
             ))}
-          </div>
+            {recent.length > 3 && (
+              <button type="button" onClick={() => setMoreRecent((v) => !v)} className="w-full border-t border-border/70 py-2.5 text-[12.5px] text-[#A7773F]">
+                {moreRecent ? "Show less" : `Show ${recent.length - 3} more`}
+              </button>
+            )}
+          </div>}
         </section>
       )}
 
