@@ -9,7 +9,7 @@ export const isSampleMode = () => { try { return localStorage.getItem(SAMPLE_MOD
 export const setSampleMode = (on) => { try { on ? localStorage.setItem(SAMPLE_MODE_KEY, "1") : localStorage.removeItem(SAMPLE_MODE_KEY); } catch { /* ignore */ } };
 
 // Every entity type sample data can touch (used by Clear).
-export const SAMPLE_ENTITIES = ["Routine", "Task", "Goal", "Note", "Folder", "Project", "Trip", "FinanceItem", "BudgetBucket", "MonthlyIncome", "SpendingStatement", "CreditDoc", "CreditCase", "Business", "BusinessEntry", "BusinessGoal", "CareerEntry"];
+export const SAMPLE_ENTITIES = ["Routine", "Task", "Goal", "Note", "Folder", "Project", "Trip", "FinanceItem", "BudgetBucket", "MonthlyIncome", "SpendingStatement", "CreditDoc", "CreditCase", "Business", "BusinessEntry", "BusinessGoal", "CareerEntry", "CalEvent", "SavedPlace", "Upkeep"];
 
 const pad = (n) => String(n).padStart(2, "0");
 const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -205,11 +205,46 @@ function build(today = new Date()) {
     { entry_type: "certification", title: "Project Management Professional (PMP)", company: "", start_date: "2022-09-01" },
   ];
 
+  // Calendar: a full-looking week and month, plus birthdays (they repeat every year).
+  const ev = (title, n, time, end_time, extra = {}) => ({ kind: "", title, date: k(n), time, end_time, location: "", place_name: "", place_id: "", repeat: "none", every: 1, who: [], visibility: "private", until: "", skip: [], notes: "", link: "", ...extra });
+  const bday = (title, n, born_year) => ({ kind: "birthday", title, date: k(n), time: "", end_time: "", repeat: "yearly", every: 1, born_year, remind: "day", remind_set: true, visibility: "private", who: [], location: "", place_name: "" });
+  const calendar = [
+    ev("Team check-in", 0, "09:30", "10:00", { repeat: "weekly" }),
+    ev("Lunch with Ana", 0, "12:30", "13:30", { place_name: "Common Bond Café" }),
+    ev("Pilates", 1, "18:00", "19:00", { repeat: "weekly" }),
+    ev("Dentist", 2, "08:15", "09:00", { notes: "Bring the new insurance card." }),
+    ev("Client call: Bloom Studio", 3, "14:00", "14:45"),
+    ev("Farmers market", 5, "", "", { repeat: "weekly" }),
+    ev("Family dinner", 6, "18:30", "20:30", { visibility: "family" }),
+    ev("Quarterly review", 9, "10:00", "11:30"),
+    ev("Hair appointment", 11, "11:00", "12:30"),
+    ev("Book club", 14, "19:00", "21:00", { repeat: "monthly" }),
+    ev("Lisbon trip", 24, "", "", { notes: "Flight leaves at 6:40 PM." }),
+  ];
+  const birthdays = [
+    bday("Mom", 4, 1962), bday("Sofia", 12, 1994), bday("Daniel", 27, 1990), bday("Grandma Rosa", 41, 1940), bday("Lucas", -9, 2016),
+  ];
+
+  const places = [
+    { name: "Common Bond Café", type: "Café", address: "Houston, TX", notes: "Best almond croissant. Go early on Saturdays.", visited: true, rating: 5, visited_on: k(-12) },
+    { name: "Museum of Fine Arts", type: "Museum", address: "Houston, TX", notes: "Free on Thursdays.", visited: false, rating: 0 },
+    { name: "Time Out Market Lisboa", type: "Food hall", address: "Lisbon, Portugal", notes: "For the trip: try the custard tarts.", visited: false, rating: 0 },
+    { name: "Hermann Park", type: "Park", address: "Houston, TX", notes: "Sunday walks by the lake.", visited: true, rating: 4, visited_on: k(-30) },
+  ].map((x) => ({ place_id: null, maps_url: null, photo_url: null, photo_credit: null, source_kind: "", source_url: null, website_url: null, instagram_url: null, tiktok_url: null, ...x }));
+
+  const upkeep = [
+    { name: "Change the AC filter", area: "home", every: 3, unit: "month", next_due: k(6), last_done: k(-84), notes: "", history: [k(-84)] },
+    { name: "Deep clean the fridge", area: "home", every: 1, unit: "month", next_due: k(-1), last_done: k(-31), notes: "", history: [k(-31)] },
+    { name: "Dentist cleaning", area: "me", every: 6, unit: "month", next_due: k(2), last_done: k(-180), notes: "", history: [k(-180)] },
+    { name: "Car oil change", area: "home", every: 4, unit: "month", next_due: k(20), last_done: k(-100), notes: "", history: [k(-100)] },
+  ];
+
   const tag = (list) => list.map((x) => ({ ...x, ...S }));
   return {
     Routine: tag(routines), Task: tag(tasks), Goal: tag(goals), Note: tag(notes), Project: tag(projects), Trip: tag(trips),
     FinanceItem: tag(finance), BudgetBucket: tag(buckets), MonthlyIncome: tag(income), SpendingStatement: tag(statements),
     CreditDoc: tag(credit), CareerEntry: tag(career),
+    CalEvent: tag([...calendar, ...birthdays]), SavedPlace: tag(places), Upkeep: tag(upkeep),
     _business: { ...business, ...S }, BusinessEntry: tag(bizEntries), BusinessGoal: tag(bizGoals),
   };
 }
