@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { FileText, Check, Flame, Trash2, Pill } from "lucide-react";
+import { Check, Flame, Trash2, Pill, Download, MoreVertical } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ent } from "@/lib/freshEntities";
 import { useAuth } from "@/lib/AuthContext";
 import { dayKey, isScheduled, stepsFor, completeOn, setAllToday, streaks, SLOTS } from "@/lib/routines";
@@ -84,6 +85,17 @@ export default function HealthTab({ onCount }) {
           </p>
         </div>
         <button type="button" onClick={() => setFeelOpen({})} className="h-10 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px] font-medium flex-shrink-0 hover:opacity-90">Log</button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="p-2 -mr-2 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-lg transition-colors" aria-label="Health actions">
+              <MoreVertical className="w-5 h-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48 rounded-lg">
+            <DropdownMenuItem onClick={() => setMedsOpen(true)} className="gap-2 cursor-pointer"><Pill className="w-4 h-4" /> My medicines</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setExportOpen(true)} className="gap-2 cursor-pointer"><Download className="w-4 h-4" /> Export PDF</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Today's supplements */}
@@ -162,10 +174,6 @@ export default function HealthTab({ onCount }) {
         </section>
       )}
 
-      <div className="flex gap-2">
-        <button type="button" onClick={() => setMedsOpen(true)} className="flex-1 h-11 rounded-full border border-border bg-card text-[13.5px] text-foreground">My medicines</button>
-        <button type="button" onClick={() => setExportOpen(true)} className="flex-1 h-11 rounded-full border border-border bg-card text-[13.5px] text-foreground inline-flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" strokeWidth={1.6} />Export</button>
-      </div>
 
       {feelOpen && <FeelSheet routines={routines} logs={logs} initialLevel={feelOpen.level ?? null} onClose={() => setFeelOpen(null)} onSaved={() => { loadFeel(); loadR(); }} />}
       {hist && <FeelHistory logs={logs} meds={asNeeded} onClose={() => setHist(false)} onLog={() => setFeelOpen({})} onExport={() => setExportOpen(true)} onDelete={delFeel} onDeleteEntry={delEntry} />}

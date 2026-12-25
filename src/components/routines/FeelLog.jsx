@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { X, Heart, Minus, Plus, Trash2, FileText } from "lucide-react";
+import { X, Heart, Minus, Plus, Trash2, Download } from "lucide-react";
 import { Sheet } from "@/components/routines/UpkeepSheet";
 import { ent } from "@/lib/freshEntities";
 import { dayKey, setAllToday } from "@/lib/routines";
@@ -304,7 +304,7 @@ export function FeelHistory({ logs, meds = [], onClose, onLog, onExport, onDelet
             {[["week", "Week"], ["month", "Month"]].map(([k, l]) => (
               <button key={k} type="button" onClick={() => setSpan(k)} className={`pb-2 -mb-px border-b-2 ${span === k ? "border-[#3A352F] text-foreground" : "border-transparent text-muted-foreground"}`}>{l}</button>
             ))}
-            <button type="button" onClick={() => { close(); setTimeout(onExport, 280); }} className="ml-auto pb-2 text-[#A7773F] inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" strokeWidth={1.6} />Export</button>
+            <button type="button" onClick={() => { close(); setTimeout(onExport, 280); }} className="ml-auto pb-2 text-[#A7773F] inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" strokeWidth={1.6} />Export PDF</button>
           </div>
           <div className="rounded-2xl border border-border bg-card p-3.5">
             <div className="flex items-end gap-[3px] h-16" role="img" aria-label={`How you felt each day over the last ${days} days`}>

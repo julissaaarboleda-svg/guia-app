@@ -295,7 +295,7 @@ export default function NotesLanding({
   const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : view === "boards" ? setNewBoard((n) => n + 1) : onAddPlace({ link: true }));
 
   // The same header as every other tab: title, italic line, count on the right.
-  const countEl = !loading ? <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span> : null;
+  const countEl = !loading && view !== "health" ? <span className="font-body text-[12px] text-muted-foreground">{viewCount} {viewCount === 1 ? countWord[0] : countWord[1]}</span> : null;
   return (
     <>
     {placesOnly

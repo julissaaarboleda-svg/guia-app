@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff, FileText, HeartPulse, ChevronDown, Home as HomeIcon } from "lucide-react";
+import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff, Download, HeartPulse, ChevronDown, Home as HomeIcon } from "lucide-react";
 import {
   ROUTINE_COLORS, SLOTS, DAY_LETTERS, colorOf, dayKey, isScheduled, doneOn, completeOn,
   scheduleLabel, streaks, completionRate, weekDays, toggleStep, stepsFor, stepOn, daysLabel, setAllToday, combineRoutines,
@@ -489,7 +489,7 @@ export default function RoutinesView({ addSignal = 0 }) {
           })}
         </div>
         <div className="flex gap-2 mb-4">
-          <button type="button" onClick={() => setExportOpen(open.id)} className="flex-1 h-11 rounded-xl border border-border text-[14px] text-foreground inline-flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" strokeWidth={1.6} />Export</button>
+          <button type="button" onClick={() => setExportOpen(open.id)} className="flex-1 h-11 rounded-xl border border-border text-[14px] text-foreground inline-flex items-center justify-center gap-1.5"><Download className="w-4 h-4" strokeWidth={1.6} />Export PDF</button>
           <button type="button" onClick={() => setLogFor({ id: open.id })} className="flex-1 h-11 rounded-xl text-white text-[14px]" style={{ background: c }}>Log</button>
         </div>
         <p className={`${label} mb-1.5`}>History</p>
@@ -565,14 +565,14 @@ export default function RoutinesView({ addSignal = 0 }) {
         )}
         {completeOn(open, today) && <p className="text-[13px] text-[#6E6158] mt-3">All done for today.</p>}
         {open.med && !open.checkin && (
-          <button type="button" onClick={() => setExportOpen(open.id)} className="mt-5 w-full h-11 rounded-xl border border-border text-[14px] text-foreground inline-flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" strokeWidth={1.6} />Report for your doctor</button>
+          <button type="button" onClick={() => setExportOpen(open.id)} className="mt-5 w-full h-11 rounded-xl border border-border text-[14px] text-foreground inline-flex items-center justify-center gap-1.5"><Download className="w-4 h-4" strokeWidth={1.6} />Export PDF</button>
         )}
         {open.checkin && (
           <div className="mt-5">
             <div className="flex items-center justify-between mb-1.5">
               <p className={label}>How you felt</p>
               <span className="flex items-center gap-3">
-                {(open.entries || []).length > 0 && <button type="button" onClick={() => setExportOpen(open.id)} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><FileText className="w-3.5 h-3.5" />Export</button>}
+                {(open.entries || []).length > 0 && <button type="button" onClick={() => setExportOpen(open.id)} className="text-[12.5px] text-muted-foreground inline-flex items-center gap-1"><Download className="w-3.5 h-3.5" />Export PDF</button>}
                 <button type="button" onClick={() => setLogFor({ id: open.id, checkinOnly: true })} className="text-[12.5px] font-medium text-[#A7773F]">+ Check in</button>
               </span>
             </div>

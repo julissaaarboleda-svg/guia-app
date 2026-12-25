@@ -14,10 +14,10 @@ import {
   Sparkles,
   UserPlus,
   Upload,
-  FileDown,
   DollarSign,
   MoreVertical,
   Move,
+  Download,
 } from "lucide-react";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 import ImageAdjuster from "@/components/ui/ImageAdjuster";
@@ -358,7 +358,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
                   <Edit2 className="w-4 h-4" /> Edit project
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={handleExportPdf} disabled={exporting} className="gap-2 cursor-pointer">
-                  <FileDown className="w-4 h-4" /> {exporting ? "Exporting…" : "Export as PDF"}
+                  <Download className="w-4 h-4" /> {exporting ? "Exporting…" : "Export PDF"}
                 </DropdownMenuItem>
                 {isOwner && (
                   <DropdownMenuItem onClick={deleteProject} className="gap-2 cursor-pointer text-rose-600 focus:text-rose-600">
