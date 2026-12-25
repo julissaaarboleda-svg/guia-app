@@ -12,6 +12,7 @@ import DateInput from "@/components/DateInput";
 import { firstDue } from "@/lib/upkeep";
 import LogSheet, { MedFields, CheckinFields, Switch } from "@/components/routines/HealthParts";
 import HealthExport from "@/components/routines/HealthExport";
+import { useFeelLogs } from "@/components/routines/FeelLog";
 import { useAuth } from "@/lib/AuthContext";
 import { TYPES, typeOf, iconFor, byDayOrder } from "@/lib/routineTypes";
 import { dueLabel } from "@/lib/upkeep";
@@ -48,6 +49,7 @@ export default function RoutinesView({ addSignal = 0 }) {
   const [found, setFound] = useState(null); // routines read from a file, waiting for review
   const [logFor, setLogFor] = useState(null); // { id, checkinOnly } while the log sheet is open
   const [exportOpen, setExportOpen] = useState(false);
+  const [feelLogs] = useFeelLogs(); // check-ins from Notes › Health, for the doctor export
   const { user } = useAuth() || {};
   const [openGroups, setOpenGroups] = useState(null); // which type groups are open (all closed at first)
 
@@ -125,9 +127,11 @@ export default function RoutinesView({ addSignal = 0 }) {
   useEffect(() => {
     if (editAsked.current || !routines.length) return;
     let id = null;
-    try { id = new URLSearchParams(window.location.search).get("edit"); } catch { /* ignore */ }
-    if (!id) return;
+    let openId = null;
+    try { const q = new URLSearchParams(window.location.search); id = q.get("edit"); openId = q.get("open"); } catch { /* ignore */ }
+    if (!id && !openId) return;
     editAsked.current = true;
+    if (openId) { if (routines.some((x) => x.id === openId)) setOpenId(openId); return; }
     const r = routines.find((x) => x.id === id);
     if (r) setForm(toForm(r));
   }, [routines]);
@@ -233,7 +237,11 @@ export default function RoutinesView({ addSignal = 0 }) {
     const r = routines.find((x) => x.id === logFor.id);
     return r ? <LogSheet key={`${r.id}-${logFor.checkinOnly}`} routine={r} checkinOnly={logFor.checkinOnly} onSave={(e) => addEntry(r, e)} onClose={() => setLogFor(null)} /> : null;
   })();
-  const exportSheet = exportOpen && <HealthExport who={user?.full_name || ""} routines={routines.filter((r) => (r.entries || []).length || r.as_needed || r.med || r.checkin)} preselect={typeof exportOpen === "string" ? exportOpen : null} onClose={() => setExportOpen(false)} />;
+  const exportSheet = (
+    <>
+      {exportOpen && <HealthExport who={user?.full_name || ""} logs={feelLogs} routines={routines.filter((r) => (r.entries || []).length || r.as_needed || r.med || r.checkin || typeOf(r) === "supplements")} preselect={typeof exportOpen === "string" ? exportOpen : null} onClose={() => setExportOpen(false)} />}
+    </>
+  );
 
   // ---------- form ----------
   if (form) {
@@ -554,7 +562,7 @@ export default function RoutinesView({ addSignal = 0 }) {
             ))}
           </div>
         )}
-        {completeOn(open, today) && <p className="text-[13px] text-[#566033] mt-3">All done for today.</p>}
+        {completeOn(open, today) && <p className="text-[13px] text-[#6E6158] mt-3">All done for today.</p>}
         {open.med && !open.checkin && (
           <button type="button" onClick={() => setExportOpen(open.id)} className="mt-5 w-full h-11 rounded-xl border border-border text-[14px] text-foreground inline-flex items-center justify-center gap-1.5"><FileText className="w-4 h-4" strokeWidth={1.6} />Report for your doctor</button>
         )}
@@ -678,7 +686,7 @@ export default function RoutinesView({ addSignal = 0 }) {
                   </button>
                   {n > 0 && sched && (
                     <button onClick={() => setAll(r, !fin)} aria-label={fin ? `Undo ${r.name}` : `Complete ${r.name}`} title={fin ? "Undo" : "Complete all steps"} className="p-1.5 flex-shrink-0">
-                      <span className="w-8 h-8 rounded-full flex items-center justify-center transition-colors" style={fin ? { background: "#7D8A53" } : { border: `1.5px solid ${c}` }}>
+                      <span className="w-8 h-8 rounded-full flex items-center justify-center transition-colors" style={fin ? { background: "#8F7E74" } : { border: `1.5px solid ${c}` }}>
                         <Check className="w-4 h-4" strokeWidth={2.2} style={{ color: fin ? "#fff" : c }} />
                       </span>
                     </button>
@@ -697,15 +705,18 @@ export default function RoutinesView({ addSignal = 0 }) {
                   </div>
                 ))}
                 <div className="bg-card/60 border border-border/70 rounded-2xl">
-                  <Head k="upkeep" icon={HomeIcon} bg="#EEF0E4" fg="#566033" title="Home upkeep"
+                  <Head k="upkeep" icon={HomeIcon} bg="#EFEBE6" fg="#6E6158" title="Home upkeep"
                     sub={upSoon.length ? `${upSoon[0].name} ${dueLabel(upSoon[0])}${upSoon.length > 1 ? ` · ${upSoon.length - 1} more` : ""}` : "AC filter, sheets, dryer vent… pick from a starter list"} />
                   {openSet.includes("upkeep") && <div className="px-3 pb-3"><UpkeepSection items={upkeep} setItems={setUpkeep} reload={loadUpkeep} bare /></div>}
                 </div>
               </div>
             );
           })()}
-          <div className="mt-4 flex items-center gap-5 flex-wrap">
+          <div className="mt-4 flex items-center gap-x-4 gap-y-2 flex-wrap">
             {importBtn}
+            <button type="button" onClick={() => setExportOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#A7773F]">
+              <FileText className="w-4 h-4" strokeWidth={1.5} /> Export for your doctor
+            </button>
           </div>
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
         </>

@@ -4,7 +4,7 @@ import { ent } from "@/lib/freshEntities";
 import UpkeepSheet, { Sheet } from "@/components/routines/UpkeepSheet";
 import { STARTER, everyLabel, dueLabel, daysUntil, dueSoon, byDue, markDone, firstDue, shortDate } from "@/lib/upkeep";
 
-const GROUPS = [["home", "Home upkeep", "#7D8A53"], ["me", "Every so often", "#A77C81"]];
+const GROUPS = [["home", "Home upkeep", "#8F7E74"], ["me", "Every so often", "#A8907F"]];
 
 // Things that repeat every few weeks, months or a year. Only what's due within a week shows;
 // the rest folds into "Later". None of it counts toward today's steps or streaks.

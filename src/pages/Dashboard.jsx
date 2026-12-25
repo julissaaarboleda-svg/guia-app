@@ -10,6 +10,7 @@ import QuickCapture from "@/components/capture/QuickCapture";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import WeekWins from "@/components/home/WeekWins";
 import LogSheet from "@/components/routines/HealthParts";
+import { FeelSheet, FeelHomeCard, useFeelLogs } from "@/components/routines/FeelLog";
 import { markDone as upkeepDone, daysUntil as upDays } from "@/lib/upkeep";
 import TodaysFocus from "@/components/home/TodaysFocus";
 import UpNext from "@/components/home/UpNext";
@@ -219,6 +220,8 @@ export default function Dashboard() {
   );
   const [upkeep, setUpkeep] = useState([]);
   const [logId, setLogId] = useState(null);
+  const [feelLogs, , loadFeel] = useFeelLogs();
+  const [feelPick, setFeelPick] = useState(null); // level picked on the Home check-in card
   const asNeeded = useMemo(() => routines.filter((r) => r.as_needed && !r.hide_home), [routines]);
   const logAsNeeded = (r, e) => {
     const entries = [e, ...(r.entries || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 500);
@@ -431,6 +434,8 @@ export default function Dashboard() {
         {loaded ? (
           <>
           <TodaysFocus routines={homeRoutines} onRoutineToggle={toggleRoutine} onRoutineStep={toggleRoutineStep} undated={undated} upkeepDue={upkeepDueCount} asNeeded={asNeeded} onLog={(r) => setLogId(r.id)} />
+          <div className="mt-3"><FeelHomeCard logs={feelLogs} onPick={(v) => setFeelPick(v)} /></div>
+          {feelPick != null && <FeelSheet routines={routines} logs={feelLogs} initialLevel={feelPick} onClose={() => setFeelPick(null)} onSaved={() => { loadFeel(); ent.Routine.list().then(setRoutines).catch(() => {}); }} />}
           {logId && (() => { const r = routines.find((x) => x.id === logId); return r ? <LogSheet routine={r} onSave={(e) => logAsNeeded(r, e)} onClose={() => setLogId(null)} /> : null; })()}
           </>
         ) : (

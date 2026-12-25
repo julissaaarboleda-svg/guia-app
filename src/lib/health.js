@@ -54,7 +54,7 @@ export function levelTone(scale, v) {
   const bad = scale === "five" ? (n - v) / (n - 1) : (v - 1) / (n - 1);
   if (bad >= 0.66) return { bg: "#F6E9E7", fg: "#8A3F3A" };
   if (bad >= 0.33) return { bg: "#F3E8D6", fg: "#8A5F27" };
-  return { bg: "#EEF0E4", fg: "#4F5835" };
+  return { bg: "#EFEBE6", fg: "#5E5249" };
 }
 
 // "1 capsule", "2 capsules", "1 puff"…

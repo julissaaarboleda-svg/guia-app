@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { HandwriteThumb, pageDate } from "@/components/notes/HandwriteEditor";
 import BoardsTab from "@/components/notes/boards/BoardsTab";
+import HealthTab from "@/components/notes/HealthTab";
 import { cityOf, shortAddress, cleanNote } from "@/lib/places";
 import { firstLine } from "@/lib/listInstructions";
 import SpotlightTour from "@/components/tour/SpotlightTour";
@@ -79,9 +80,10 @@ export default function NotesLanding({
   // Remember Notes vs Checklists, so closing a checklist comes back to Checklists.
   const [view, setViewState] = useState(() => {
     if (placesOnly) return "places";
-    try { const v = sessionStorage.getItem("guia-notes-view"); return v === "checklists" || v === "boards" ? v : "notes"; } catch { return "notes"; }
+    try { const v = sessionStorage.getItem("guia-notes-view"); return v === "checklists" || v === "boards" || v === "health" ? v : "notes"; } catch { return "notes"; }
   }); // "notes" | "checklists" | "boards" | "places"
   const [boardCount, setBoardCount] = useState(0);
+  const [healthCount, setHealthCount] = useState(0);
   const [newBoard, setNewBoard] = useState(0);
   const setView = (v) => { setViewState(v); if (!placesOnly) { try { sessionStorage.setItem("guia-notes-view", v); } catch { /* optional */ } } };
   useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
@@ -283,8 +285,8 @@ export default function NotesLanding({
     return () => { alive = false; clearTimeout(t); };
   }, [query, scopeCity, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const viewCount = view === "notes" ? plainNotes.length : view === "checklists" ? checklistNotes.length : view === "boards" ? boardCount : savedPlaces.length;
-  const countWord = { notes: ["note", "notes"], checklists: ["checklist", "checklists"], boards: ["board", "boards"], places: ["place", "places"] }[view];
+  const viewCount = view === "notes" ? plainNotes.length : view === "checklists" ? checklistNotes.length : view === "boards" ? boardCount : view === "health" ? healthCount : savedPlaces.length;
+  const countWord = { notes: ["note", "notes"], checklists: ["checklist", "checklists"], boards: ["board", "boards"], places: ["place", "places"], health: ["check-in", "check-ins"] }[view];
   const addLabel = { notes: "Note", checklists: "Checklist", boards: "Board", places: "Place" }[view];
   const onAdd = () => (view === "notes" ? onQuickCapture() : view === "checklists" ? onQuickCapture("list") : view === "boards" ? setNewBoard((n) => n + 1) : onAddPlace({ link: true }));
 
@@ -307,6 +309,7 @@ export default function NotesLanding({
           { id: "notes", label: "Notes" },
           { id: "checklists", label: "Checklists" },
           { id: "boards", label: "Boards" },
+          { id: "health", label: "Health" },
         ].map((t) => (
           <button
             key={t.id}
@@ -324,7 +327,7 @@ export default function NotesLanding({
       )}
 
       {/* Search, sort, add */}
-      <div className="flex items-center gap-2">
+      {view !== "health" && <div className="flex items-center gap-2">
         <div data-tour="notes-search" className="flex-1 min-w-0 flex items-center gap-2 bg-card border border-border rounded-full px-4 h-10">
           <Search className="w-4 h-4 text-muted-foreground flex-shrink-0" strokeWidth={1.6} />
           <input
@@ -360,7 +363,9 @@ export default function NotesLanding({
             ? <><Link2 className="w-4 h-4" strokeWidth={2} /> Paste link</>
             : <><Plus className="w-4 h-4" strokeWidth={2} /> New</>}
         </button>
-      </div>
+      </div>}
+
+      {view === "health" && <HealthTab onCount={setHealthCount} />}
 
       {view === "boards" && <BoardsTab query={query} newSignal={newBoard} onCount={setBoardCount} />}
 

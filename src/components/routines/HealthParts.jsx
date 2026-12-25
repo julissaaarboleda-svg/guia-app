@@ -228,7 +228,7 @@ export default function LogSheet({ routine: r, onSave, onClose, checkinOnly = fa
                 <>
                   <p className={`${label} mt-3 mb-2`}>{ck.set === "energy" || ck.set === "mood" || ck.set === "sleep" ? "What might be affecting it" : "Possible trigger"}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {ck.triggers.map((t) => { const on = trig.includes(t); const c = chip(on, "#7D8A53"); return <button key={t} type="button" aria-pressed={on} onClick={() => toggle(trig, setTrig, t)} className={c.className} style={c.style}>{t}</button>; })}
+                    {ck.triggers.map((t) => { const on = trig.includes(t); const c = chip(on, "#8F7E74"); return <button key={t} type="button" aria-pressed={on} onClick={() => toggle(trig, setTrig, t)} className={c.className} style={c.style}>{t}</button>; })}
                   </div>
                 </>
               )}

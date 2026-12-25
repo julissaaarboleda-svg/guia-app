@@ -3,8 +3,8 @@
 //   steps: [{ id, text, note }], log: { "YYYY-MM-DD": [stepId, ...] }, best_streak }
 export const ROUTINE_COLORS = [
   { key: "cognac", label: "Cognac", hex: "#A7773F" },
-  { key: "olive", label: "Olive", hex: "#7D8A53" },
-  { key: "mauve", label: "Dusty mauve", hex: "#A77C81" },
+  { key: "olive", label: "Taupe", hex: "#8F7E74" },
+  { key: "mauve", label: "Clay", hex: "#A8907F" },
   { key: "charcoal", label: "Charcoal", hex: "#3A352F" },
 ];
 export const colorOf = (r) => (ROUTINE_COLORS.find((c) => c.key === r?.color) || ROUTINE_COLORS[0]).hex;

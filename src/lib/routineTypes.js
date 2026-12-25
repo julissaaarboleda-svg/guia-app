@@ -3,7 +3,7 @@ import { Pill, Tablets, SprayCan, Syringe, Droplet, Droplets, Candy, Dumbbell, G
 
 export const TYPES = [
   { key: "supplements", label: "Supplements & meds", icon: Pill, bg: "#F3E8D6", fg: "#8A5F27" },
-  { key: "wellness", label: "Wellness", icon: Leaf, bg: "#EEF0E4", fg: "#566033" },
+  { key: "wellness", label: "Wellness", icon: Leaf, bg: "#EFEBE6", fg: "#6E6158" },
   { key: "growth", label: "Growth", icon: Sprout, bg: "#E7EBF0", fg: "#41627A" },
   { key: "other", label: "Other", icon: Circle, bg: "#EFE8DC", fg: "#6B625B" },
 ];

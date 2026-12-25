@@ -7,6 +7,7 @@ export const ENTITY_NAMES = [
   "BusinessGoal", "BusinessEntry", "Business", "BusinessDocument", "CareerEntry", "TargetRole",
   "LivingProfile", "JobRating", "PerformanceCalibration", "BudgetBucket", "MonthlyIncome",
   "SavedPlace", "RecapSnapshot", "SpendingStatement", "Routine", "Post", "Upkeep", "VisionBoard",
+  "CalEvent", "Notebook", "BusinessContact", "SalesTaxPeriod", "CreditCase", "CreditDoc", "FollowedTrip", "FeelLog",
 ];
 
 const LABELS = {
@@ -16,6 +17,8 @@ const LABELS = {
   TargetRole: "target roles", LivingProfile: "living profile", JobRating: "job ratings",
   PerformanceCalibration: "performance notes", BudgetBucket: "budget buckets", MonthlyIncome: "income entries",
   SavedPlace: "saved places", UserPreferences: "settings", RecapSnapshot: "recap snapshots", SpendingStatement: "spending statements", Post: "posts", Upkeep: "upkeep", VisionBoard: "vision boards",
+  CalEvent: "calendar events & birthdays", Notebook: "notebooks", BusinessContact: "business contacts", SalesTaxPeriod: "sales tax quarters",
+  CreditCase: "credit cases", CreditDoc: "credit documents", FollowedTrip: "followed trips", FeelLog: "health check-ins",
 };
 
 export const countOf = (data) => Object.values(data || {}).reduce((n, a) => n + (Array.isArray(a) ? a.length : 0), 0);
@@ -113,6 +116,15 @@ const GOAL_COLS = [
   { label: "Sub-tasks total", get: (r) => (r.sub_tasks || []).length },
 ];
 const NOTE_COLS = [{ label: "Title", key: "title" }, { label: "Created", key: "created_date" }, { label: "Content", get: (r) => (r.content || r.body || "").replace(/<[^>]+>/g, " ") }];
+const FEEL_NAMES = ["", "Rough", "Low", "Okay", "Good", "Great"];
+const HEALTH_COLS = [
+  { label: "Date", get: (r) => (r.at ? new Date(r.at).toLocaleDateString("en-US") : r.day) },
+  { label: "Time", get: (r) => (r.at ? new Date(r.at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }) : "") },
+  { label: "Feeling (1-5)", key: "level" }, { label: "Feeling", get: (r) => FEEL_NAMES[r.level] || "" },
+  { label: "Tags", get: (r) => (r.tags || []).join(", ") },
+  { label: "Took", get: (r) => (r.took || []).map((t) => [t.name, t.count ? `x${t.count}` : "", t.strength].filter(Boolean).join(" ")).join("; ") },
+  { label: "Note", key: "note" },
+];
 const BUDGET_COLS = [{ label: "Month", key: "month" }, { label: "Bucket", key: "name" }, { label: "Allocated", key: "allocated_amount" }, { label: "Spent", key: "spent_amount" }, { label: "Fixed", key: "is_fixed" }];
 
 export const CSV_EXPORTS = [
@@ -120,10 +132,12 @@ export const CSV_EXPORTS = [
   { id: "budget", label: "Budget", hint: "Monthly budget buckets", file: "guia-budget", entity: "BudgetBucket", cols: BUDGET_COLS },
   { id: "goals", label: "Goals", hint: "All goals with status and dates", file: "guia-goals", entity: "Goal", cols: GOAL_COLS },
   { id: "notes", label: "Notes", hint: "Note titles, dates and text", file: "guia-notes", entity: "Note", cols: NOTE_COLS },
+  { id: "health", label: "Health log", hint: "How you felt, tags, what you took and notes", file: "guia-health-log", entity: "FeelLog", cols: HEALTH_COLS, sort: (a, b) => String(b.at).localeCompare(String(a.at)) },
 ];
 
 export async function downloadCsv(def) {
-  const rows = await base44.entities[def.entity].list();
+  const all = await base44.entities[def.entity].list();
+  const rows = def.sort ? [...all].sort(def.sort) : all;
   if (!rows.length) throw new Error(`No ${def.label.toLowerCase()} to export yet.`);
   download(`${def.file}-${stamp()}.csv`, "﻿" + toCsv(rows, def.cols), "text/csv");
   return rows.length;
