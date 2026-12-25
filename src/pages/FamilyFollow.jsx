@@ -5,6 +5,7 @@ import { MapPin, PlaneLanding, CheckCircle2, Mail, Loader2, Plane, Building2, Ut
 import { loadLeaflet } from "@/components/travel/memories/TripRouteMap";
 import { fetchFollow, followPhoto, subscribeFollow, unfollowTrip } from "@/lib/follow";
 import { ent } from "@/lib/freshEntities";
+import { TILE_URL, TILE_ATTRIBUTION, TILE_MAX_ZOOM, MAP_TILE_FILTER } from "@/lib/mapTiles";
 
 // The page family opens from a shared link — no account, no app needed.
 // It shows only what the traveler chose to share: the plan and check-ins.
@@ -28,9 +29,8 @@ function RouteMap({ checkins }) {
     loadLeaflet().then((L) => {
       if (!alive || !box.current) return;
       map = L.map(box.current, { zoomControl: false, attributionControl: true, scrollWheelZoom: false });
-      L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-        attribution: "© OpenStreetMap contributors © CARTO", subdomains: "abcd", maxZoom: 18,
-      }).addTo(map);
+      L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: TILE_MAX_ZOOM }).addTo(map);
+      map.getPanes().tilePane.style.filter = MAP_TILE_FILTER;
       const ll = pts.map((c) => [c.lat, c.lng]);
       if (ll.length > 1) L.polyline(ll, { color: "#A7773F", weight: 3, opacity: 0.85, dashArray: "6 6" }).addTo(map);
       pts.forEach((c, i) => {

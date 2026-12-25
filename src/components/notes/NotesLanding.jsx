@@ -91,6 +91,16 @@ export default function NotesLanding({
   const [newBoard, setNewBoard] = useState(0);
   const setView = (v) => { setViewState(v); if (!placesOnly) { try { sessionStorage.setItem("guia-notes-view", v); } catch { /* optional */ } } };
   useEffect(() => { if (tourView) { setView(tourView); setQuery(""); } }, [tourView]);
+  // Notes and Plan › Saved Places share this screen. Moving between them keeps the same
+  // component, so put the right tab back: Places on /places, and never Places on /notes.
+  useEffect(() => {
+    if (placesOnly) { setViewState("places"); return; }
+    setViewState((v) => {
+      if (v !== "places") return v;
+      try { const s2 = sessionStorage.getItem("guia-notes-view"); return ["checklists", "boards", "health"].includes(s2) ? s2 : "notes"; } catch { return "notes"; }
+    });
+    setQuery("");
+  }, [placesOnly]);
   const [query, setQuery] = useState("");
   const [sortNewest, setSortNewest] = useState(true);
   const [placeFilter, setPlaceFilter] = useState("All");

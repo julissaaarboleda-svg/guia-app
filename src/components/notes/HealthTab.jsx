@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Flame, Trash2, Pill, Download, MoreVertical, ChevronDown, Heart } from "lucide-react";
+import { Check, Flame, Trash2, Pill, Download, MoreVertical, ChevronDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ent } from "@/lib/freshEntities";
 import { useAuth } from "@/lib/AuthContext";
@@ -92,9 +92,7 @@ export default function HealthTab({ onCount }) {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2.5">
             <p className="font-heading text-[21px] text-foreground leading-tight">How are you today?</p>
-            <button type="button" onClick={() => setFeelOpen({})} className="h-8 pl-2.5 pr-3.5 rounded-full bg-[#F3EDE6] border border-[#E2D3C0] text-[#8A5F27] text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:bg-[#EDE3D6]">
-              <Heart className="w-3.5 h-3.5" strokeWidth={1.9} />Log
-            </button>
+            <button type="button" onClick={() => setFeelOpen({})} className="h-7 px-3 rounded-full bg-[#F3EDE6] border border-[#E2D3C0] text-[#8A5F27] text-[12px] font-medium flex-shrink-0 hover:bg-[#EDE3D6]">Log</button>
           </div>
           <p className="text-[12px] text-muted-foreground truncate">
             {todayLog ? [todayLog.level != null ? feelName(todayLog.level) : "Logged", (todayLog.tags || []).slice(0, 2).join(", ").toLowerCase()].filter(Boolean).join(" · ") : "Feelings, symptoms, or anything you took"}

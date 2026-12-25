@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Map as MapIcon, X } from "lucide-react";
+import { TILE_URL, TILE_ATTRIBUTION, TILE_MAX_ZOOM, MAP_TILE_FILTER } from "@/lib/mapTiles";
 
 let leafletPromise = null;
 export function loadLeaflet() {
@@ -77,10 +78,8 @@ export default function TripRouteMap({ trip }) {
         }
 
         const map = L.map(mapContainerRef.current, { zoomControl: true, attributionControl: true });
-        L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-          attribution: "© OpenStreetMap contributors © CARTO", subdomains: "abcd",
-          maxZoom: 18,
-        }).addTo(map);
+        L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: TILE_MAX_ZOOM }).addTo(map);
+        map.getPanes().tilePane.style.filter = MAP_TILE_FILTER;
 
         const latlngs = points.map((p) => [p.lat, p.lon]);
         if (latlngs.length > 1) {
