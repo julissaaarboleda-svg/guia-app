@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-25.1",
+    date: "Dec 25",
+    items: [
+      { icon: "money", title: "Business details", body: "Keep your legal name, D-U-N-S, EIN, tax numbers and address on each business's Overview. Tap to copy any of them, and private numbers stay hidden until you tap Show.", link: { label: "Open Business", to: "/business" } },
+    ],
+  },
+  {
     id: "2026-12-24.1",
     date: "Dec 24",
     items: [

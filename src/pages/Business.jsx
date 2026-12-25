@@ -21,6 +21,7 @@ import BusinessLog from "@/components/business/BusinessLog";
 import GoalsOverview, { goalIsDone, goalPct, isCount, hasSteps, metaOf, daysLeft, Bar } from "@/components/business/GoalsOverview";
 import BusinessSwitcher from "@/components/business/BusinessSwitcher";
 import SalesTaxCard from "@/components/business/SalesTaxCard";
+import BusinessDetailsCard from "@/components/business/BusinessDetailsCard";
 import { money } from "@/components/business/BusinessLog";
 import BusinessContacts from "@/components/business/BusinessContacts";
 import EventTodos, { todoCost } from "@/components/business/EventTodos";
@@ -728,6 +729,13 @@ export default function Business({ switcher = null }) {
             onEntriesChange={loadEntries}
             onBusinessChange={(b) => setBusinesses((list) => list.map((x) => (x.id === b.id ? b : x)))}
           />
+
+          {!readOnly && activeBusiness && (
+            <BusinessDetailsCard
+              business={activeBusiness}
+              onBusinessChange={(b) => setBusinesses((list) => list.map((x) => (x.id === b.id ? b : x)))}
+            />
+          )}
 
           {sectionHead("goals", "Goals", "See all", () => setTab("goals"))}
           {!shut.goals && <div className="bg-card border border-border rounded-2xl p-4 mb-5 space-y-4">
