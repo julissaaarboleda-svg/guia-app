@@ -80,7 +80,11 @@ export default function NotesLanding({
   // Remember Notes vs Checklists, so closing a checklist comes back to Checklists.
   const [view, setViewState] = useState(() => {
     if (placesOnly) return "places";
-    try { const v = sessionStorage.getItem("guia-notes-view"); return v === "checklists" || v === "boards" || v === "health" ? v : "notes"; } catch { return "notes"; }
+    try {
+      const q = new URLSearchParams(window.location.search).get("view"); // ?view=health from Routines or Home
+      if (["notes", "checklists", "boards", "health"].includes(q)) return q;
+      const v = sessionStorage.getItem("guia-notes-view"); return v === "checklists" || v === "boards" || v === "health" ? v : "notes";
+    } catch { return "notes"; }
   }); // "notes" | "checklists" | "boards" | "places"
   const [boardCount, setBoardCount] = useState(0);
   const [healthCount, setHealthCount] = useState(0);

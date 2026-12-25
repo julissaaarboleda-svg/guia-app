@@ -4,7 +4,8 @@ import { Sheet } from "@/components/routines/UpkeepSheet";
 import { ent } from "@/lib/freshEntities";
 import { dayKey, setAllToday } from "@/lib/routines";
 import { typeOf } from "@/lib/routineTypes";
-import { formOf } from "@/lib/health";
+import { formOf, SCALES, levelLabel } from "@/lib/health";
+import { currentWx } from "@/components/routines/HealthParts";
 import { FEEL_LEVELS, FEEL_TAGS, COMMON_MEDS, feelName, feelColor, tookText, lastTaken, agoText, feelDay } from "@/lib/feel";
 import { toast } from "@/components/ui/use-toast";
 
@@ -50,15 +51,18 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
   const allTags = useMemo(() => {
     const extra = [];
     logs.forEach((l) => (l.tags || []).forEach((t) => { if (!FEEL_TAGS.includes(t) && !extra.includes(t)) extra.push(t); }));
-    return [...FEEL_TAGS, ...extra.slice(0, 8), ...tags.filter((t) => !FEEL_TAGS.includes(t) && !extra.includes(t))];
-  }, [logs, tags]);
+    // A picked medicine that asks how it felt brings its own symptoms (e.g. Wheezing).
+    const fromMeds = took.flatMap((t) => t.ck?.symptoms || []).filter((t) => !FEEL_TAGS.includes(t) && !extra.includes(t));
+    const base = [...FEEL_TAGS, ...extra.slice(0, 8), ...fromMeds.filter((t, i, a) => a.indexOf(t) === i)];
+    return [...base, ...tags.filter((t) => !base.includes(t))];
+  }, [logs, tags, took]);
 
   const isOn = (key) => took.some((t) => t.key === key);
   const pickYours = (r) => {
     const key = `r:${r.id}`;
     if (isOn(key)) { setEditing(key); return; }
     const m = r.med || {};
-    setTook((l) => [...l, { key, name: r.name, strength: m.strength ? `${m.strength} ${m.strength_unit || ""}`.trim() : "", count: Number(m.dose) || 1, unit: m.dose_unit || formOf(m.form)?.unit || "doses", routine_id: r.id, as_needed: !!r.as_needed, when: "now" }]);
+    setTook((l) => [...l, { key, name: r.name, strength: m.strength ? `${m.strength} ${m.strength_unit || ""}`.trim() : "", count: Number(m.dose) || 1, unit: m.dose_unit || formOf(m.form)?.unit || "doses", routine_id: r.id, as_needed: !!r.as_needed, ck: r.as_needed ? r.checkin || null : null, level: null, triggers: [], when: "now" }]);
     setEditing(key);
   };
   const pickCommon = (m) => {
@@ -82,7 +86,7 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
     if (level == null && !tags.length && !took.length && !note.trim()) { toast({ title: "Pick how you feel, or add something first." }); return; }
     setBusy(true);
     const at = new Date().toISOString();
-    const items = took.map((t) => ({ name: t.name, generic: t.generic || "", strength: t.strength || "", count: Number(t.count) || 0, unit: t.unit || "", routine_id: t.routine_id || null, at: atFor(t.when) }));
+    const items = took.map((t) => ({ name: t.name, generic: t.generic || "", strength: t.strength || "", count: Number(t.count) || 0, unit: t.unit || "", routine_id: t.routine_id || null, at: atFor(t.when), ...(t.ck ? { level: t.level ?? null, level_name: t.level != null ? (SCALES[t.ck.scale || "level"] || SCALES.level).names[(SCALES[t.ck.scale || "level"] || SCALES.level).values.indexOf(t.level)] : "", triggers: t.triggers || [] } : {}) }));
     try {
       const rec = await ent.FeelLog.create({ at, day: dayKey(new Date(at)), level, tags, took: items, note: note.trim() });
       // Your own medicines also count in their routine: an as-needed one gets an entry, a daily one is checked off.
@@ -91,7 +95,7 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
         const when = atFor(t.when);
         try {
           if (r.as_needed) {
-            const e = { id: newId(), at: when, day: dayKey(new Date(when)), dose: Number(t.count) || "", note: "", from_feel: rec?.id || null };
+            const e = { id: newId(), at: when, day: dayKey(new Date(when)), dose: Number(t.count) || "", level: t.level ?? null, symptoms: tags, triggers: t.triggers || [], note: note.trim(), wx: currentWx(), from_feel: rec?.id || null };
             await ent.Routine.update(r.id, { entries: [e, ...(r.entries || [])].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 500) });
           } else {
             await ent.Routine.update(r.id, { log: setAllToday(r, true, dayKey(new Date(when))) });
@@ -207,6 +211,25 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
                   ? <button type="button" onClick={() => { const d = new Date(Date.now() - 60 * 60000); upd(ed.key, { when: hhmm(d) }); }} className={chipCls(false)}>Earlier…</button>
                   : <input type="time" value={ed.when} onChange={(e) => upd(ed.key, { when: e.target.value || "now" })} className="rounded-full border border-[#C6B3A2] bg-[#E8E2DA] px-3 py-1 text-[13px] outline-none" />}
               </div>
+              {ed.ck && (
+                <>
+                  <p className={`${label} mt-3 mb-1.5`}>How bad?</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(SCALES[ed.ck.scale || "level"] || SCALES.level).values.map((v, i) => {
+                      const nm = (SCALES[ed.ck.scale || "level"] || SCALES.level).names[i]; const on = ed.level === v;
+                      return <button key={v} type="button" aria-pressed={on} onClick={() => upd(ed.key, { level: on ? null : v })} className={`px-3 py-1.5 rounded-full text-[12.5px] border ${on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "bg-background border-border text-foreground"}`}>{nm}</button>;
+                    })}
+                  </div>
+                  {(ed.ck.triggers || []).length > 0 && (
+                    <>
+                      <p className={`${label} mt-3 mb-1.5`}>Possible triggers</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {ed.ck.triggers.map((tr) => { const on = (ed.triggers || []).includes(tr); return <button key={tr} type="button" aria-pressed={on} onClick={() => upd(ed.key, { triggers: on ? ed.triggers.filter((x) => x !== tr) : [...(ed.triggers || []), tr] })} className={chipCls(on)}>{tr}</button>; })}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
               {last && <p className="mt-3 rounded-xl bg-[#F3EDE6] px-3 py-2 text-[12px] text-foreground">Last {ed.name}: {agoText(last.at)} ({last.text.replace(`${ed.name} `, "") || last.text})</p>}
               <button type="button" onClick={() => setEditing(null)} className="mt-3 px-4 py-2 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px]">Done</button>
             </div>
@@ -226,7 +249,7 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
 }
 
 // ---- history -------------------------------------------------------------------------------
-export function FeelHistory({ logs, onClose, onLog, onExport, onDelete }) {
+export function FeelHistory({ logs, meds = [], onClose, onLog, onExport, onDelete, onDeleteEntry }) {
   const [span, setSpan] = useState("week");
   const days = span === "week" ? 7 : 30;
   const keys = Array.from({ length: days }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - (days - 1 - i)); return dayKey(d); });
@@ -236,6 +259,11 @@ export function FeelHistory({ logs, onClose, onLog, onExport, onDelete }) {
   const topTags = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const tookCount = {}; inSpan.forEach((l) => (l.took || []).forEach((t) => { tookCount[t.name] = (tookCount[t.name] || 0) + 1; }));
   const topTook = Object.entries(tookCount).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const feelIds = new Set(logs.map((l) => l.id));
+  const items = [
+    ...logs.map((l) => ({ at: l.at, l })),
+    ...meds.flatMap((r) => (r.entries || []).filter((e) => !(e.from_feel && feelIds.has(e.from_feel))).map((e) => ({ at: e.at, r, e }))),
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
 
   return (
     <Sheet label="How I feel" onClose={onClose}>
@@ -261,9 +289,21 @@ export function FeelHistory({ logs, onClose, onLog, onExport, onDelete }) {
           </div>
 
           <p className={`${label} mt-5 mb-1.5`}>History</p>
-          {logs.length === 0 ? <p className="text-[13px] text-muted-foreground">Nothing logged yet.</p> : (
+          {items.length === 0 ? <p className="text-[13px] text-muted-foreground">Nothing logged yet.</p> : (
             <div className="rounded-2xl border border-border bg-card px-3.5">
-              {logs.slice(0, 60).map((l, i) => (
+              {items.slice(0, 80).map(({ l, r, e }, i) => r ? (
+                <div key={`m-${e.id}`} className={`flex items-start gap-2 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
+                  <div className="flex-1 min-w-0 text-[13px]">
+                    <p className="text-foreground">
+                      {new Date(e.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} {timeOf(e.at)} · {r.name}{e.dose ? ` ${e.dose} ${r.med?.dose_unit || ""}`.trimEnd() : ""}
+                      {e.level != null && <span className="ml-1.5 text-[11px] px-2 py-0.5 rounded-full bg-[#F3E8D6] text-[#8A5F27]">{levelLabel(r.checkin?.scale || "level", e.level)}</span>}
+                    </p>
+                    {[(e.symptoms || []).join(", "), (e.triggers || []).join(", ").toLowerCase()].filter(Boolean).length > 0 && <p className="text-[12px] text-muted-foreground">{[(e.symptoms || []).join(", "), (e.triggers || []).join(", ").toLowerCase()].filter(Boolean).join(" · ")}</p>}
+                    {e.note && <p className="text-[12px] italic text-muted-foreground">“{e.note}”</p>}
+                  </div>
+                  {onDeleteEntry && <button type="button" onClick={() => onDeleteEntry(r, e)} aria-label="Delete entry" className="p-1 text-muted-foreground hover:text-foreground"><Trash2 className="w-4 h-4" strokeWidth={1.4} /></button>}
+                </div>
+              ) : (
                 <div key={l.id || i} className={`flex items-start gap-2 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
                   <div className="flex-1 min-w-0 text-[13px]">
                     <p className="text-foreground">

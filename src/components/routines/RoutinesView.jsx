@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import { Plus, Check, ArrowLeft, X, Trash2, Flame, Upload, Link2, Loader2, EyeOff, FileText, HeartPulse, ChevronDown, Home as HomeIcon } from "lucide-react";
@@ -272,7 +273,7 @@ export default function RoutinesView({ addSignal = 0 }) {
         {!form.every_mode && <>
           <p className={`${label} mt-4 mb-2`}>Type</p>
           <div className="flex gap-2 flex-wrap">
-            {TYPES.map((t) => {
+            {TYPES.filter((t) => t.key !== "supplements" || form.type === "supplements" || (form.id && typeOf(form) === "supplements")).map((t) => {
               const on = (form.type || typeOf({ ...form, med: form._isMed ? form.med || {} : null })) === t.key;
               return (
                 <button key={t.key} type="button" onClick={() => set({ type: t.key })}
@@ -584,14 +585,18 @@ export default function RoutinesView({ addSignal = 0 }) {
   }
 
   // ---------- list ----------
-  const dueToday = routines.filter((r) => isScheduled(r));
+  // Supplements and medicines live in Notes › Health; Routines keeps habits.
+  const isHealth = (r) => r.as_needed || typeOf(r) === "supplements";
+  const habits = routines.filter((r) => !isHealth(r));
+  const movedCount = routines.length - habits.length;
+  const dueToday = habits.filter((r) => isScheduled(r));
   const totalSteps = dueToday.reduce((t, r) => t + stepsFor(r).length, 0);
   const doneSteps = dueToday.reduce((t, r) => t + doneOn(r, today), 0);
   const left = dueToday.filter((r) => !completeOn(r, today)).length;
 
   return (
     <div className="px-4 pt-2 pb-4 max-w-2xl">
-      {loaded && routines.length === 0 && (
+      {loaded && habits.length === 0 && (
         <div className="text-center py-10">
           <p className="font-heading text-[20px] text-foreground mb-1">Small steps, every day</p>
           <p className="text-sm text-muted-foreground mb-4">Build a facial routine, a workout, or anything you repeat.</p>
@@ -601,8 +606,8 @@ export default function RoutinesView({ addSignal = 0 }) {
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
         </div>
       )}
-      {loaded && routines.length === 0 && <div className="text-left"><UpkeepSection items={upkeep} setItems={setUpkeep} reload={loadUpkeep} /></div>}
-      {routines.length > 0 && (
+      {loaded && habits.length === 0 && <div className="text-left"><UpkeepSection items={upkeep} setItems={setUpkeep} reload={loadUpkeep} /></div>}
+      {habits.length > 0 && (
         <>
           {/* Today's progress, slim, with New beside it. */}
           <div className="flex items-center gap-3 mb-3">
@@ -620,7 +625,7 @@ export default function RoutinesView({ addSignal = 0 }) {
               className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
           </div>
           {(() => {
-            const daily = routines; // as-needed items sit in their type, with Log instead of a check
+            const daily = habits;
             const groups = TYPES.map((t) => {
               const list = daily.filter((r) => typeOf(r) === t.key);
               const due = list.filter((r) => isScheduled(r) && stepsFor(r).length);
@@ -714,12 +719,14 @@ export default function RoutinesView({ addSignal = 0 }) {
           })()}
           <div className="mt-4 flex items-center gap-x-4 gap-y-2 flex-wrap">
             {importBtn}
-            <button type="button" onClick={() => setExportOpen(true)} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#A7773F]">
-              <FileText className="w-4 h-4" strokeWidth={1.5} /> Export for your doctor
-            </button>
           </div>
           {importErr && <p className="text-[12.5px] text-[#8F5F65] mt-2">{importErr}</p>}
         </>
+      )}
+      {loaded && movedCount > 0 && (
+        <Link to="/notes?view=health" className="mt-5 block text-center text-[12px] text-muted-foreground">
+          Supplements & meds are in <span className="text-[#A7773F]">Notes › Health</span>
+        </Link>
       )}
       {logSheet}{exportSheet}
     </div>

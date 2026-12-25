@@ -118,7 +118,7 @@ export function buildReport(r, p) {
       level: e.level != null ? levelLabel(scale, e.level) : "", levelValue: e.level, scale,
       detail: [(e.symptoms || []).join(", "), (e.triggers || []).join(", ").toLowerCase(), e.wx].filter(Boolean).join(" · "),
       note: e.note || "", dose: e.dose ? doseText(e.dose, unit) : "",
-      at: e.at, symptoms: e.symptoms || [], triggers: e.triggers || [], wx: e.wx || "",
+      at: e.at, symptoms: e.symptoms || [], triggers: e.triggers || [], wx: e.wx || "", from_feel: e.from_feel || null,
     };
   });
   return rep;
@@ -165,8 +165,9 @@ export function buildEverything({ routines, logs = [], p, sections }) {
   // Symptoms and triggers, from feel logs and the picked medicines' logs
   const sym = {}, trg = {};
   fl.forEach((l) => (l.tags || []).forEach((t) => { sym[t] = (sym[t] || 0) + 1; }));
+  const fids = new Set(fl.map((l) => l.id));
   routines.forEach((r) => (r.entries || []).filter((e) => inP(entryDay(e))).forEach((e) => {
-    (e.symptoms || []).forEach((t) => { sym[t] = (sym[t] || 0) + 1; });
+    if (!(e.from_feel && fids.has(e.from_feel))) (e.symptoms || []).forEach((t) => { sym[t] = (sym[t] || 0) + 1; }); // check-in tags are already counted
     (e.triggers || []).forEach((t) => { trg[t] = (trg[t] || 0) + 1; });
   }));
   const top = (m) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -197,11 +198,13 @@ export function buildEverything({ routines, logs = [], p, sections }) {
   const rows = [];
   fl.forEach((l) => rows.push({
     at: l.at, ...T(l.at), kind: "feel",
-    title: l.level != null ? `Felt ${["", "rough", "low", "okay", "good", "great"][l.level] || ""}` : "Check-in",
-    detail: [(l.tags || []).join(", "), (l.took || []).map(tookText).join(", ")].filter(Boolean).join(" · "),
+    title: l.level != null ? `Felt ${["", "rough", "low", "okay", "good", "great"][l.level] || ""}` : (l.took || []).length ? l.took.map(tookText).join(", ") : "Check-in",
+    detail: [(l.tags || []).join(", "), l.level != null ? (l.took || []).map(tookText).join(", ") : ""].filter(Boolean).join(" · "),
     note: l.note || "", wx: "",
   }));
-  reps.forEach((r) => r.rows.forEach((x) => rows.push({
+  const feelIds = new Set(fl.map((l) => l.id));
+  // A dose logged from a check-in shows once, on the check-in row.
+  reps.forEach((r) => r.rows.filter((x) => !(x.from_feel && feelIds.has(x.from_feel))).forEach((x) => rows.push({
     at: x.at, when: x.when, time: x.time, kind: "med", title: `${r.name}${x.dose ? ` ${x.dose}` : ""}`, level: x.level, levelValue: x.levelValue, scale: x.scale,
     detail: [x.symptoms.join(", "), x.triggers.join(", ").toLowerCase()].filter(Boolean).join(" · "), note: x.note, wx: x.wx,
   })));

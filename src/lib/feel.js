@@ -32,9 +32,10 @@ const SING = { tablets: "tablet", capsules: "capsule", chews: "chew", doses: "do
 // "Tylenol 2 × 500 mg", "Tums 1 chew", "Magnesium"
 export function tookText(t) {
   const n = Number(t.count) || 0;
-  if (t.strength && n) return `${t.name} ${n} × ${t.strength}`;
-  if (n) return `${t.name} ${n} ${n === 1 ? SING[t.unit] || t.unit || "" : t.unit || ""}`.trim();
-  return t.name;
+  // Your own medicines read by dose ("2 puffs"); boxed ones by strength ("2 × 500 mg").
+  const base = t.strength && n && !t.routine_id ? `${t.name} ${n} × ${t.strength}` : n ? `${t.name} ${n} ${n === 1 ? SING[t.unit] || t.unit || "" : t.unit || ""}`.trim() : t.name;
+  const extra = [t.level_name, (t.triggers || []).join(", ").toLowerCase()].filter(Boolean).join("; ");
+  return extra ? `${base} (${extra})` : base;
 }
 
 export const feelDay = (l) => l.day || (l.at ? dayKey(new Date(l.at)) : "");
@@ -50,7 +51,7 @@ export function lastTaken(name, logs = [], routines = []) {
   }));
   routines.filter((r) => String(r.name).toLowerCase() === key).forEach((r) => {
     const e = (r.entries || [])[0];
-    if (e && (!best || String(e.at) > String(best.at))) best = { at: e.at, text: r.name };
+    if (e && (!best || String(e.at) > String(best.at))) best = { at: e.at, text: e.dose ? `${e.dose} ${r.med?.dose_unit || ""}`.trim() : r.name };
   });
   return best;
 }

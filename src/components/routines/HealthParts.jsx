@@ -134,7 +134,7 @@ export function CheckinFields({ checkin, onChange }) {
 }
 
 // The weather right now, if Home looked it up in the last few hours (no extra lookup).
-function currentWx() {
+export function currentWx() {
   try {
     for (let i = 0; i < sessionStorage.length; i++) {
       const k = sessionStorage.key(i);
