@@ -29,13 +29,37 @@ export const COMMON_MEDS = [
 ];
 
 const SING = { tablets: "tablet", capsules: "capsule", chews: "chew", doses: "dose", puffs: "puff", gummies: "gummy", drops: "drop", sprays: "spray" };
-// "Tylenol 2 × 500 mg", "Tums 1 chew", "Magnesium"
-export function tookText(t) {
+const fmtNum = (n) => (Math.round(n * 100) / 100).toLocaleString("en-US");
+
+// "500 mg" → { n: 500, unit: "mg" }; anything else → null.
+export function parseStrength(str) {
+  const m = String(str || "").trim().match(/^([\d.,]+)\s*([a-zA-Zµ%]+)$/);
+  if (!m) return null;
+  const n = Number(m[1].replace(/,/g, ""));
+  return Number.isFinite(n) && n > 0 ? { n, unit: m[2] } : null;
+}
+// How much medicine in all: 2 × 500 mg → "1,000 mg". Empty when it can't be worked out.
+export function totalAmount(strength, count) {
+  const p = parseStrength(strength); const c = Number(count) || 0;
+  return p && c ? `${fmtNum(p.n * c)} ${p.unit}` : "";
+}
+// The generic name: saved with the log, or known for common medicines (older logs).
+export const genericOf = (t) => t.generic || COMMON_MEDS.find((m) => m.name.toLowerCase() === String(t.name || "").toLowerCase())?.generic || "";
+const withGeneric = (t) => { const g = genericOf(t); return g && g.toLowerCase() !== String(t.name).toLowerCase() && !g.includes(",") ? `${t.name} (${g.toLowerCase()})` : t.name; };
+
+// Written out: "Tylenol (acetaminophen) 2 × 500 mg = 1,000 mg", "Albuterol (albuterol)…".
+// { short: true } is for buttons: "Tylenol 2 × 500 mg".
+export function tookText(t, { short = false } = {}) {
   const n = Number(t.count) || 0;
-  // Your own medicines read by dose ("2 puffs"); boxed ones by strength ("2 × 500 mg").
-  const base = t.strength && n && !t.routine_id ? `${t.name} ${n} × ${t.strength}` : n ? `${t.name} ${n} ${n === 1 ? SING[t.unit] || t.unit || "" : t.unit || ""}`.trim() : t.name;
+  const name = short ? t.name : withGeneric(t);
+  const tot = !short && n > 1 ? totalAmount(t.strength, n) : "";
+  let base;
+  if (t.strength && n && !t.routine_id) base = `${name} ${n} × ${t.strength}${tot ? ` = ${tot}` : ""}`;
+  else if (n) base = `${name} ${n} ${n === 1 ? SING[t.unit] || t.unit || "" : t.unit || ""}`.trim() + (t.routine_id && !short && t.strength ? ` (${t.strength} each${tot ? `, ${tot}` : ""})` : "");
+  else base = name;
+  if (short) return base;
   const extra = [t.level_name, (t.triggers || []).join(", ").toLowerCase()].filter(Boolean).join("; ");
-  return extra ? `${base} (${extra})` : base;
+  return extra ? `${base} · ${extra}` : base;
 }
 
 export const feelDay = (l) => l.day || (l.at ? dayKey(new Date(l.at)) : "");

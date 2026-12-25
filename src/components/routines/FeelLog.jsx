@@ -6,7 +6,7 @@ import { dayKey, setAllToday } from "@/lib/routines";
 import { typeOf } from "@/lib/routineTypes";
 import { formOf, SCALES, levelLabel } from "@/lib/health";
 import { currentWx } from "@/components/routines/HealthParts";
-import { FEEL_LEVELS, FEEL_TAGS, COMMON_MEDS, feelName, feelColor, tookText, lastTaken, agoText, feelDay } from "@/lib/feel";
+import { FEEL_LEVELS, FEEL_TAGS, COMMON_MEDS, feelName, feelColor, tookText, lastTaken, agoText, feelDay, parseStrength, totalAmount } from "@/lib/feel";
 import { toast } from "@/components/ui/use-toast";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -62,7 +62,7 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
     const key = `r:${r.id}`;
     if (isOn(key)) { setEditing(key); return; }
     const m = r.med || {};
-    setTook((l) => [...l, { key, name: r.name, strength: m.strength ? `${m.strength} ${m.strength_unit || ""}`.trim() : "", count: Number(m.dose) || 1, unit: m.dose_unit || formOf(m.form)?.unit || "doses", routine_id: r.id, as_needed: !!r.as_needed, ck: r.as_needed ? r.checkin || null : null, level: null, triggers: [], when: "now" }]);
+    setTook((l) => [...l, { key, name: r.name, generic: m.generic || "", strength: m.strength ? `${m.strength} ${m.strength_unit || ""}`.trim() : "", count: Number(m.dose) || 1, unit: m.dose_unit || formOf(m.form)?.unit || "doses", routine_id: r.id, as_needed: !!r.as_needed, ck: r.as_needed ? r.checkin || null : null, level: null, triggers: [], when: "now" }]);
     setEditing(key);
   };
   const pickCommon = (m) => {
@@ -86,12 +86,24 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
     if (level == null && !tags.length && !took.length && !note.trim()) { toast({ title: "Pick how you feel, or add something first." }); return; }
     setBusy(true);
     const at = new Date().toISOString();
+    // New medicines marked "Save to My medicines" become as-needed medicines first.
+    const pool = [...routines];
+    for (const t of took.filter((x) => x.save && !x.routine_id)) {
+      const ps = parseStrength(t.strength);
+      try {
+        const made = await ent.Routine.create({
+          name: t.name, type: "supplements", as_needed: true, color: "cognac", slot: "anytime", days: null, steps: [], log: {}, entries: [], best_streak: 0,
+          med: { form: "pill", strength: ps ? String(ps.n) : "", strength_unit: ps ? ps.unit : "", dose: 1, dose_unit: t.unit || "tablets", generic: t.generic || "" },
+        });
+        if (made?.id) { t.routine_id = made.id; pool.push({ ...made, entries: [] }); }
+      } catch { /* logged as a one-off instead */ }
+    }
     const items = took.map((t) => ({ name: t.name, generic: t.generic || "", strength: t.strength || "", count: Number(t.count) || 0, unit: t.unit || "", routine_id: t.routine_id || null, at: atFor(t.when), ...(t.ck ? { level: t.level ?? null, level_name: t.level != null ? (SCALES[t.ck.scale || "level"] || SCALES.level).names[(SCALES[t.ck.scale || "level"] || SCALES.level).values.indexOf(t.level)] : "", triggers: t.triggers || [] } : {}) }));
     try {
       const rec = await ent.FeelLog.create({ at, day: dayKey(new Date(at)), level, tags, took: items, note: note.trim() });
       // Your own medicines also count in their routine: an as-needed one gets an entry, a daily one is checked off.
       for (const t of took.filter((x) => x.routine_id)) {
-        const r = routines.find((x) => x.id === t.routine_id); if (!r) continue;
+        const r = pool.find((x) => x.id === t.routine_id); if (!r) continue;
         const when = atFor(t.when);
         try {
           if (r.as_needed) {
@@ -158,20 +170,20 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
             <>
               <p className="text-[11px] text-muted-foreground mb-1.5">Yours</p>
               <div className="flex flex-wrap gap-1.5 mb-2.5">
-                {yours.map((r) => { const t = took.find((x) => x.key === `r:${r.id}`); return <button key={r.id} type="button" aria-pressed={!!t} onClick={() => pickYours(r)} className={chipCls(!!t)}>{t ? tookText(t) : r.name}</button>; })}
+                {yours.map((r) => { const t = took.find((x) => x.key === `r:${r.id}`); return <button key={r.id} type="button" aria-pressed={!!t} onClick={() => pickYours(r)} className={chipCls(!!t)}>{t ? tookText(t, { short: true }) : r.name}</button>; })}
               </div>
             </>
           )}
           <p className="text-[11px] text-muted-foreground mb-1.5">Common</p>
           <div className="flex flex-wrap gap-1.5">
-            {[...COMMON_MEDS, ...usedBefore].map((m) => { const t = took.find((x) => x.key === `c:${m.name.toLowerCase()}`); return <button key={m.name} type="button" aria-pressed={!!t} onClick={() => pickCommon(m)} className={chipCls(!!t)}>{t ? tookText(t) : m.name}</button>; })}
-            {took.filter((t) => t.key.startsWith("o:")).map((t) => <button key={t.key} type="button" aria-pressed onClick={() => setEditing(t.key)} className={chipCls(true)}>{tookText(t)}</button>)}
+            {[...COMMON_MEDS, ...usedBefore].map((m) => { const t = took.find((x) => x.key === `c:${m.name.toLowerCase()}`); return <button key={m.name} type="button" aria-pressed={!!t} onClick={() => pickCommon(m)} className={chipCls(!!t)}>{t ? tookText(t, { short: true }) : m.name}</button>; })}
+            {took.filter((t) => t.key.startsWith("o:")).map((t) => <button key={t.key} type="button" aria-pressed onClick={() => setEditing(t.key)} className={chipCls(true)}>{tookText(t, { short: true })}</button>)}
             {other == null
-              ? <button type="button" onClick={() => setOther("")} className="px-3 py-1.5 rounded-full text-[12.5px] border border-dashed border-[#C6B3A2] text-[#A7773F]">+ Other</button>
+              ? <button type="button" onClick={() => setOther("")} className="px-3 py-1.5 rounded-full text-[12.5px] border border-dashed border-[#C6B3A2] text-[#A7773F]">+ Add a medicine</button>
               : (
                 <span className="flex gap-1.5 w-full mt-1">
                   <input autoFocus value={other} onChange={(e) => setOther(e.target.value)} placeholder="Medicine name" className="flex-1 min-w-0 rounded-xl border border-border bg-card px-3 py-2 text-[16px] md:text-[13px] outline-none focus:border-[#3A352F]" />
-                  <button type="button" onClick={() => { const n = other.trim(); if (n) { const key = `o:${n.toLowerCase()}`; if (!isOn(key)) setTook((l) => [...l, { key, name: n, strength: "", count: 1, unit: "doses", when: "now" }]); setEditing(key); } setOther(null); }} className="px-3.5 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13px]">Add</button>
+                  <button type="button" onClick={() => { const n = other.trim(); if (n) { const key = `o:${n.toLowerCase()}`; if (!isOn(key)) setTook((l) => [...l, { key, name: n, generic: "", strength: "", count: 1, unit: "tablets", when: "now", save: false }]); setEditing(key); } setOther(null); }} className="px-3.5 rounded-xl bg-[#3A352F] text-[#FAF9F6] text-[13px]">Add</button>
                 </span>
               )}
           </div>
@@ -192,10 +204,18 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
                 </>
               )}
               {!edMeta?.strengths?.length && !ed.routine_id && (
-                <>
-                  <p className={`${label} mt-3 mb-1.5`}>Strength <span className="normal-case tracking-normal">(optional)</span></p>
-                  <input value={ed.strength} onChange={(e) => upd(ed.key, { strength: e.target.value })} placeholder="e.g. 500 mg" className="w-40 rounded-xl border border-border bg-background px-3 py-2 text-[16px] md:text-[13px] outline-none focus:border-[#3A352F]" />
-                </>
+                <div className="flex gap-2 mt-3">
+                  <label className="flex-1 min-w-0">
+                    <span className={`${label} block mb-1.5`}>Strength <span className="normal-case tracking-normal">(optional)</span></span>
+                    <input value={ed.strength} onChange={(e) => upd(ed.key, { strength: e.target.value })} placeholder="e.g. 500 mg" className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[16px] md:text-[13px] outline-none focus:border-[#3A352F]" />
+                  </label>
+                  {ed.key.startsWith("o:") && (
+                    <label className="flex-1 min-w-0">
+                      <span className={`${label} block mb-1.5`}>Generic <span className="normal-case tracking-normal">(optional)</span></span>
+                      <input value={ed.generic || ""} onChange={(e) => upd(ed.key, { generic: e.target.value })} placeholder="e.g. famotidine" className="w-full rounded-xl border border-border bg-background px-3 py-2 text-[16px] md:text-[13px] outline-none focus:border-[#3A352F]" />
+                    </label>
+                  )}
+                </div>
               )}
               <p className={`${label} mt-3 mb-1.5`}>How many</p>
               <div className="flex items-center gap-3">
@@ -204,6 +224,7 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
                 <button type="button" aria-label="More" onClick={() => upd(ed.key, { count: (Number(ed.count) || 0) + 1 })} className="w-9 h-9 rounded-full border border-border bg-background flex items-center justify-center"><Plus className="w-4 h-4" /></button>
                 <span className="text-[12.5px] text-muted-foreground">{ed.unit}</span>
               </div>
+              {Number(ed.count) > 1 && totalAmount(ed.strength, ed.count) && <p className="text-[12px] text-muted-foreground mt-1.5">That's {totalAmount(ed.strength, ed.count)} in all.</p>}
               <p className={`${label} mt-3 mb-1.5`}>When</p>
               <div className="flex items-center gap-1.5">
                 <button type="button" aria-pressed={ed.when === "now"} onClick={() => upd(ed.key, { when: "now" })} className={chipCls(ed.when === "now")}>Now</button>
@@ -231,6 +252,12 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, onC
                 </>
               )}
               {last && <p className="mt-3 rounded-xl bg-[#F3EDE6] px-3 py-2 text-[12px] text-foreground">Last {ed.name}: {agoText(last.at)} ({last.text.replace(`${ed.name} `, "") || last.text})</p>}
+              {ed.key.startsWith("o:") && (
+                <button type="button" role="switch" aria-checked={!!ed.save} onClick={() => upd(ed.key, { save: !ed.save })} className="mt-3 w-full flex items-center gap-3 text-left">
+                  <span className="flex-1 text-[13px] text-foreground">Save to My medicines<span className="block text-[11px] text-muted-foreground">So it's one tap next time, under Yours</span></span>
+                  <span className={`w-9 h-[22px] rounded-full relative flex-shrink-0 ${ed.save ? "bg-[#3A352F]" : "bg-[#DDD5CB]"}`}><span className={`absolute top-[3px] w-4 h-4 rounded-full bg-[#FAF9F6] transition-all ${ed.save ? "left-[17px]" : "left-[3px]"}`} /></span>
+                </button>
+              )}
               <button type="button" onClick={() => setEditing(null)} className="mt-3 px-4 py-2 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[13px]">Done</button>
             </div>
           )}

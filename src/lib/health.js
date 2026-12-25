@@ -67,6 +67,7 @@ export const doseText = (n, unit) => {
 export const medLabel = (m) => {
   if (!m) return "";
   const parts = [];
+  if (m.generic) parts.push(String(m.generic).toLowerCase());
   if (m.strength) parts.push(`${m.strength} ${m.strength_unit || ""}`.trim());
   if (m.dose) parts.push(doseText(m.dose, m.dose_unit));
   return parts.join(" · ");

@@ -59,6 +59,7 @@ export function MedEditor({ routine, onClose, onSaved }) {
             <button type="button" onClick={close} aria-label="Close" className="p-1 -mr-1 text-muted-foreground"><X className="w-5 h-5" strokeWidth={1.5} /></button>
           </div>
           <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name, e.g. Magnesium" className={FIELD} />
+          <input value={med.generic || ""} onChange={(e) => setMed((m) => ({ ...m, generic: e.target.value }))} placeholder="Generic name (optional), e.g. albuterol" className={`${FIELD} mt-2 text-[13px] py-2`} />
 
           <p className={`${label} mt-4 mb-2`}>How you take it</p>
           <div className="flex gap-2">

@@ -1,7 +1,7 @@
 // Reports for the doctor export: one section per routine, for a week, a month or a year.
 import { isScheduled, completeOn, dayKey } from "@/lib/routines";
 import { entryDay, levelLabel, usualTime, medLabel, formOf, doseText } from "@/lib/health";
-import { tookText } from "@/lib/feel";
+import { tookText, totalAmount, genericOf } from "@/lib/feel";
 
 const noon = (k) => new Date(`${k}T12:00:00`);
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -64,7 +64,7 @@ export function buildReport(r, p) {
   if (r.as_needed) {
     const doses = es.reduce((n, e) => n + (Number(e.dose) || 0), 0);
     rep.tiles = [[String(es.length), es.length === 1 ? "time used" : "times used"]];
-    if (doses) rep.tiles.push([String(+doses.toFixed(1)), `${unit || "doses"} total`]);
+    if (doses) rep.tiles.push([String(+doses.toFixed(1)), `${doses === 1 ? doseText(1, unit || "doses").replace(/^1 /, "") : unit || "doses"} total`]);
     rep.tiles.push([monthly(p) ? (es.length / Math.max(1, (weeks * 7) / 30.4)).toFixed(1) : (es.length / weeks).toFixed(1), monthly(p) ? "per month" : "per week"]);
     rep.bars = buckets(p).map((b) => ({ label: b.label, value: es.filter((e) => b.match(entryDay(e))).length }));
     rep.barsLabel = monthly(p) ? "Uses per month" : "Uses per day";
@@ -180,17 +180,23 @@ export function buildEverything({ routines, logs = [], p, sections }) {
   });
 
   // As needed: picked as-needed routines, plus anything taken from a feel log that isn't in a routine
-  out.asNeeded = reps.filter((r) => r.kind === "as_needed").map((r) => ({
-    name: r.name, sub: r.tiles.slice(0, 2).map(([v, l]) => `${v} ${l}`).join(" · "), compare: r.compare?.text || "", worse: !!r.compare?.worse,
-  }));
+  const nameOf = (r) => (r.med?.generic && r.med.generic.toLowerCase() !== r.name.toLowerCase() ? `${r.name} (${r.med.generic.toLowerCase()})` : r.name);
+  out.asNeeded = routines.filter((r) => r.as_needed).map((r) => {
+    const rp = reps.find((x) => x.id === r.id);
+    const doses = (r.entries || []).filter((e) => inP(entryDay(e))).reduce((n, e) => n + (Number(e.dose) || 0), 0);
+    const amt = r.med?.strength ? totalAmount(`${r.med.strength} ${r.med.strength_unit || ""}`, doses) : "";
+    return { name: nameOf(r), sub: [...rp.tiles.slice(0, 2).map(([v, l]) => `${v} ${l}`), amt ? `${amt} total` : ""].filter(Boolean).join(" · "), compare: rp.compare?.text || "", worse: !!rp.compare?.worse };
+  });
   const otc = {};
   fl.forEach((l) => (l.took || []).filter((t) => !t.routine_id).forEach((t) => {
-    const k = `${t.name}${t.strength ? ` ${t.strength}` : ""}`;
-    const o = (otc[k] = otc[k] || { name: k, times: 0, count: 0, unit: t.unit || "" });
+    const g = genericOf(t);
+    const gen = g && g.toLowerCase() !== String(t.name).toLowerCase() && !g.includes(",") ? ` (${g.toLowerCase()})` : "";
+    const k = `${t.name}${gen}${t.strength ? ` ${t.strength}` : ""}`;
+    const o = (otc[k] = otc[k] || { name: k, times: 0, count: 0, unit: t.unit || "", strength: t.strength || "" });
     o.times += 1; o.count += Number(t.count) || 0;
   }));
   Object.values(otc).sort((a, b) => b.times - a.times).forEach((o) => out.asNeeded.push({
-    name: o.name, sub: `${o.times} ${o.times === 1 ? "time" : "times"}${o.count ? ` · ${o.count} ${o.unit}` : ""}`, compare: "", worse: false,
+    name: o.name, sub: `${o.times} ${o.times === 1 ? "time" : "times"}${o.count ? ` · ${o.count} ${o.unit}` : ""}${totalAmount(o.strength, o.count) ? ` · ${totalAmount(o.strength, o.count)} total` : ""}`, compare: "", worse: false,
   }));
 
   // Every log, newest first
