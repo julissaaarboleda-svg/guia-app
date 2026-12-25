@@ -142,8 +142,10 @@ export default function Dashboard() {
       }
       if (p.length > 0) {
         setPrefs(p[0]);
-        if (p[0].hero_mode2) setHeroMode(p[0].hero_mode2);
-        if (p[0].hero_positions && typeof p[0].hero_positions === "object") setHeroPositions(p[0].hero_positions);
+        // Keep this device's copy in step with the account, so the next visit opens on
+        // the same photo crop and banner style instead of jumping from an old one.
+        if (p[0].hero_mode2) { setHeroMode(p[0].hero_mode2); try { localStorage.setItem("guia-hero-mode2", p[0].hero_mode2); } catch { /* optional */ } }
+        if (p[0].hero_positions && typeof p[0].hero_positions === "object") { setHeroPositions(p[0].hero_positions); try { localStorage.setItem("guia-hero-positions", JSON.stringify(p[0].hero_positions)); } catch { /* optional */ } }
         if (Array.isArray(p[0].hero_images) && p[0].hero_images.length > 0) {
           setUserHeroImages(p[0].hero_images);
           // Remember them on this device so the next visit shows your photo straight away.
