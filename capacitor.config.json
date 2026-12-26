@@ -6,7 +6,7 @@
   "server": {
     "url": "https://guiaapp.netlify.app",
     "cleartext": false,
-    "allowNavigation": ["guiaapp.netlify.app", "*.netlify.app"]
+    "allowNavigation": ["guiaapp.netlify.app", "*.netlify.app", "home.myguia.app", "myguia.app"]
   },
   "ios": {
     "contentInset": "never",
