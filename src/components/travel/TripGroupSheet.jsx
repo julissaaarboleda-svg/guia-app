@@ -45,7 +45,7 @@ export default function TripGroupSheet({ trip, onClose, onChanged, onLeft }) {
     <div className="fixed inset-0 z-[96] bg-black/30 flex items-end md:items-center justify-center" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="w-full md:max-w-md bg-background rounded-t-3xl md:rounded-3xl max-h-[88dvh] overflow-y-auto overscroll-contain px-5 pt-4" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 20px)" }}>
         <div className="flex items-center justify-between">
-          <h2 className="font-heading text-[20px] text-foreground truncate">Trip group</h2>
+          <h2 className="font-heading text-[20px] text-foreground truncate">Traveling with you</h2>
           <button onClick={onClose} aria-label="Close" className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-secondary"><X className="w-4 h-4" /></button>
         </div>
         <p className="text-[12.5px] text-muted-foreground">The itinerary and saved places are shared. Packing, budget and memories stay each person's own.</p>
@@ -78,7 +78,7 @@ export default function TripGroupSheet({ trip, onClose, onChanged, onLeft }) {
 
         {mine && (
           <>
-            <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-1">Add friends</p>
+            <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-1">Add travelers</p>
             {!s && !err && <p className="text-[13px] text-muted-foreground py-2 inline-flex items-center gap-1.5"><Loader2 className="w-3.5 h-3.5 animate-spin" />Loading friends…</p>}
             {s && friends.length === 0 && ((s.friends || []).length ? (
               <p className="text-[13px] text-muted-foreground py-1">All your Guía friends are on this trip.</p>

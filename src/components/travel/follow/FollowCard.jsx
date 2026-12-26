@@ -39,8 +39,9 @@ function Sheet({ title, sub, onClose, children }) {
   );
 }
 
-// "Family can follow": a private link with your plan and check-ins.
-export default function FollowCard({ trip, onUpdate }) {
+// "Following from home": a private, view-only link with your plan and check-ins.
+// embedded: drawn inside the trip's People card (no card of its own).
+export default function FollowCard({ trip, onUpdate, embedded = false }) {
   const { user } = useAuth();
   const ownerName = user?.full_name || "";
   const f = trip.follow || {};
@@ -91,11 +92,11 @@ export default function FollowCard({ trip, onUpdate }) {
 
   if (!on) {
     return (
-      <button onClick={turnOn} disabled={busy} className="w-full flex items-center gap-2.5 bg-card border border-border rounded-2xl px-3.5 py-3 text-left disabled:opacity-60">
+      <button onClick={turnOn} disabled={busy} className={`w-full flex items-center gap-2.5 text-left disabled:opacity-60 ${embedded ? "py-0.5" : "bg-card border border-border rounded-2xl px-3.5 py-3"}`}>
         <Users className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.8} />
         <span className="flex-1 min-w-0">
-          <span className="block font-body text-[13.5px] text-foreground">Let family follow this trip</span>
-          <span className="block font-body text-[11.5px] text-muted-foreground">Share your plan and check-ins. No live tracking.</span>
+          <span className="block font-body text-[13.5px] text-foreground">Let family follow from home</span>
+          <span className="block font-body text-[11.5px] text-muted-foreground">They see your plan and check-ins · view only. No live tracking.</span>
         </span>
         {busy ? <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground/60" />}
       </button>
@@ -104,15 +105,15 @@ export default function FollowCard({ trip, onUpdate }) {
 
   return (
     <>
-      <div className="bg-card border border-border rounded-2xl px-3.5 py-3">
+      <div className={embedded ? "" : "bg-card border border-border rounded-2xl px-3.5 py-3"}>
         <div className="flex items-center justify-between gap-2">
-          <span className="font-body text-[13.5px] font-medium text-foreground flex items-center gap-1.5">
-            <Users className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} /> Family can follow
-          </span>
+          {embedded
+            ? <span className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">Following from home</span>
+            : <span className="font-body text-[13.5px] font-medium text-foreground flex items-center gap-1.5"><Users className="w-4 h-4 text-[#A7773F]" strokeWidth={1.8} /> Family can follow</span>}
           <button onClick={() => setSettings(true)} className="font-body text-[12px] text-[#A7773F]">Share link</button>
         </div>
         <p className="font-body text-[11.5px] text-muted-foreground mt-0.5">
-          {followers.length ? `${followers.slice(0, 3).join(", ")}${followers.length > 3 ? ` +${followers.length - 3}` : ""} ${followers.length === 1 ? "is" : "are"} following` : "Anyone with the link can see your plan and check-ins"}
+          {followers.length ? `${followers.slice(0, 3).join(", ")}${followers.length > 3 ? ` +${followers.length - 3}` : ""} ${followers.length === 1 ? "is" : "are"} following` : (embedded ? "Family sees your plan and check-ins · view only" : "Anyone with the link can see your plan and check-ins")}
         </p>
         <div className="flex gap-1.5 mt-2.5">
           <button onClick={() => setCheckin({ label: "Landed safe" })} className="flex-1 inline-flex items-center justify-center gap-1.5 h-9 rounded-full bg-[#3A352F] text-[#FAF9F6] font-body text-[12.5px]">
@@ -181,7 +182,7 @@ function FollowSettings({ trip, f, appFollowers = [], signups = [], setSignups, 
   const keyOf = (p) => p.phone || p.email;
 
   return (
-    <Sheet title="Family can follow" sub="They'll see your plan and your check-ins. Never live tracking." onClose={onClose}>
+    <Sheet title="Following from home" sub="Family sees your plan and check-ins, view only. Never live tracking." onClose={onClose}>
       <div className="flex gap-2">
         <div className="flex-1 min-w-0 bg-[#F4EFE7] rounded-xl px-3 h-10 flex items-center font-body text-[12.5px] text-muted-foreground truncate">{link.replace(/^https?:\/\//, "")}</div>
         <button onClick={share} className="h-10 px-3.5 rounded-xl bg-[#3A352F] text-[#FAF9F6] font-body text-[13px] inline-flex items-center gap-1.5">

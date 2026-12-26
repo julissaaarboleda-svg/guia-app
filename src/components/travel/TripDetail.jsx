@@ -7,7 +7,7 @@ import { searchCities, searchCountries } from "@/lib/cityData";
 import { parseISO, eachDayOfInterval, format } from "date-fns";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { ArrowLeft, Edit2, Check, X, Trash2, Download, Plus, Upload, ImageIcon, MoreVertical, Move, Users } from "lucide-react";
+import { ArrowLeft, Edit2, Check, X, Trash2, Download, Plus, Upload, ImageIcon, MoreVertical, Move, Users, UserPlus, Eye } from "lucide-react";
 import TripGroupSheet from "@/components/travel/TripGroupSheet";
 import FollowCard from "@/components/travel/follow/FollowCard";
 import Avatar from "@/components/social/Avatar";
@@ -42,6 +42,8 @@ const statusColors = {
 export default function TripDetail({ trip, onBack, onUpdate, initialTab, initialEditOpen, initialDate, initialAdd }) {
   const [showGroup, setShowGroup] = useState(false);
   const isGuest = !!trip.shared_from; // a trip a friend shared with me
+  // Hide the People card on a solo trip (or when you'd rather not share); ⋯ › Show people brings it back.
+  const setPeopleHidden = async (hide) => { onUpdate({ ...trip, hide_people: hide }); try { await ent.Trip.update(trip.id, { hide_people: hide }); } catch { /* best effort */ } };
   const [tab, setTab] = useState(initialTab && TABS.some(t => t.id === initialTab) ? initialTab : "Itinerary");
   const [editing, setEditing] = useState(!!initialEditOpen);
   const [citySuggestions, setCitySuggestions] = useState([]);
@@ -186,8 +188,11 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48 rounded-lg">
                 <DropdownMenuItem onClick={() => setShowGroup(true)} className="gap-2 cursor-pointer">
-                  <Users className="w-4 h-4" /> {isGuest || trip.shared_with?.length ? "Trip group" : "Share with friends"}
+                  {isGuest ? <><Users className="w-4 h-4" /> Who's traveling</> : <><UserPlus className="w-4 h-4" /> Add travelers</>}
                 </DropdownMenuItem>
+                {!isGuest && trip.hide_people && <DropdownMenuItem onClick={() => setPeopleHidden(false)} className="gap-2 cursor-pointer">
+                  <Eye className="w-4 h-4" /> Show people
+                </DropdownMenuItem>}
                 {!isGuest && <DropdownMenuItem onClick={openEdit} className="gap-2 cursor-pointer">
                   <Edit2 className="w-4 h-4" /> Edit trip
                 </DropdownMenuItem>}
@@ -234,18 +239,35 @@ export default function TripDetail({ trip, onBack, onUpdate, initialTab, initial
                   </p>
                 </div>
               </button>
-              {(isGuest || trip.shared_with?.length > 0) && (
-                <button onClick={() => setShowGroup(true)} className="mt-2 flex items-center gap-2 text-left">
-                  <span className="flex">{[...(isGuest ? [trip.shared_from] : []), ...(trip.shared_with || [])].filter(Boolean).slice(0, 4).map((m, i) => <span key={m.id || i} style={{ marginLeft: i ? -8 : 0 }}><Avatar person={m} size={24} ring="ring-2 ring-background" /></span>)}</span>
-                  <span className="text-[12px] text-muted-foreground">{isGuest ? `Shared by ${trip.shared_from.first || trip.shared_from.name}` : `With ${trip.shared_with.map((m) => m.first || m.name).join(", ")}`}</span>
-                </button>
-              )}
             </>
           )}
         </div>
-        {!isGuest && (trip.follow?.enabled || !trip.end_date || trip.end_date >= iso(new Date())) && (
-          <div className="mt-3"><FollowCard trip={trip} onUpdate={onUpdate} /></div>
-        )}
+        {/* People: who's traveling (can add to the trip) and who follows from home (view only). */}
+        {(isGuest || !trip.hide_people) && (() => {
+          const going = [...(isGuest ? [trip.shared_from] : []), ...(trip.shared_with || [])].filter(Boolean);
+          const names = going.map((m) => m.first || String(m.name || "").split(" ")[0]).filter(Boolean);
+          const followOpen = !isGuest && (trip.follow?.enabled || !trip.end_date || trip.end_date >= iso(new Date()));
+          return (
+            <div className="mt-3 bg-card border border-border rounded-2xl px-3.5 py-3">
+              <div className="flex items-center justify-between">
+                <span className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground">Traveling with you</span>
+                {!isGuest && <button type="button" onClick={() => setPeopleHidden(true)} className="text-[11.5px] text-muted-foreground">Hide</button>}
+              </div>
+              <button type="button" onClick={() => setShowGroup(true)} className="w-full flex items-center gap-2.5 mt-2 text-left">
+                {going.length > 0 && <span className="flex">{going.slice(0, 4).map((m, i) => <span key={m.id || i} style={{ marginLeft: i ? -8 : 0 }}><Avatar person={m} size={28} ring="ring-2 ring-card" /></span>)}</span>}
+                <span className="flex-1 min-w-0 text-[13px] text-foreground truncate">{going.length ? (isGuest ? names.join(", ") : `You, ${names.join(", ")}`) : "Just you"}</span>
+                {!isGuest && <span className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-[#A7773F] text-[#8A5F2F] text-[12px]"><UserPlus className="w-3.5 h-3.5" /> Add</span>}
+              </button>
+              <p className="text-[11.5px] text-muted-foreground mt-1.5">{isGuest ? `Shared by ${trip.shared_from.first || trip.shared_from.name}.` : "They see the whole trip and can add to it."}</p>
+              {followOpen && (
+                <>
+                  <div className="border-t border-border/60 my-3" />
+                  <FollowCard trip={trip} onUpdate={onUpdate} embedded />
+                </>
+              )}
+            </div>
+          );
+        })()}
         {showGroup && (
           <TripGroupSheet
             trip={trip}
