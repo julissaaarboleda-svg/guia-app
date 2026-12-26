@@ -12,6 +12,7 @@ import CollectionCard, { collectionColor, TILE } from "./CollectionCard";
 import PlanTabs from "@/components/PlanTabs";
 import PageHeader from "@/components/PageHeader";
 import SavedPlacesMap from "./SavedPlacesMap";
+import { loadSummaries, placeKey } from "@/lib/community";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import { COLLECTION_ACCENTS } from "./collectionAccents";
@@ -227,6 +228,15 @@ export default function NotesLanding({
     list.sort((a, b) => new Date(sortNewest ? b.updated_date : a.updated_date) - new Date(sortNewest ? a.updated_date : b.updated_date));
     return list;
   }, [savedPlaces, query, sortNewest, placeFilter, placeCity]);
+  // Community stars beside places with 3+ shared reviews.
+  const [community, setCommunity] = useState({});
+  const placeIds = savedPlaces.map((p) => p.id).join(",");
+  useEffect(() => {
+    if (view !== "places" || !savedPlaces.length) return;
+    let alive = true;
+    loadSummaries(savedPlaces).then((s) => alive && setCommunity(s)).catch(() => {});
+    return () => { alive = false; };
+  }, [view, placeIds]); // eslint-disable-line react-hooks/exhaustive-deps
   const [placeShut, setPlaceShut] = useState(() => { try { return JSON.parse(localStorage.getItem("guia-places-shut") || "{}"); } catch { return {}; } });
   // City groups start folded so the list stays short; To try / Been there start open.
   const isPlaceShut = (k) => placeShut[k] ?? k.startsWith("city:");
@@ -661,6 +671,7 @@ export default function NotesLanding({
                         <p className="font-body text-[12px] text-muted-foreground mt-0.5 truncate">
                           {p.visited && Number(p.rating) > 0 && <span className="text-[#A7773F] tracking-[1px] mr-1.5">{"★".repeat(p.rating)}<span className="text-[#D9CBB3]">{"★".repeat(5 - p.rating)}</span></span>}
                           {[p.type, grouped ? shortAddress(p.address) : p.address].filter(Boolean).join(" · ")}
+                          {(() => { const c = community[placeKey(p)]; return c && c.count >= 3 && c.avg > 0 ? <span className="text-[#8A5F27]"> · ★ {c.avg.toFixed(1)}</span> : null; })()}
                         </p>
                         {note && <p className="font-heading italic text-[12.5px] text-foreground/80 mt-0.5 truncate">{note}</p>}
                       </button>

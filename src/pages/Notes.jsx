@@ -36,6 +36,8 @@ import SpotlightTour from "@/components/tour/SpotlightTour";
 import SocialPlaces from "@/components/social/SocialPlaces";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
 import ReviewSheet, { SHARE } from "@/components/notes/ReviewSheet";
+import CommunityReviews from "@/components/notes/CommunityReviews";
+import { syncReview, removeReview } from "@/lib/community";
 import { useLocation, useNavigate } from "react-router-dom";
 import { stepsToHtml, firstLine, hasText } from "@/lib/listInstructions";
 import { linkAttachment } from "@/lib/linkPreview";
@@ -99,6 +101,12 @@ export default function Notes({ placesOnly = false }) {
   const [placeMenu, setPlaceMenu] = useState(null);
   const [placeView, setPlaceView] = useState(null);
   const [reviewFor, setReviewFor] = useState(null); // place to review ("How was it?")
+  // Reviews shared before community reviews went live: send them up once.
+  useEffect(() => {
+    if (!savedPlaces.length) return;
+    try { if (localStorage.getItem("guia-reviews-synced-v1")) return; localStorage.setItem("guia-reviews-synced-v1", "1"); } catch { return; }
+    savedPlaces.filter((p) => p.visited && (p.review_share === "named" || p.review_share === "anon")).forEach((p) => syncReview(p));
+  }, [savedPlaces.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [placeShare, setPlaceShare] = useState(null); // { place, mode: "share" | "plan" }
   const [listShare, setListShare] = useState(null); // my checklist being shared with friends
   const [sharedIn, setSharedIn] = useState([]); // lists friends shared with me
@@ -673,12 +681,16 @@ export default function Notes({ placesOnly = false }) {
 
   // Quick changes from the place view (Been there, stars) save right away.
   const patchPlace = async (id, patch) => {
+    const before = savedPlaces.find((p) => p.id === id);
+    if (before && patch.visited === false && before.review_share && before.review_share !== "private") removeReview(before);
     setSavedPlaces(prev => prev.map(p => p.id === id ? { ...p, ...patch } : p));
     setPlaceView(v => (v && v.id === id ? { ...v, ...patch } : v));
     try { await ent.SavedPlace.update(id, patch); } catch (e) { console.error(e); }
   };
 
   const deletePlace = async (id) => {
+    const gone = savedPlaces.find((p) => p.id === id);
+    if (gone?.review_share && gone.review_share !== "private") removeReview(gone);
     setSavedPlaces(prev => prev.filter(p => p.id !== id));
     setPlaceMenu(null);
     await ent.SavedPlace.delete(id);
@@ -1223,7 +1235,13 @@ export default function Notes({ placesOnly = false }) {
           key={reviewFor.id}
           place={reviewFor}
           onClose={() => setReviewFor(null)}
-          onSave={async (patch) => { await patchPlace(reviewFor.id, patch); setReviewFor(null); if (patch.reviewed_at) toast({ title: "Review saved" }); }}
+          onSave={async (patch) => {
+            const merged = { ...reviewFor, ...patch };
+            await patchPlace(reviewFor.id, patch);
+            setReviewFor(null);
+            if (patch.reviewed_at || (reviewFor.review_share && reviewFor.review_share !== "private")) syncReview(merged);
+            if (patch.reviewed_at) toast({ title: merged.review_share && merged.review_share !== "private" ? "Review saved and shared" : "Review saved" });
+          }}
         />
       )}
       {placeShare && <SharePlanSheet place={placeShare.place} mode={placeShare.mode} onClose={() => setPlaceShare(null)} onDone={(msg) => toast({ title: msg })} />}
@@ -1688,6 +1706,8 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) 
               )}
             </div>
           )}
+
+          <CommunityReviews place={place} />
 
           <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-5 mb-1.5">Notes</p>
           {place.notes

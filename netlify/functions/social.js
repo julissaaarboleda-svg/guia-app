@@ -10,6 +10,8 @@
 //   inbox/<uid>/<id>          a place someone shared with you
 //   plans/<pid>               { id, owner, place, date, time, note, guests[], outside[{id,name,status}] }
 //   planidx/<uid>/<pid>       { closed } — plans you made or were invited to
+//   reviews/<placeKey>/<uid>  a review shared with the Guía community
+//                             { rid, rating, review, tag, share ("named"|"anon"), at, reports[], hidden }
 //
 // Emails are never returned to other people. Search only finds people who
 // have "Let friends find me by name" on, and only shows name + photo.
@@ -700,6 +702,73 @@ exports.handler = async (event, context) => {
     if (action === "pushTest") {
       const n = await notify(me, "requests", { title: "Notifications are on", body: "You'll hear from Guía when friends reach out.", url: "/settings#notifications", tag: "test" });
       return json(200, { sent: n });
+    }
+
+    // ---- Community reviews ----
+    // Only reviews people chose to share ("named" or "anon") are stored here.
+    // Who wrote an anonymous review is never returned. Reporters are never returned.
+    const placeKey = (k) => { const v = String(k || "").replace(/[^A-Za-z0-9:_|.-]/g, "").slice(0, 180); return v.length > 2 ? v : null; };
+    if (action === "reviewPut") {
+      const key = placeKey(body.key);
+      if (!key) return json(400, { error: "Bad place" });
+      const k = `reviews/${key}/${me}`;
+      const old = (await get(k)) || {};
+      const rating = Math.max(0, Math.min(5, Math.round(Number(body.rating) || 0)));
+      const share = body.share === "anon" ? "anon" : "named";
+      await put(k, {
+        rid: old.rid || randomUUID(), rating, review: clean(body.review, 1200), tag: clean(body.tag, 40),
+        share, place_name: clean(body.name, 120), at: old.at || new Date().toISOString(), edited: old.at ? new Date().toISOString() : null,
+        reports: old.reports || [], hidden: !!old.hidden,
+      });
+      return json(200, { ok: true });
+    }
+    if (action === "reviewDelete") {
+      const key = placeKey(body.key);
+      if (key) await store.delete(`reviews/${key}/${me}`);
+      return json(200, { ok: true });
+    }
+    if (action === "reviewsGet") {
+      const list = (Array.isArray(body.keys) ? body.keys : []).map(placeKey).filter(Boolean).slice(0, 80);
+      const full = !!body.full;
+      const out = {};
+      const cards = {};
+      await Promise.all(list.map(async (key) => {
+        const ks = await keys(`reviews/${key}/`);
+        const recs = (await Promise.all(ks.map(async (k) => { const r = await get(k); return r && { ...r, uid: k.split("/").pop() }; }))).filter((r) => r && !r.hidden);
+        const rated = recs.filter((r) => r.rating > 0);
+        const sum = {
+          count: recs.length,
+          avg: rated.length ? Math.round((rated.reduce((a, r) => a + r.rating, 0) / rated.length) * 10) / 10 : 0,
+          goBack: recs.filter((r) => r.tag === "Would go back").length,
+        };
+        if (full) {
+          const sorted = recs.sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 40);
+          sum.reviews = await Promise.all(sorted.map(async (r) => {
+            let who = null;
+            if (r.share === "named") {
+              if (!(r.uid in cards)) cards[r.uid] = card(await get(`profiles/${r.uid}`));
+              const c = cards[r.uid];
+              who = c ? { first: c.first || "Guía member", avatar_url: c.avatar_url || null } : { first: "Guía member", avatar_url: null };
+            }
+            return { rid: r.rid, rating: r.rating, review: r.review, tag: r.tag, at: r.at, who, mine: r.uid === me, reported: (r.reports || []).includes(me) };
+          }));
+        }
+        out[key] = sum;
+      }));
+      return json(200, { places: out });
+    }
+    if (action === "reviewReport") {
+      const key = placeKey(body.key);
+      if (!key || !body.rid) return json(400, { error: "Bad request" });
+      for (const k of await keys(`reviews/${key}/`)) {
+        const r = await get(k);
+        if (!r || r.rid !== body.rid) continue;
+        if (k.endsWith(`/${me}`)) return json(400, { error: "That's your review" });
+        const reports = [...new Set([...(r.reports || []), me])];
+        await put(k, { ...r, reports, hidden: r.hidden || reports.length >= 3 });
+        return json(200, { ok: true, hidden: reports.length >= 3 });
+      }
+      return json(404, { error: "Not found" });
     }
 
     return json(400, { error: "Unknown action" });
