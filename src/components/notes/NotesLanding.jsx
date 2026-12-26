@@ -240,6 +240,8 @@ export default function NotesLanding({
   const [placeShut, setPlaceShut] = useState(() => { try { return JSON.parse(localStorage.getItem("guia-places-shut") || "{}"); } catch { return {}; } });
   // City groups start folded so the list stays short; To try / Been there start open.
   const isPlaceShut = (k) => placeShut[k] ?? k.startsWith("city:");
+  // A city chip on the map also opens that city's group in the list.
+  const openCityGroup = (c) => { if (c === "All") return; const k = `city:${c === "Other" ? "-" : c}`; setPlaceShut((cur) => { const n = { ...cur, [k]: false }; try { localStorage.setItem("guia-places-shut", JSON.stringify(n)); } catch { /* optional */ } return n; }); };
   const togglePlaceGroup = (k) => setPlaceShut((c) => { const n = { ...c, [k]: !(c[k] ?? k.startsWith("city:")) }; try { localStorage.setItem("guia-places-shut", JSON.stringify(n)); } catch { /* optional */ } return n; });
   const placeGroups = useMemo(() => {
     const beenSort = (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || String(b.visited_on || "").localeCompare(String(a.visited_on || ""));
@@ -579,7 +581,7 @@ export default function NotesLanding({
       {/* ---------------- SAVED PLACES VIEW ---------------- */}
       {view === "places" && (
         <>
-          {!loading && !query.trim() && <SavedPlacesMap places={filteredPlaces} onOpen={(p) => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} onCoords={onPlaceCoords} />}
+          {!loading && !query.trim() && <SavedPlacesMap places={filteredPlaces} onOpen={(p) => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} onCoords={onPlaceCoords} onCity={openCityGroup} />}
           {!query && socialSlot}
           {activeFilters > 0 && (
             <div className="flex gap-1.5 flex-wrap">

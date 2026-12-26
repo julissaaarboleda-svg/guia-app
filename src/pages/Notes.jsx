@@ -5,7 +5,7 @@ import Avatar from "@/components/social/Avatar";
 import GroceryStarterSheet from "@/components/notes/GroceryStarter";
 import { AISLES, byAisle, isGroceryTitle } from "@/lib/aisles";
 import { recordUsuals, topUsuals } from "@/lib/usuals";
-import { sharedLists as fetchSharedLists, getSharedList, listOps, socialCache } from "@/lib/social";
+import { sharedLists as fetchSharedLists, getSharedList, listOps, socialCache, loadSocial, closePlan } from "@/lib/social";
 import { cleanNote, BEAUTY_WORDS } from "@/lib/places";
 import { saveFile } from "@/lib/saveFile";
 import ReactQuill from "react-quill";
@@ -101,6 +101,17 @@ export default function Notes({ placesOnly = false }) {
   const [placeMenu, setPlaceMenu] = useState(null);
   const [placeView, setPlaceView] = useState(null);
   const [reviewFor, setReviewFor] = useState(null); // place to review ("How was it?")
+  // From Home's "Did you go?": open the review for that plan's place.
+  useEffect(() => {
+    const pid = new URLSearchParams(window.location.search).get("went");
+    if (!pid) return;
+    loadSocial().then((s) => {
+      const plan = (s?.plans || []).find((p) => p.id === pid);
+      if (!plan?.place) return;
+      const have = savedPlaces.find((x) => (plan.place.place_id && x.place_id === plan.place.place_id) || String(x.name || "").trim().toLowerCase() === String(plan.place.name || "").trim().toLowerCase());
+      setReviewFor({ ...plan.place, ...(have || {}), _planId: pid });
+    }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Reviews shared before community reviews went live: send them up once.
   useEffect(() => {
     if (!savedPlaces.length) return;
@@ -1236,8 +1247,14 @@ export default function Notes({ placesOnly = false }) {
           place={reviewFor}
           onClose={() => setReviewFor(null)}
           onSave={async (patch) => {
-            const merged = { ...reviewFor, ...patch };
-            await patchPlace(reviewFor.id, patch);
+            let target = reviewFor;
+            if (reviewFor._planId) {
+              // A plan's place may not be saved yet; save it, then close the plan.
+              if (!savedPlaces.some((x) => x.id === reviewFor.id)) target = await saveSharedPlace(reviewFor);
+              closePlan(reviewFor._planId).catch(() => {});
+            }
+            const merged = { ...target, ...patch };
+            await patchPlace(target.id, patch);
             setReviewFor(null);
             if (patch.reviewed_at || (reviewFor.review_share && reviewFor.review_share !== "private")) syncReview(merged);
             if (patch.reviewed_at) toast({ title: merged.review_share && merged.review_share !== "private" ? "Review saved and shared" : "Review saved" });

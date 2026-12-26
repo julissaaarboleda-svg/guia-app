@@ -36,7 +36,7 @@ function goodPins(list) {
 }
 const CLUSTER_PX = 38;
 
-export default function SavedPlacesMap({ places, onOpen, onCoords }) {
+export default function SavedPlacesMap({ places, onOpen, onCoords, onCity }) {
   const box = useRef(null);
   const mapRef = useRef(null);
   const layerRef = useRef(null);
@@ -152,7 +152,7 @@ export default function SavedPlacesMap({ places, onOpen, onCoords }) {
       {cities.length > 1 && (
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar -mx-1 px-1">
           {[...cities, ["All", pinned.length]].map(([c, n]) => (
-            <button key={c} type="button" onClick={() => setCity(c)} aria-pressed={shown === c}
+            <button key={c} type="button" onClick={() => { setCity(c); onCity?.(c); }} aria-pressed={shown === c}
               className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[12px] border ${shown === c ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "border-border text-muted-foreground bg-card"}`}>
               {c === "All" ? "All" : `${c} · ${n}`}
             </button>

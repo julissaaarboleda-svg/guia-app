@@ -7,6 +7,15 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-26.1",
+    date: "Dec 26",
+    items: [
+      { icon: "star", title: "Review the places you go", body: "When you mark a place as been there, or answer Yes to Did you go?, rate it, write a review and add a photo. Keep it to yourself or share it with the Guía community, with your name or anonymously, and see what other members thought.", link: { label: "Open Saved Places", to: "/places" } },
+      { icon: "place", title: "A clearer places map", body: "The Saved Places map opens on the city where you have the most places. Switch cities with the chips above it, and tap a number to zoom into places that are close together.", link: { label: "Open Saved Places", to: "/places" } },
+      { icon: "heart", title: "Health in Notes", body: "Notes has a Health tab. Log how you feel and anything you took, keep your supplements and medicines, and export a PDF to share with your doctor.", link: { label: "Open Health", to: "/notes?view=health" } },
+    ],
+  },
+  {
     id: "2026-12-25.1",
     date: "Dec 25",
     items: [
