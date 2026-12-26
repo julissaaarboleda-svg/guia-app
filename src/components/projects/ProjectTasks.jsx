@@ -159,7 +159,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
                   <DateInput value={editDueDate} onChange={(e) => setEditDueDate(e.target.value)} />
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={saveEdit} className="flex-1 text-white py-1.5 rounded-lg text-xs font-medium hover:opacity-90" style={{ backgroundColor: "#A7773F" }}>
+                  <button onClick={saveEdit} className="flex-1 text-white py-1.5 rounded-lg text-xs font-medium hover:opacity-90" style={{ backgroundColor: "#3A352F" }}>
                     Save
                   </button>
                   <button onClick={() => setEditingIdx(null)} className="px-3 py-1.5 text-muted-foreground text-xs hover:text-foreground transition-colors">
@@ -312,7 +312,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
                 {[["Hide completed", hideCompleted, setHideCompleted], ["Group by due date", groupByDue, setGroupByDue]].map(([label, on, set]) => (
                   <button key={label} onClick={() => set(!on)} className="w-full flex items-center justify-between px-3 py-1.5 text-xs hover:bg-secondary">
                     <span className="text-foreground">{label}</span>
-                    <span className="w-8 h-4 rounded-full relative transition-colors" style={{ backgroundColor: on ? "#A7773F" : "#E7E2D8" }}>
+                    <span className="w-8 h-4 rounded-full relative transition-colors" style={{ backgroundColor: on ? "#3A352F" : "#E7E2D8" }}>
                       <span className="absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all" style={{ left: on ? "18px" : "2px" }} />
                     </span>
                   </button>
@@ -337,8 +337,8 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
       <div className="fixed lg:sticky left-0 right-0 lg:left-auto lg:right-auto z-30 px-4 lg:px-0 pt-6 pb-3 lg:pb-0 lg:mt-3 pointer-events-none bottom-[calc(env(safe-area-inset-bottom,44px)+60px)] lg:bottom-4 bg-gradient-to-t from-background via-background/90 to-transparent lg:from-transparent lg:via-transparent">
         <button
           onClick={() => setShowForm(true)}
-          className="pointer-events-auto w-full flex items-center justify-center gap-1.5 rounded-full py-3 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgba(167,119,63,0.8)] hover:opacity-90"
-          style={{ backgroundColor: "#A7773F" }}
+          className="pointer-events-auto w-full flex items-center justify-center gap-1.5 rounded-full py-3 text-sm font-medium text-white shadow-[0_8px_20px_-10px_rgba(58,53,47,0.7)] hover:opacity-90"
+          style={{ backgroundColor: "#3A352F" }}
         >
           <Plus className="w-4 h-4" /> Add task
         </button>
@@ -403,7 +403,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
           )}
 
           <div className="flex gap-2">
-            <button onClick={submit} className="flex-1 flex items-center justify-center gap-1.5 text-white py-2 rounded-lg text-sm font-medium hover:opacity-90" style={{ backgroundColor: "#A7773F" }}>
+            <button onClick={submit} className="flex-1 flex items-center justify-center gap-1.5 text-white py-2 rounded-lg text-sm font-medium hover:opacity-90" style={{ backgroundColor: "#3A352F" }}>
               <Plus className="w-4 h-4" /> Add Task
             </button>
             <button onClick={() => { setShowForm(false); setName(""); setAssignees([currentEmail]); setDueDate(""); setAddToBudget(false); setBudgetAmount(""); }} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">
@@ -445,7 +445,7 @@ export default function ProjectTasks({ tasks, collaborators, names = {}, current
                   <button
                     disabled={!reschedDate}
                     onClick={() => { sec.items.forEach((t) => onUpdateTask(t._idx, { due_date: reschedDate })); setReschedOpen(false); setReschedDate(""); }}
-                    className="text-xs font-medium text-white px-3 py-2 rounded-full disabled:opacity-40" style={{ backgroundColor: "#A7773F" }}
+                    className="text-xs font-medium text-white px-3 py-2 rounded-full disabled:opacity-40" style={{ backgroundColor: "#3A352F" }}
                   >Move {sec.items.length}</button>
                 </div>
               )}

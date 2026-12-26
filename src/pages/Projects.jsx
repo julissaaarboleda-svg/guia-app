@@ -155,7 +155,7 @@ export default function Projects() {
                   className="w-full bg-card border border-border rounded-2xl p-4 text-left hover:border-ring hover:shadow-sm transition-all group relative"
                 >
                   <div className="flex items-center gap-3" onClick={() => setSelected(project)} style={{ cursor: 'pointer' }}>
-                    <div className="w-14 h-14 rounded-xl flex-shrink-0 overflow-hidden flex items-center justify-center" style={{ background: project.accent_color || "#A7773F" }}>
+                    <div className="w-14 h-14 rounded-xl flex-shrink-0 overflow-hidden flex items-center justify-center" style={{ background: project.accent_color || "#3A352F" }}>
                       {project.cover_image_url ? (
                         <img
                           src={project.cover_image_url}

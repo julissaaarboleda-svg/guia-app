@@ -13,11 +13,11 @@ import {
   ListTodo,
   Sparkles,
   UserPlus,
-  Upload,
   DollarSign,
   MoreVertical,
   Move,
   Download,
+  Camera,
 } from "lucide-react";
 import AdjustableImage from "@/components/ui/AdjustableImage";
 import ImageAdjuster from "@/components/ui/ImageAdjuster";
@@ -41,13 +41,14 @@ const statusColors = PROJECT_STATUS_CHIP;
 
 export default function ProjectDetail({ project, onBack, onUpdate }) {
   const [editing, setEditing] = useState(false);
-  const [accentColor, setAccentColor] = useState(project.accent_color || "#A7773F");
+  const [accentColor, setAccentColor] = useState(project.accent_color || "#3A352F");
   const [showCollabModal, setShowCollabModal] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
   const [uploadError, setUploadError] = useState(null);
   const [coverImage, setCoverImage] = useState(project.cover_image_url || null);
   const [coverPos, setCoverPos] = useState(project.cover_image_pos || null);
   const [adjustingCover, setAdjustingCover] = useState(false);
+  const coverInputRef = useRef(null);
   useEffect(() => {
     setCoverImage(project.cover_image_url || null);
     setCoverPos(project.cover_image_pos || null);
@@ -217,6 +218,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
 
   const uploadCoverPhoto = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setUploadingCover(true);
     setUploadError(null);
@@ -349,6 +351,9 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
                 <DropdownMenuItem onClick={() => setShowCollabModal(true)} className="gap-2 cursor-pointer">
                   <UserPlus className="w-4 h-4" /> Add collaborator
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => coverInputRef.current?.click()} className="gap-2 cursor-pointer">
+                  <Camera className="w-4 h-4" /> {coverImage ? "Change cover photo" : "Add cover photo"}
+                </DropdownMenuItem>
                 {coverImage && (
                   <DropdownMenuItem onClick={() => setAdjustingCover(true)} className="gap-2 cursor-pointer">
                     <Move className="w-4 h-4" /> Adjust cover photo
@@ -374,6 +379,13 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
               <AdjustableImage src={coverImage} pos={coverPos} className="absolute inset-0" />
               <div className="absolute inset-0 bg-black/45" />
             </>
+          )}
+          <input ref={coverInputRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={uploadCoverPhoto} />
+          {!coverImage && !uploadingCover && (
+            <button onClick={() => coverInputRef.current?.click()} aria-label="Add cover photo"
+              className="absolute z-10 bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-white/90 text-foreground text-[11px] font-medium px-3 py-1.5 shadow-sm hover:bg-white">
+              <Camera className="w-3.5 h-3.5" strokeWidth={1.8} /> Add photo
+            </button>
           )}
           {uploadingCover && (
             <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/40">
@@ -522,13 +534,14 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
         <ImageAdjuster open={adjustingCover} src={coverImage} pos={coverPos} aspect={16 / 7} title="Adjust cover photo" onClose={() => setAdjustingCover(false)}
           onSave={async (p) => { setCoverPos(p); try { onUpdate(await ent.Project.update(project.id, { cover_image_pos: p })); } catch (e) { console.error(e); } }} />
 
+        {uploadError && !editing && <p className="text-xs text-rose-600 -mt-3 mb-4">{uploadError}</p>}
         {/* Edit form */}
         {editing && (
           <div className="bg-white border border-border rounded-2xl p-5 mb-6 space-y-3">
             <div>
               <label className="text-xs text-muted-foreground mb-1 block">Cover</label>
               <div className="flex items-center gap-2">
-                {["#1c1917", "#A7773F", "#7D8A53", "#A77C81", "#8A6530"].map((hex) => (
+                {["#3A352F", "#8F7E74", "#A7773F", "#7D8A53", "#A77C81"].map((hex) => (
                   <button
                     key={hex}
                     onClick={() => updateAccentColor(hex)}
@@ -537,14 +550,10 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
                     aria-label={`Set cover color to ${hex}`}
                   />
                 ))}
-                <label
-                  className="w-8 h-8 rounded-full flex items-center justify-center cursor-pointer border-2 border-white shadow-sm ring-1 ring-border transition-transform hover:scale-110"
-                  style={{ background: "linear-gradient(135deg,#6E9AC4,#B87D4E)" }}
-                  title="Upload a photo"
-                >
-                  <Upload className="w-3.5 h-3.5 text-white" />
-                  <input type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={uploadCoverPhoto} />
-                </label>
+                <button type="button" onClick={() => coverInputRef.current?.click()}
+                  className={`h-8 px-3 rounded-full flex items-center gap-1.5 text-[12px] font-medium border transition-colors ${coverImage ? "border-foreground text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}>
+                  <Camera className="w-3.5 h-3.5" strokeWidth={1.8} /> Photo
+                </button>
               </div>
               {uploadingCover && <p className="text-xs text-muted-foreground mt-1">Uploading...</p>}
               {uploadError && <p className="text-xs text-rose-600 mt-1">{uploadError}</p>}
@@ -625,7 +634,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
                       className={`flex flex-col items-center gap-0.5 py-2 rounded-lg text-[11px] font-medium transition-colors ${
                         form.category === c.id ? "text-white" : "bg-card text-muted-foreground border border-border"
                       }`}
-                      style={form.category === c.id ? { backgroundColor: "#A7773F" } : undefined}
+                      style={form.category === c.id ? { backgroundColor: "#3A352F" } : undefined}
                     >
                       <c.Icon className="w-4 h-4" strokeWidth={1.5} />
                       {c.label}
@@ -646,7 +655,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
                       <span className="text-sm text-foreground">{TAB_LABELS[key]}</span>
                       <span
                         className="w-8 h-[18px] rounded-full relative transition-colors flex-shrink-0"
-                        style={{ backgroundColor: form.visible_tabs[key] ? "#A7773F" : "#E7E2D8" }}
+                        style={{ backgroundColor: form.visible_tabs[key] ? "#3A352F" : "#E7E2D8" }}
                       >
                         <span
                           className="absolute top-[2px] w-[14px] h-[14px] rounded-full bg-white transition-all"
@@ -662,7 +671,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
               <button
                 onClick={save}
                 className="flex items-center gap-1.5 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors hover:opacity-90"
-                style={{ backgroundColor: "#A7773F" }}
+                style={{ backgroundColor: "#3A352F" }}
               >
                 <Check className="w-3 h-3" /> Save
               </button>
@@ -685,7 +694,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-[12px] font-medium transition-colors ${
                 tab === "tasks" ? "text-white" : "text-muted-foreground hover:text-foreground"
               }`}
-              style={tab === "tasks" ? { backgroundColor: "#A7773F" } : undefined}
+              style={tab === "tasks" ? { backgroundColor: "#3A352F" } : undefined}
             >
               <ListTodo className="w-3 h-3 flex-shrink-0" /> Tasks{openTaskCount > 0 ? ` · ${openTaskCount}` : ""}
             </button>
@@ -696,7 +705,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-[12px] font-medium transition-colors ${
                 tab === "resources" ? "text-white" : "text-muted-foreground hover:text-foreground"
               }`}
-              style={tab === "resources" ? { backgroundColor: "#A7773F" } : undefined}
+              style={tab === "resources" ? { backgroundColor: "#3A352F" } : undefined}
             >
               <Sparkles className="w-3 h-3 flex-shrink-0" /> Resources
             </button>
@@ -707,7 +716,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-[12px] font-medium transition-colors ${
                 tab === "notes" ? "text-white" : "text-muted-foreground hover:text-foreground"
               }`}
-              style={tab === "notes" ? { backgroundColor: "#A7773F" } : undefined}
+              style={tab === "notes" ? { backgroundColor: "#3A352F" } : undefined}
             >
               <StickyNote className="w-3 h-3 flex-shrink-0" /> Notes
             </button>
@@ -718,7 +727,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-[12px] font-medium transition-colors ${
                 tab === "support" ? "text-white" : "text-muted-foreground hover:text-foreground"
               }`}
-              style={tab === "support" ? { backgroundColor: "#A7773F" } : undefined}
+              style={tab === "support" ? { backgroundColor: "#3A352F" } : undefined}
             >
               <HandHeart className="w-3 h-3 flex-shrink-0" /> Support
             </button>
@@ -729,7 +738,7 @@ export default function ProjectDetail({ project, onBack, onUpdate }) {
               className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-1 rounded-lg text-[12px] font-medium transition-colors ${
                 tab === "budget" ? "text-white" : "text-muted-foreground hover:text-foreground"
               }`}
-              style={tab === "budget" ? { backgroundColor: "#A7773F" } : undefined}
+              style={tab === "budget" ? { backgroundColor: "#3A352F" } : undefined}
             >
               <DollarSign className="w-3 h-3 flex-shrink-0" /> Budget
             </button>
