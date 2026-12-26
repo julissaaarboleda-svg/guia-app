@@ -7,7 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import {
   CHECKIN_LABELS, newFollowToken, followLink, publishFollow, checkInFollow, stopFollow, currentPosition, placeName,
-  followOwnerInfo, isPhone, cleanPhone, prettyPhone, openTextMessage, checkinText,
+  followOwnerInfo, removeFollowSignup, isPhone, cleanPhone, prettyPhone, openTextMessage, checkinText,
 } from "@/lib/follow";
 
 const Toggle = ({ on, onChange, label, sub }) => (
@@ -79,13 +79,15 @@ export default function FollowCard({ trip, onUpdate }) {
   const people = f.followers || [];
   const texters = people.filter((x) => x.phone);
   const [appFollowers, setAppFollowers] = useState([]);
+  const [signups, setSignups] = useState([]); // people who signed up by email from the link
   useEffect(() => {
     if (!on) return;
     let alive = true;
-    followOwnerInfo(f.token).then((r) => { if (alive) setAppFollowers(r?.app_followers || []); }).catch(() => {});
+    followOwnerInfo(f.token).then((r) => { if (alive) { setAppFollowers(r?.app_followers || []); setSignups(r?.signups || []); } }).catch(() => {});
     return () => { alive = false; };
   }, [on, f.token, settings]);
-  const followers = [...people.map((x) => x.name || x.email || prettyPhone(x.phone)), ...appFollowers.map((x) => x.name || "Someone")];
+  const confirmedSignups = signups.filter((s) => s.confirmed);
+  const followers = [...people.map((x) => x.name || x.email || prettyPhone(x.phone)), ...appFollowers.map((x) => x.name || "Someone"), ...confirmedSignups.map((s) => s.email.split("@")[0])];
 
   if (!on) {
     return (
@@ -127,7 +129,7 @@ export default function FollowCard({ trip, onUpdate }) {
         )}
       </div>
 
-      {settings && <FollowSettings trip={trip} f={f} appFollowers={appFollowers} onClose={() => setSettings(false)} saveFollow={saveFollow} />}
+      {settings && <FollowSettings trip={trip} f={f} appFollowers={appFollowers} signups={signups} setSignups={setSignups} onClose={() => setSettings(false)} saveFollow={saveFollow} />}
       {checkin && (
         <CheckInSheet
           initialLabel={checkin.label}
@@ -151,7 +153,7 @@ export default function FollowCard({ trip, onUpdate }) {
   );
 }
 
-function FollowSettings({ trip, f, appFollowers = [], onClose, saveFollow }) {
+function FollowSettings({ trip, f, appFollowers = [], signups = [], setSignups, onClose, saveFollow }) {
   const link = followLink(f.token);
   const [name, setName] = useState("");
   const [contact, setContact] = useState("");
@@ -224,6 +226,38 @@ function FollowSettings({ trip, f, appFollowers = [], onClose, saveFollow }) {
           <button onClick={() => setAdding(true)} className="w-full text-left px-3.5 py-2.5 font-body text-[13px] text-[#A7773F]">+ Add someone</button>
         )}
       </div>
+
+      {signups.length > 0 && (
+        <>
+          <p className="text-[10.5px] tracking-[0.12em] uppercase text-muted-foreground mt-5 mb-1.5 px-1">Signed up from your link</p>
+          <div className="bg-card border border-border rounded-2xl divide-y divide-border/60">
+            {signups.map((s) => (
+              <div key={s.email} className="flex items-center gap-2 pl-3.5 pr-1 py-1.5">
+                <span className="flex-1 min-w-0 py-1">
+                  <span className="block font-body text-[13.5px] text-foreground truncate">{s.email}</span>
+                  {!s.confirmed && s.at && <span className="block font-body text-[11.5px] text-muted-foreground">Asked {formatDistanceToNow(new Date(s.at), { addSuffix: true })}</span>}
+                </span>
+                {s.confirmed
+                  ? <span className="font-body text-[11px] px-2 py-0.5 rounded-full bg-[#E8EDDD] text-[#4E5A2E] whitespace-nowrap">Confirmed</span>
+                  : <span className="font-body text-[11px] px-2 py-0.5 rounded-full bg-[#ECE7E0] text-[#5C524B] whitespace-nowrap">Not confirmed</span>}
+                <button
+                  onClick={async () => {
+                    const before = signups;
+                    setSignups?.(signups.filter((x) => x.email !== s.email));
+                    try { await removeFollowSignup(f.token, s.email); }
+                    catch { setSignups?.(before); toast.error("Couldn't remove. Try again."); }
+                  }}
+                  aria-label={`Remove ${s.email}`}
+                  className="w-11 h-11 flex items-center justify-center text-muted-foreground/70"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+          <p className="font-body text-[11.5px] text-muted-foreground mt-1.5 px-1">Only confirmed emails get your check-ins. Unconfirmed ones drop off after 7 days.</p>
+        </>
+      )}
 
       <div className="bg-card border border-border rounded-2xl divide-y divide-border/60 mt-3">
         <Toggle on={!!f.show_hotels} onChange={(v) => saveFollow({ show_hotels: v })} label="Show hotel names" sub={"Off: shows just \u201cHotel\u201d"} />

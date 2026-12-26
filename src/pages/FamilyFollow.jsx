@@ -1,9 +1,9 @@
 import Wordmark from "@/components/brand/Wordmark";
 import { useEffect, useRef, useState } from "react";
 import { format, parseISO, formatDistanceToNow, differenceInCalendarDays } from "date-fns";
-import { MapPin, PlaneLanding, CheckCircle2, Mail, Loader2, Plane, Building2, Utensils, Camera, ArrowLeft, Sun } from "lucide-react";
+import { MapPin, PlaneLanding, CheckCircle2, Mail, Send, Loader2, Plane, Building2, Utensils, Camera, ArrowLeft, Sun } from "lucide-react";
 import { loadLeaflet } from "@/components/travel/memories/TripRouteMap";
-import { fetchFollow, followPhoto, subscribeFollow, unfollowTrip } from "@/lib/follow";
+import { fetchFollow, followPhoto, subscribeFollow, confirmFollow, unsubscribeFollow, unfollowTrip } from "@/lib/follow";
 import { ent } from "@/lib/freshEntities";
 import { TILE_URL, TILE_ATTRIBUTION, TILE_MAX_ZOOM, MAP_TILE_FILTER } from "@/lib/mapTiles";
 
@@ -61,32 +61,67 @@ function StopPhoto({ token, index }) {
     : <div className="w-11 h-11 rounded-[10px] bg-[#E9E1D4] flex-shrink-0" />;
 }
 
+// Signing up only sends a confirm link; updates start once they tap it in their inbox.
 function Subscribe({ token, name }) {
   const [email, setEmail] = useState("");
-  const [state, setState] = useState("idle"); // idle | busy | done | error
+  const [state, setState] = useState("idle"); // idle | busy | sent
   const [err, setErr] = useState("");
-  if (state === "done") return <p className="mt-4 rounded-2xl bg-[#3A352F] text-[#FAF9F6] px-4 py-3 text-[13px]">You'll get an email when {name || "they"} check{name ? "s" : ""} in.</p>;
-  return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr("Enter a valid email."); return; }
-        setState("busy"); setErr("");
-        try { await subscribeFollow(token, email.trim()); setState("done"); }
-        catch (x) { setErr(x.message); setState("idle"); }
-      }}
-      className="mt-4 rounded-2xl bg-[#3A352F] text-[#FAF9F6] px-4 py-3"
-    >
-      <p className="text-[13px] flex items-center gap-1.5"><Mail className="w-4 h-4" strokeWidth={1.8} /> Get an email when {name || "they"} check{name ? "s" : ""} in</p>
-      <div className="flex gap-2 mt-2">
-        <input value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} type="email" inputMode="email" placeholder="Your email"
-          className="flex-1 min-w-0 rounded-xl bg-[#FAF9F6] text-[#3A352F] px-3 h-10 text-[14px] outline-none" />
-        <button disabled={state === "busy"} className="px-4 h-10 rounded-xl border border-[#FAF9F6]/40 text-[13px] inline-flex items-center gap-1">
-          {state === "busy" && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Sign up
-        </button>
+  const who = name || "they";
+  const checks = name ? "checks" : "check";
+  if (state === "sent") {
+    return (
+      <div role="status" className="mt-4 rounded-2xl bg-[#3A352F] text-[#FAF9F6] px-4 py-4">
+        <p className="text-[13px] flex items-center gap-1.5 font-medium"><Send className="w-4 h-4" strokeWidth={1.8} /> Check your inbox</p>
+        <p className="text-[13px] leading-relaxed text-[#E3DCD3] mt-1.5">
+          We sent a link to <span className="text-[#FAF9F6] font-medium break-all">{email.trim()}</span>. Tap <span className="text-[#FAF9F6]">Yes, send me updates</span> in that email and you're all set.
+        </p>
+        <p className="text-[12px] text-[#CFC6BB] mt-1.5">Nothing is sent to this address until then.</p>
+        <button type="button" onClick={() => setState("idle")} className="mt-1 h-10 text-[13px] underline underline-offset-[3px]">Use a different email</button>
       </div>
+    );
+  }
+  const submit = async () => {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) { setErr("Enter a valid email."); return; }
+    setState("busy"); setErr("");
+    try { await subscribeFollow(token, email.trim()); setState("sent"); }
+    catch (x) { setErr(x.message); setState("idle"); }
+  };
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); submit(); }} className="mt-4 rounded-2xl bg-[#3A352F] text-[#FAF9F6] px-4 py-4">
+      <p className="text-[13px] flex items-center gap-1.5 font-medium"><Mail className="w-4 h-4" strokeWidth={1.8} /> Get an email when {who} {checks} in</p>
+      <label htmlFor="follow-email" className="block text-[12px] text-[#E3DCD3] mt-2.5">Your email</label>
+      <input id="follow-email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} type="email" inputMode="email" autoComplete="email" placeholder="you@example.com"
+        className="mt-1 w-full rounded-xl bg-[#FAF9F6] text-[#3A352F] px-3 h-11 text-[16px] outline-none" />
+      <button type="button" onClick={submit} disabled={state === "busy"} className="mt-2 w-full h-11 rounded-full bg-[#FAF9F6] text-[#3A352F] text-[14px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-70">
+        {state === "busy" && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Send me a confirm link
+      </button>
       {err && <p className="text-[12px] text-[#F2C9B8] mt-1.5">{err}</p>}
+      <p className="text-[12px] leading-snug text-[#E3DCD3] mt-2">We'll email you a link first. Updates start only after you tap it.</p>
     </form>
+  );
+}
+
+// Arriving from the confirm email ("Yes, send me updates") or "Stop these emails".
+function LinkAction({ token, name }) {
+  const [msg, setMsg] = useState(null); // { ok, text }
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const confirm = q.get("confirm");
+    const unsub = q.get("unsub");
+    const code = q.get("c") || "";
+    if (!confirm && !unsub) return;
+    const clear = () => { try { window.history.replaceState(null, "", window.location.pathname); } catch { /* ignore */ } };
+    const run = confirm
+      ? confirmFollow(token, confirm, q.get("ts"), code).then(() => ({ ok: true, text: `You're all set. You'll get an email when ${name || "they"} ${name ? "checks" : "check"} in.` }))
+      : unsubscribeFollow(token, unsub, code).then(() => ({ ok: true, text: "Done. You won't get any more emails about this trip." }));
+    run.then((m) => { setMsg(m); clear(); }).catch((e) => setMsg({ ok: false, text: e.message }));
+  }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!msg) return null;
+  return (
+    <div role="status" className={`mt-4 rounded-2xl px-4 py-3 text-[13px] flex items-start gap-2 ${msg.ok ? "bg-[#E8EDDD] text-[#3F4A24]" : "bg-[#F6E6DF] text-[#7A3B22]"}`}>
+      {msg.ok && <CheckCircle2 className="w-4 h-4 mt-0.5 flex-shrink-0" strokeWidth={1.8} />}
+      <span>{msg.text}</span>
+    </div>
   );
 }
 
@@ -146,6 +181,7 @@ export default function FamilyFollow({ token, inApp = false, onBack }) {
           : <Wordmark className="h-7 w-auto mx-auto" />}
         <h1 className="font-heading text-[28px] leading-tight mt-3">{data.name ? `${data.name} in ${data.country || data.title}` : data.title}</h1>
         <p className="text-[12.5px] text-muted-foreground">{[range, (data.cities || []).slice(0, 3).join(" · "), when].filter(Boolean).join(" · ")}</p>
+        {!inApp && <LinkAction token={token} name={data.name} />}
 
         {latest ? (
           <div className="bg-card border border-border rounded-2xl mt-4 overflow-hidden">

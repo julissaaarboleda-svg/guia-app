@@ -75,7 +75,11 @@ export const checkInFollow = (trip, ownerName, checkin) =>
 
 export const stopFollow = (token) => post({ action: "stop", token });
 
+// Family sign-ups: an email only gets a confirm link until they tap it.
 export const subscribeFollow = (token, email) => post({ action: "subscribe", token, email }, false);
+export const confirmFollow = (token, email, ts, code) => post({ action: "confirm", token, email, ts, code }, false);
+export const unsubscribeFollow = (token, email, code) => post({ action: "unsubscribe", token, email, code }, false);
+export const removeFollowSignup = (token, email) => post({ action: "remove_subscriber", token, email });
 
 export async function fetchFollow(token) {
   const res = await fetch(`${API_BASE}/follow?token=${encodeURIComponent(token)}`);
