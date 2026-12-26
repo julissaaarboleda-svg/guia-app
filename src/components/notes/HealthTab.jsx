@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Flame, Trash2, Pill, Download, MoreVertical, ChevronDown } from "lucide-react";
+import { Check, Flame, Trash2, Pill, Download, MoreVertical, ChevronDown, Plus, Stethoscope, History } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ent } from "@/lib/freshEntities";
 import { useAuth } from "@/lib/AuthContext";
@@ -11,7 +11,24 @@ import HealthExport from "@/components/routines/HealthExport";
 import { FeelSheet, FeelHistory, useFeelLogs } from "@/components/routines/FeelLog";
 import { MedEditor, MedsSheet } from "@/components/notes/Medicines";
 
-const label = "text-[10.5px] tracking-[0.13em] uppercase text-muted-foreground";
+// The same header as Plan › Routines groups.
+function GroupHead({ open, onFlip, icon: I, bg, fg, title, sub, right }) {
+  return (
+    <div className="flex items-center gap-3 pl-3.5 pr-2 py-3">
+      <button type="button" onClick={onFlip} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-3 text-left">
+        <span className="w-8 h-8 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: bg, color: fg }}><I className="w-[17px] h-[17px]" strokeWidth={1.7} /></span>
+        <span className="flex-1 min-w-0">
+          <span className="block font-heading text-[16.5px] text-foreground leading-tight">{title}</span>
+          {sub && <span className="block text-[11.5px] text-muted-foreground truncate mt-0.5">{sub}</span>}
+        </span>
+      </button>
+      {right}
+      <button type="button" onClick={onFlip} aria-label={open ? `Close ${title}` : `Open ${title}`} className="p-1.5 text-muted-foreground">
+        <ChevronDown className={`w-4 h-4 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+    </div>
+  );
+}
 
 // Notes › Health: everything about your body and medicine in one place.
 //   Today: daily supplements and meds to check off (same records Home shows).
@@ -20,7 +37,7 @@ const label = "text-[10.5px] tracking-[0.13em] uppercase text-muted-foreground";
 export default function HealthTab({ onCount }) {
   const { user } = useAuth() || {};
   const [routines, setRoutines] = useState([]);
-  const [loaded, setLoaded] = useState(false);
+  const [, setLoaded] = useState(false);
   const [logs, setLogs, loadFeel] = useFeelLogs();
   const [feelOpen, setFeelOpen] = useState(null);
   const [hist, setHist] = useState(false);
@@ -111,114 +128,108 @@ export default function HealthTab({ onCount }) {
         </DropdownMenu>
       </div>
 
-      {/* Supplements, then medicines (daily ones to check off, as-needed ones to log) */}
-      {[
-        { key: "supp", title: "Supplements", items: dueSupp, extra: asNeeded.filter((r) => medKind(r) === "supplement"), open: suppOpen, setOpen: setSuppOpen, empty: "Add the vitamins and supplements you take to check them off here.", hasAny: supps.length > 0 },
-        { key: "med", title: "Medicines", items: dueMed, extra: asNeeded.filter((r) => medKind(r) === "medicine"), open: medOpen, setOpen: setMedOpen, empty: "Add a medicine you take every day, or one you take when needed, like an inhaler.", hasAny: medsOnly.length > 0 },
-      ].map((sec) => {
-        const done = sec.items.filter((r) => completeOn(r, today)).length;
-        return (
-          <section key={sec.key}>
-            <div className="flex items-center mb-2">
-              <button type="button" onClick={() => flip(`guia.health.${sec.key}`, !sec.open, sec.setOpen)} aria-expanded={sec.open} className="flex-1 flex items-center gap-1.5 text-left">
-                <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${sec.open ? "" : "-rotate-90"}`} />
-                <span className={label}>{sec.title}{sec.items.length ? ` · ${done} of ${sec.items.length} today` : ""}</span>
-              </button>
-              <button type="button" onClick={() => setEditing({ kind: sec.key === "med" ? "medicine" : "supplement" })} className="text-[12px] text-[#A7773F]">+ Add</button>
-            </div>
-            {!sec.open ? null : sec.items.length || (sec.extra || []).length ? (
-              <div className="rounded-2xl border border-border bg-card px-3.5">
-                {sec.items.map((r, i) => {
-                  const fin = completeOn(r, today); const st = streaks(r).current;
-                  const sub = [r.med?.dose ? doseText(r.med.dose, r.med.dose_unit) : medLabel(r.med), SLOTS.find(([k]) => k === r.slot)?.[1]?.toLowerCase()].filter(Boolean).join(" · ");
-                  return (
-                    <div key={r.id} className={`flex items-center gap-3 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
-                      <button type="button" onClick={() => tick(r)} aria-label={fin ? `Undo ${r.name}` : `Took ${r.name}`}
-                        className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${fin ? "bg-[#8F7E74]" : "border-[1.5px] border-[#C6B3A2]"}`}>
-                        {fin && <Check className="w-4 h-4 text-white" strokeWidth={2.4} />}
-                      </button>
-                      <button type="button" onClick={() => setEditing(r)} className="flex-1 min-w-0 text-left">
-                        <span className={`block text-[14px] truncate ${fin ? "text-muted-foreground" : "text-foreground"}`}>{r.name}</span>
-                        {sub && <span className="block text-[11.5px] text-muted-foreground truncate">{sub}</span>}
-                      </button>
-                      {st > 0 && <span className="text-[11px] text-[#8F7E74] inline-flex items-center gap-0.5"><Flame className="w-3 h-3" strokeWidth={2} />{st}</span>}
-                    </div>
-                  );
-                })}
-                {(sec.extra || []).map((r, i) => {
-                  const last = (r.entries || [])[0]; const wk = weekCount(r);
-                  return (
-                    <div key={r.id} className={`flex items-center gap-3 py-2.5 ${i || sec.items.length ? "border-t border-border/70" : ""}`}>
-                      <span className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-[#F3EDE6] text-[#A7773F]"><Pill className="w-3.5 h-3.5" strokeWidth={1.8} /></span>
-                      <button type="button" onClick={() => setEditing(r)} className="flex-1 min-w-0 text-left">
-                        <span className="block text-[14px] text-foreground truncate">{r.name}</span>
-                        <span className="block text-[11.5px] text-muted-foreground truncate">{["When needed", last ? `last ${whenLabel(last.at).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")}` : "", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</span>
-                      </button>
-                      <button type="button" onClick={() => setFeelOpen({ pick: r.id })} aria-label={`Log ${r.name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border border-[#C6B3A2] text-foreground flex-shrink-0">Log</button>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : loaded && (
-              <button type="button" onClick={() => setEditing({ kind: sec.key === "med" ? "medicine" : "supplement" })} className="w-full rounded-2xl border border-dashed border-border bg-card px-4 py-3.5 text-left text-[13px] text-muted-foreground">
-                {sec.hasAny ? "Nothing due today." : sec.empty}
-              </button>
-            )}
-          </section>
-        );
-      })}
-
-      {/* Recent */}
-      {recent.length > 0 && (
-        <section>
-          <div className="flex items-center mb-2">
-            <button type="button" onClick={() => flip("guia.health.recent", !recentOpen, setRecentOpen)} aria-expanded={recentOpen} className="flex-1 flex items-center gap-1.5 text-left">
-              <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${recentOpen ? "" : "-rotate-90"}`} />
-              <span className={label}>Recent</span>
-            </button>
-            <button type="button" onClick={() => setHist(true)} className="text-[12px] text-[#A7773F]">See all</button>
-          </div>
-          {recentOpen && <div className="rounded-2xl border border-border bg-card px-3.5">
-            {shown.map((x, i) => (
-              <div key={x.l ? `f-${x.l.id}` : `m-${x.e.id}`} className={`flex items-start gap-2 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
-                <div className="flex-1 min-w-0 text-[13px]">
-                  <p className="text-[11.5px] text-muted-foreground">{whenLabel(x.at)}</p>
-                  {x.l ? (
-                    <>
-                      {x.l.level == null && (x.l.took || []).length ? (
-                        <>
-                          <p className="text-foreground">{x.l.took.map(tookText).join(" · ")}</p>
-                          {(x.l.tags || []).length > 0 && <p className="text-[12px] text-muted-foreground">{x.l.tags.join(", ")}</p>}
-                        </>
-                      ) : (
-                        <>
-                          <p className="text-foreground">{x.l.level != null ? `Felt ${feelName(x.l.level).toLowerCase()}` : "Check-in"}</p>
-                          {((x.l.tags || []).length > 0 || (x.l.took || []).length > 0) && <p className="text-[12px] text-muted-foreground">{[(x.l.tags || []).join(", "), (x.l.took || []).map(tookText).join(" · ")].filter(Boolean).join(" · ")}</p>}
-                        </>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-foreground">
-                        {x.r.name}{x.e.dose ? ` · ${doseText(x.e.dose, x.r.med?.dose_unit)}` : ""}
-                        {x.e.level != null && <span className="ml-1.5 text-[11px] px-2 py-0.5 rounded-full bg-[#F3E8D6] text-[#8A5F27]">{levelLabel(x.r.checkin?.scale || "level", x.e.level)}</span>}
-                      </p>
-                      {[(x.e.symptoms || []).join(", "), (x.e.triggers || []).join(", ").toLowerCase()].filter(Boolean).length > 0 && <p className="text-[12px] text-muted-foreground">{[(x.e.symptoms || []).join(", "), (x.e.triggers || []).join(", ").toLowerCase()].filter(Boolean).join(" · ")}</p>}
-                    </>
-                  )}
+      {/* Groups, styled like Plan › Routines: a card per group that opens in place. */}
+      <div className="space-y-2.5">
+        {[
+          { key: "supp", title: "Supplements", icon: Pill, bg: "#F3E8D6", fg: "#8A5F27", items: dueSupp, extra: asNeeded.filter((r) => medKind(r) === "supplement"), open: suppOpen, setOpen: setSuppOpen, add: "Add a supplement", kind: "supplement", hasAny: supps.length > 0 },
+          { key: "med", title: "Medicines", icon: Stethoscope, bg: "#EFEBE6", fg: "#6E6158", items: dueMed, extra: asNeeded.filter((r) => medKind(r) === "medicine"), open: medOpen, setOpen: setMedOpen, add: "Add a medicine", kind: "medicine", hasAny: medsOnly.length > 0 },
+        ].map((g) => {
+          const done = g.items.filter((r) => completeOn(r, today)).length;
+          const all = [...g.items, ...g.extra];
+          const sub = !all.length ? (g.hasAny ? "Nothing due today" : g.key === "med" ? "Inhaler, prescriptions…" : "Vitamins, probiotics…") : g.items.length ? "" : `${g.extra.length} when needed`;
+          return (
+            <div key={g.key} className="bg-card/60 border border-border/70 rounded-2xl">
+              <GroupHead open={g.open} onFlip={() => flip(`guia.health.${g.key}`, !g.open, g.setOpen)} icon={g.icon} bg={g.bg} fg={g.fg} title={g.title} sub={sub}
+                right={g.items.length ? <span className="text-[12px] text-muted-foreground whitespace-nowrap">{done} of {g.items.length}</span> : null} />
+              {g.open && (
+                <div className="px-2.5 pb-2.5 space-y-1.5">
+                  {g.items.map((r) => {
+                    const fin = completeOn(r, today); const st = streaks(r).current;
+                    const line = [r.med?.dose ? doseText(r.med.dose, r.med.dose_unit) : medLabel(r.med), SLOTS.find(([k]) => k === r.slot)?.[1]?.toLowerCase(), fin ? "done today" : ""].filter(Boolean).join(" · ");
+                    return (
+                      <div key={r.id} className={`flex items-center gap-3 rounded-[14px] border pl-3.5 pr-1.5 py-2 transition-colors ${fin ? "bg-[#F6F3EC] border-border/50" : "bg-card border-border/70"}`}>
+                        <button type="button" onClick={() => setEditing(r)} className="flex-1 min-w-0 text-left">
+                          <span className="flex items-center gap-2">
+                            <span className={`font-heading text-[15px] truncate ${fin ? "text-muted-foreground" : "text-foreground"}`}>{r.name}</span>
+                            {st > 0 && <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-0.5 text-[#8A5F27] bg-[#F3E8D6]"><Flame className="w-3 h-3" strokeWidth={2} />{st}</span>}
+                          </span>
+                          {line && <span className="block text-[11px] text-muted-foreground mt-0.5 truncate">{line}</span>}
+                        </button>
+                        <button type="button" onClick={() => tick(r)} aria-label={fin ? `Undo ${r.name}` : `Took ${r.name}`} className="p-1.5 flex-shrink-0">
+                          <span className="w-8 h-8 rounded-full flex items-center justify-center transition-colors" style={fin ? { background: "#8F7E74" } : { border: "1.5px solid #C6B3A2" }}>
+                            <Check className="w-4 h-4" strokeWidth={2.2} style={{ color: fin ? "#fff" : "#A7773F" }} />
+                          </span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {g.extra.map((r) => {
+                    const last = (r.entries || [])[0]; const wk = weekCount(r);
+                    return (
+                      <div key={r.id} className="flex items-center gap-3 rounded-[14px] border bg-card border-border/70 pl-3.5 pr-2 py-2">
+                        <button type="button" onClick={() => setEditing(r)} className="flex-1 min-w-0 text-left">
+                          <span className="block font-heading text-[15px] text-foreground truncate">{r.name}</span>
+                          <span className="block text-[11px] text-muted-foreground mt-0.5 truncate">{["When needed", last ? `last ${whenLabel(last.at).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")}` : "", wk ? `${wk} this week` : ""].filter(Boolean).join(" · ")}</span>
+                        </button>
+                        <button type="button" onClick={() => setFeelOpen({ pick: r.id })} aria-label={`Log ${r.name}`} className="text-[12.5px] px-3 py-1.5 rounded-full border border-[#C6B3A2] text-[#8A5F27] flex-shrink-0">Log</button>
+                      </div>
+                    );
+                  })}
+                  <button type="button" onClick={() => setEditing({ kind: g.kind })} className="w-full flex items-center justify-center gap-1 rounded-[14px] border border-dashed border-border py-2 text-[12.5px] text-[#A7773F]">
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.8} />{g.add}
+                  </button>
                 </div>
-                <button type="button" onClick={() => (x.l ? delFeel(x.l) : delEntry(x.r, x.e))} aria-label="Delete" className="p-1 text-muted-foreground"><Trash2 className="w-4 h-4" strokeWidth={1.4} /></button>
-              </div>
-            ))}
-            {recent.length > 3 && (
-              <button type="button" onClick={() => setMoreRecent((v) => !v)} className="w-full border-t border-border/70 py-2.5 text-[12.5px] text-[#A7773F]">
-                {moreRecent ? "Show less" : `Show ${recent.length - 3} more`}
-              </button>
-            )}
-          </div>}
-        </section>
-      )}
+              )}
+            </div>
+          );
+        })}
 
+        {recent.length > 0 && (
+          <div className="bg-card/60 border border-border/70 rounded-2xl">
+            <GroupHead open={recentOpen} onFlip={() => flip("guia.health.recent", !recentOpen, setRecentOpen)} icon={History} bg="#EFEBE6" fg="#6E6158" title="Recent"
+              sub={`Last: ${whenLabel(recent[0].at).replace(/^Today/, "today").replace(/^Yesterday/, "yesterday")}`} />
+            {recentOpen && (
+              <div className="px-2.5 pb-2.5">
+                <div className="rounded-[14px] border border-border/70 bg-card px-3.5">
+                  {shown.map((x, i) => (
+                    <div key={x.l ? `f-${x.l.id}` : `m-${x.e.id}`} className={`flex items-start gap-2 py-2.5 ${i ? "border-t border-border/70" : ""}`}>
+                      <div className="flex-1 min-w-0 text-[13px]">
+                        <p className="text-[11.5px] text-muted-foreground">{whenLabel(x.at)}</p>
+                        {x.l ? (
+                          x.l.level == null && (x.l.took || []).length ? (
+                            <>
+                              <p className="text-foreground">{x.l.took.map(tookText).join(" · ")}</p>
+                              {(x.l.tags || []).length > 0 && <p className="text-[12px] text-muted-foreground">{x.l.tags.join(", ")}</p>}
+                            </>
+                          ) : (
+                            <>
+                              <p className="text-foreground">{x.l.level != null ? `Felt ${feelName(x.l.level).toLowerCase()}` : "Check-in"}</p>
+                              {((x.l.tags || []).length > 0 || (x.l.took || []).length > 0) && <p className="text-[12px] text-muted-foreground">{[(x.l.tags || []).join(", "), (x.l.took || []).map(tookText).join(" · ")].filter(Boolean).join(" · ")}</p>}
+                            </>
+                          )
+                        ) : (
+                          <>
+                            <p className="text-foreground">
+                              {x.r.name}{x.e.dose ? ` · ${doseText(x.e.dose, x.r.med?.dose_unit)}` : ""}
+                              {x.e.level != null && <span className="ml-1.5 text-[11px] px-2 py-0.5 rounded-full bg-[#F3E8D6] text-[#8A5F27]">{levelLabel(x.r.checkin?.scale || "level", x.e.level)}</span>}
+                            </p>
+                            {[(x.e.symptoms || []).join(", "), (x.e.triggers || []).join(", ").toLowerCase()].filter(Boolean).length > 0 && <p className="text-[12px] text-muted-foreground">{[(x.e.symptoms || []).join(", "), (x.e.triggers || []).join(", ").toLowerCase()].filter(Boolean).join(" · ")}</p>}
+                          </>
+                        )}
+                      </div>
+                      <button type="button" onClick={() => (x.l ? delFeel(x.l) : delEntry(x.r, x.e))} aria-label="Delete" className="p-1 text-muted-foreground"><Trash2 className="w-4 h-4" strokeWidth={1.4} /></button>
+                    </div>
+                  ))}
+                  <div className="flex border-t border-border/70 text-[12.5px] text-[#A7773F]">
+                    {recent.length > 3 && <button type="button" onClick={() => setMoreRecent((v) => !v)} className="flex-1 py-2.5">{moreRecent ? "Show less" : `Show ${recent.length - 3} more`}</button>}
+                    <button type="button" onClick={() => setHist(true)} className="flex-1 py-2.5">See all</button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {feelOpen && <FeelSheet routines={routines} logs={logs} initialLevel={feelOpen.level ?? null} preselect={feelOpen.pick || null} onClose={() => setFeelOpen(null)} onSaved={() => { loadFeel(); loadR(); }} />}
       {hist && <FeelHistory logs={logs} meds={asNeeded} onClose={() => setHist(false)} onLog={() => setFeelOpen({})} onExport={() => setExportOpen(true)} onDelete={delFeel} onDeleteEntry={delEntry} />}
