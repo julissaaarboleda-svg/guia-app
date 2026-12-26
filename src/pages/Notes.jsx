@@ -35,6 +35,7 @@ import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import SocialPlaces from "@/components/social/SocialPlaces";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
+import ReviewSheet, { SHARE } from "@/components/notes/ReviewSheet";
 import { useLocation, useNavigate } from "react-router-dom";
 import { stepsToHtml, firstLine, hasText } from "@/lib/listInstructions";
 import { linkAttachment } from "@/lib/linkPreview";
@@ -97,6 +98,7 @@ export default function Notes({ placesOnly = false }) {
   const [placeForm, setPlaceForm] = useState(null); // { id?, name, type, address } | null
   const [placeMenu, setPlaceMenu] = useState(null);
   const [placeView, setPlaceView] = useState(null);
+  const [reviewFor, setReviewFor] = useState(null); // place to review ("How was it?")
   const [placeShare, setPlaceShare] = useState(null); // { place, mode: "share" | "plan" }
   const [listShare, setListShare] = useState(null); // my checklist being shared with friends
   const [sharedIn, setSharedIn] = useState([]); // lists friends shared with me
@@ -627,6 +629,7 @@ export default function Notes({ placesOnly = false }) {
     const patch = { visited: true, visited_on: rec.visited_on || today };
     await ent.SavedPlace.update(rec.id, patch);
     setSavedPlaces((prev) => prev.map((x) => (x.id === rec.id ? { ...x, ...patch } : x)));
+    setReviewFor({ ...rec, ...patch });
   };
 
   const savePlace = async () => {
@@ -1212,8 +1215,17 @@ export default function Notes({ placesOnly = false }) {
         onClose={() => setPlaceView(null)}
         onEdit={(p) => { setPlaceView(null); openEditPlace(p); }}
         onPatch={patchPlace}
+        onReview={setReviewFor}
         onShare={(pl, mode) => setPlaceShare({ place: pl, mode })}
       />
+      {reviewFor && (
+        <ReviewSheet
+          key={reviewFor.id}
+          place={reviewFor}
+          onClose={() => setReviewFor(null)}
+          onSave={async (patch) => { await patchPlace(reviewFor.id, patch); setReviewFor(null); if (patch.reviewed_at) toast({ title: "Review saved" }); }}
+        />
+      )}
       {placeShare && <SharePlanSheet place={placeShare.place} mode={placeShare.mode} onClose={() => setPlaceShare(null)} onDone={(msg) => toast({ title: msg })} />}
       <PlaceMenuSheet
         place={placeMenu}
@@ -1610,7 +1622,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
   );
 }
 
-function PlaceViewSheet({ place, onClose, onEdit, onPatch, onShare }) {
+function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) {
   const [settled, setSettled] = useState(false); // let the sheet slide in before the tour
   useEffect(() => { setSettled(false); if (!place?.id) return; const t = setTimeout(() => setSettled(true), 400); return () => clearTimeout(t); }, [place?.id]);
   // Places saved before links existed: look up the website and socials once.
@@ -1645,7 +1657,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onShare }) {
           <p className="text-[13px] text-muted-foreground mt-1">{[place.type, place.address].filter(Boolean).join(" · ")}</p>
 
           <div className="flex items-center gap-3 mt-4">
-            <button type="button" data-tour="place-been" onClick={() => onPatch(place.id, place.visited ? { visited: false, rating: 0, visited_on: null } : { visited: true, visited_on: new Date().toISOString().slice(0, 10) })}
+            <button type="button" data-tour="place-been" onClick={() => (place.visited ? onPatch(place.id, { visited: false, rating: 0, visited_on: null }) : onReview?.(place))}
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium border ${place.visited ? "bg-[#E8EBDD] border-[#C9D0B0] text-[#566033]" : "border-border text-muted-foreground"}`}>
               {place.visited ? `✓ Been there${visitedLabel ? ` · ${visitedLabel}` : ""}` : "Mark as been there"}
             </button>
@@ -1658,6 +1670,24 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onShare }) {
               </div>
             )}
           </div>
+
+          {place.visited && (
+            <div className="mt-4 rounded-2xl bg-[#F3EDE6]/60 border border-[#E8E2DA] px-4 py-3">
+              {place.review || place.review_tag || place.review_photo ? (
+                <>
+                  {place.review_tag && <p className="text-[12px] text-[#8A5F27]">{place.review_tag}</p>}
+                  {place.review && <p className="font-heading italic text-[15px] text-foreground leading-snug mt-0.5 whitespace-pre-wrap">{place.review}</p>}
+                  {place.review_photo && <img src={place.review_photo} alt="" className="mt-2 w-28 h-28 rounded-xl object-cover" />}
+                  <div className="flex items-center justify-between mt-2">
+                    <span className="text-[11.5px] text-muted-foreground">{(SHARE.find((x) => x.k === (place.review_share || "private")) || SHARE[0]).label}</span>
+                    <button type="button" onClick={() => onReview?.(place)} className="text-[12.5px] text-[#A7773F]">Edit review</button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" onClick={() => onReview?.(place)} className="text-[13.5px] text-muted-foreground">How was it? <span className="text-[#A7773F]">Write a review</span></button>
+              )}
+            </div>
+          )}
 
           <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-5 mb-1.5">Notes</p>
           {place.notes

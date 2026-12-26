@@ -5,5 +5,5 @@ export const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 export const TILE_ATTRIBUTION = "© OpenStreetMap";
 export const TILE_MAX_ZOOM = 19;
 export const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-// Muted, warm: less color, a little sepia, slightly lighter.
-export const MAP_TILE_FILTER = "grayscale(.55) sepia(.22) saturate(.9) brightness(1.04) contrast(.92)";
+// Muted, warm: less color, a little sepia. Kept light so the map stays crisp on phones.
+export const MAP_TILE_FILTER = "grayscale(.4) sepia(.16) saturate(.95) contrast(.98)";

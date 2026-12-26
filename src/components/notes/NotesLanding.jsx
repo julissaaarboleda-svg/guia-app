@@ -648,7 +648,7 @@ export default function NotesLanding({
                     {placeShut[g.key] ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />}
                     <span className="font-heading text-[15px] text-foreground">{g.label}</span><span className="text-[12px] text-muted-foreground">· {g.list.length}</span>
                   </button>
-                  {!placeShut[g.key] && g.list.map((p) => { const note = cleanNote(p.notes); const grouped = g.key.startsWith("city:"); return (
+                  {!placeShut[g.key] && g.list.map((p) => { const note = (p.visited && p.review) || cleanNote(p.notes); const grouped = g.key.startsWith("city:"); return (
                     <div key={p.id} className={`flex items-start gap-3 py-2.5 px-4 border-t border-border/40 ${grouped && p.visited ? "opacity-60" : ""}`}>
                       <button type="button" onClick={() => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} aria-label={`Open ${p.name || "place"}`}
                         className="w-11 h-11 rounded-xl bg-[#A7773F1F] flex items-center justify-center flex-shrink-0 overflow-hidden">
