@@ -228,7 +228,9 @@ export default function NotesLanding({
     return list;
   }, [savedPlaces, query, sortNewest, placeFilter, placeCity]);
   const [placeShut, setPlaceShut] = useState(() => { try { return JSON.parse(localStorage.getItem("guia-places-shut") || "{}"); } catch { return {}; } });
-  const togglePlaceGroup = (k) => setPlaceShut((c) => { const n = { ...c, [k]: !c[k] }; try { localStorage.setItem("guia-places-shut", JSON.stringify(n)); } catch { /* optional */ } return n; });
+  // City groups start folded so the list stays short; To try / Been there start open.
+  const isPlaceShut = (k) => placeShut[k] ?? k.startsWith("city:");
+  const togglePlaceGroup = (k) => setPlaceShut((c) => { const n = { ...c, [k]: !(c[k] ?? k.startsWith("city:")) }; try { localStorage.setItem("guia-places-shut", JSON.stringify(n)); } catch { /* optional */ } return n; });
   const placeGroups = useMemo(() => {
     const beenSort = (a, b) => (Number(b.rating) || 0) - (Number(a.rating) || 0) || String(b.visited_on || "").localeCompare(String(a.visited_on || ""));
     // With places in more than one city, group by city (not tried first, been there last).
@@ -643,12 +645,12 @@ export default function NotesLanding({
             <div data-tour="notes-places" className="bg-card border border-border/60 rounded-2xl overflow-hidden">
               {placeGroups.filter((g) => g.list.length).map((g, gi) => (
                 <div key={g.key} className={gi ? "border-t border-border/60" : ""}>
-                  <button onClick={() => togglePlaceGroup(g.key)} aria-expanded={!placeShut[g.key]}
+                  <button onClick={() => togglePlaceGroup(g.key)} aria-expanded={!isPlaceShut(g.key)}
                     className="w-full flex items-center gap-1.5 px-4 py-2.5 text-left">
-                    {placeShut[g.key] ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />}
+                    {isPlaceShut(g.key) ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />}
                     <span className="font-heading text-[15px] text-foreground">{g.label}</span><span className="text-[12px] text-muted-foreground">· {g.list.length}</span>
                   </button>
-                  {!placeShut[g.key] && g.list.map((p) => { const note = (p.visited && p.review) || cleanNote(p.notes); const grouped = g.key.startsWith("city:"); return (
+                  {!isPlaceShut(g.key) && g.list.map((p) => { const note = (p.visited && p.review) || cleanNote(p.notes); const grouped = g.key.startsWith("city:"); return (
                     <div key={p.id} className={`flex items-start gap-3 py-2.5 px-4 border-t border-border/40 ${grouped && p.visited ? "opacity-60" : ""}`}>
                       <button type="button" onClick={() => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} aria-label={`Open ${p.name || "place"}`}
                         className="w-11 h-11 rounded-xl bg-[#A7773F1F] flex items-center justify-center flex-shrink-0 overflow-hidden">
