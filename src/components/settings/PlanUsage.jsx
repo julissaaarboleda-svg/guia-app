@@ -19,7 +19,7 @@ export default function PlanUsage() {
         <span className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full ${plus || trial ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-secondary text-muted-foreground"}`}>{u ? (plus ? "Guía Plus" : trial ? (u.beta ? "Beta · Plus" : `Plus trial · ${u.trialDaysLeft} days left`) : "Free") : "…"}</span>
       </div>
       <p className="text-[13px] text-muted-foreground mb-3">AI uses are imports, summaries, suggestions and generated images. Everything else is unlimited.</p>
-      {trial && u.beta && <p className="text-[13px] text-foreground bg-[#F3E8D6] rounded-lg px-3 py-2 mb-3">Thank you for testing Guía. You have everything in Guía until launch{ends ? ` on ${ends}` : ""}. When we launch, you can keep it at the founding-member price of $39.99 a year, for life.</p>}
+      {trial && u.beta && <p className="text-[13px] text-foreground bg-[#F3E8D6] rounded-lg px-3 py-2 mb-3">Thank you for testing Guía. You have everything in Guía Plus until launch{ends ? ` on ${ends}` : ""}. When we launch, you can keep it at the founding-member price of $39.99 a year, for life.</p>}
       {trial && !u.beta && <p className="text-[13px] text-foreground bg-[#F3E8D6] rounded-lg px-3 py-2 mb-3">You have everything in Plus until {ends}. After that you'll move to Free ({10} AI uses a month) and nothing you've made is removed.</p>}
       {u?.plan === "free" && u.trialEnded && <p className="text-[13px] text-foreground bg-[#F3E8D6] rounded-lg px-3 py-2 mb-3">Your Plus trial has ended. Upgrades are coming soon.</p>}
       {u && (
