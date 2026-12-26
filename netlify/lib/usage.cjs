@@ -15,8 +15,11 @@ const { getStore, connectLambda } = require("@netlify/blobs");
 const LIMITS = { free: 10, trial: 150, plus: 500 };
 const TRIAL_DAYS = 30;
 // Everyone who joins before launch is a beta tester: Plus until launch day, then the founding offer.
-// Override with the GUIA_LAUNCH_DATE environment variable (YYYY-MM-DD).
-const launchDate = () => new Date(`${process.env.GUIA_LAUNCH_DATE || "2027-01-04"}T06:00:00Z`);
+// There is no launch date until the owner sets GUIA_LAUNCH_DATE (YYYY-MM-DD) in Netlify; until then
+// the beta simply keeps going. Far-future stand-in so the date maths below still works.
+const NO_LAUNCH = new Date("2099-12-31T06:00:00Z");
+const launchSet = () => /^\d{4}-\d{2}-\d{2}$/.test(String(process.env.GUIA_LAUNCH_DATE || "").trim());
+const launchDate = () => (launchSet() ? new Date(`${String(process.env.GUIA_LAUNCH_DATE).trim()}T06:00:00Z`) : NO_LAUNCH);
 const CORS = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" };
 
 const monthKey = () => new Date().toISOString().slice(0, 7);
@@ -40,8 +43,8 @@ async function planFor(user) {
       const ends = beforeLaunch && launch > thirty ? launch : thirty;
       rec = { ...(rec || {}), trial_started: new Date().toISOString(), trial_ends: ends.toISOString(), beta: beforeLaunch };
       await store.setJSON(key, rec);
-    } else if (rec.beta && new Date(rec.trial_ends) < launch) {
-      rec = { ...rec, trial_ends: launch.toISOString() }; // launch moved later: keep testers on Plus
+    } else if (rec.beta && rec.trial_ends !== launch.toISOString()) {
+      rec = { ...rec, trial_ends: launch.toISOString() }; // beta testers' Plus always ends on launch day, wherever it moves
       await store.setJSON(key, rec);
     }
     if (new Date(rec.trial_ends) > new Date()) return { plan: "trial", trialEnds: rec.trial_ends, beta: !!rec.beta };
@@ -62,7 +65,8 @@ async function usageFor(user) {
   const resetDate = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
   const resets = resetDate.toISOString().slice(0, 10);
   const resetsLabel = resetDate.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
-  return { plan, used, limit: LIMITS[plan], enforced: enforced(), resets, resetsLabel, key, trialEnds: p.trialEnds || null, trialDaysLeft, trialEnded: p.trialEnded || null, beta: !!p.beta };
+  const noDate = !!p.beta && !launchSet();
+  return { plan, used, limit: LIMITS[plan], enforced: enforced(), resets, resetsLabel, key, trialEnds: noDate ? null : (p.trialEnds || null), trialDaysLeft: noDate ? null : trialDaysLeft, trialEnded: p.trialEnded || null, beta: !!p.beta, launchSet: launchSet() };
 }
 
 async function recordUse(key, cost) {
