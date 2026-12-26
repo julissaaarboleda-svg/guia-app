@@ -1,5 +1,6 @@
 import FamilyFollow from "./pages/FamilyFollow";
 import { Toaster } from "@/components/ui/toaster"
+import UpgradeHost from "@/components/UpgradeSheet";
 import LoadingMark from "@/components/LoadingMark";
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
@@ -166,6 +167,7 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
+        <UpgradeHost />
       </QueryClientProvider>
     </AuthProvider>
   )

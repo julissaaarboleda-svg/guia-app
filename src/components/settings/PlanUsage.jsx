@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getAiUsage } from "@/api/base44Client";
+import { openUpgrade } from "@/lib/upgrade";
 
 // "Plan & AI uses" card in Settings: shows the plan and how many AI uses are left this month.
 export default function PlanUsage() {
@@ -37,6 +38,7 @@ export default function PlanUsage() {
           </p>
         </>
       )}
+      <button onClick={() => openUpgrade()} className="mt-4 w-full rounded-full border border-border py-2.5 text-[14px] text-foreground">{plus ? "See Guía Family" : "See Guía Plus and Family"}</button>
     </section>
   );
 }

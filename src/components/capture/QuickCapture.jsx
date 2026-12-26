@@ -1,3 +1,4 @@
+import { openUpgrade } from "@/lib/upgrade";
 import { useEffect, useRef, useState } from "react";
 import { X, Mic, Square, Loader2, Play, Pause, Check, RotateCcw, Plus, Keyboard } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -209,7 +210,9 @@ export default function QuickCapture({ mode = "voice", onClose, onSaved }) {
     } catch (e) {
       if (blob || spoken) setRetry({ blob, text, spoken });
       if (e?.status === 503) { setErr("The AI is busy right now. Your recording is kept, so just tap Try again in a moment."); setPhase("record"); return; }
-      const why = e?.status === 402 || /402/.test(String(e?.message)) ? "You've used this month's AI requests."
+      const over = e?.status === 402 || /402/.test(String(e?.message));
+      if (over) openUpgrade({ reason: "ai" });
+      const why = over ? "You've used this month's AI uses."
         : e?.status === 502 || e?.status === 504 ? "That took too long to sort out. Try a shorter note or type it."
         : blob || spoken ? "Couldn't hear that clearly. Try again or type it." : "Couldn't read that. Try again.";
       // Short reason for troubleshooting (status and the server's note).

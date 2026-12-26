@@ -23,9 +23,9 @@ import WhatsNewSheet from "@/components/WhatsNewSheet";
 import FriendAlerts from "@/components/home/FriendAlerts";
 import WeekStrip from "@/components/home/WeekStrip";
 import { whatsNewUnseen, markWhatsNewSeen, headline } from "@/lib/whatsNew";
-import { Link } from "react-router-dom";
 import RingsCustomizer from "@/components/home/RingsCustomizer";
 import { getAiUsage } from "@/api/base44Client";
+import { openUpgrade } from "@/lib/upgrade";
 import { isScheduled, completeOn, dayKey, setAllToday, stepsFor, toggleStep } from "@/lib/routines";
 import { monthView } from "@/lib/spending";
 import { monthKeyOf } from "@/lib/financeHelpers";
@@ -410,11 +410,11 @@ export default function Dashboard() {
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} />}
       <FriendAlerts social={social} />
       {aiPlan?.plan === "trial" && aiPlan.trialDaysLeft != null && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
-        <Link to="/settings" className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-card border border-border/60 text-muted-foreground"}`}>
+        <button onClick={() => openUpgrade()} className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-card border border-border/60 text-muted-foreground"}`}>
           {aiPlan.trialDaysLeft <= 3
             ? `Your Plus trial ends in ${aiPlan.trialDaysLeft} day${aiPlan.trialDaysLeft === 1 ? "" : "s"} · Keep Plus`
             : `Plus trial · ${aiPlan.trialDaysLeft} days left`}
-        </Link>
+        </button>
       )}
 
       <EditorialHero
