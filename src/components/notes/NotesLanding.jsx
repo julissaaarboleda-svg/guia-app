@@ -375,7 +375,7 @@ export default function NotesLanding({
         >
           {view === "places"
             ? <><Link2 className="w-4 h-4" strokeWidth={2} /> Paste link</>
-            : <><Plus className="w-4 h-4" strokeWidth={2} /> New</>}
+            : <><Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> New</>}
         </button>
       </div>}
 

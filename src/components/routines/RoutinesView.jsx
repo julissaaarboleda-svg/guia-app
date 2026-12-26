@@ -622,7 +622,7 @@ export default function RoutinesView({ addSignal = 0 }) {
               ) : <p className="text-[12.5px] text-muted-foreground">Nothing due today</p>}
             </div>
             <button type="button" data-tour="plan-new" onClick={() => setForm(blank())} aria-label="New routine"
-              className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
+              className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white text-[13px] font-medium flex-shrink-0 inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> New</button>
           </div>
           {(() => {
             const daily = habits;
