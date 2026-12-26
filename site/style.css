@@ -51,3 +51,6 @@ footer .legal{font-size:12.5px;color:var(--taupe);margin-top:12px}
 .feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:28px}
 @media (max-width:860px){.hero{grid-template-columns:1fr;padding-top:44px}.stage{height:360px}.stage .photo{height:340px}.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.plans{grid-template-columns:1fr}.quote{grid-template-columns:1fr;padding:30px}section{padding:52px 0}}
 @media (max-width:560px){.stage .card{width:66%;padding:16px}.card .t{font-size:24px}.row b{min-width:58px}nav.links{gap:14px;font-size:13px}nav.links .hide-s{display:none}.feat{grid-template-columns:1fr}}
+
+.found{max-width:620px;margin:4px 0 28px;padding:14px 18px;background:var(--card);border:1px solid var(--stone);border-radius:16px;font-size:15px;color:var(--muted)}
+.found b{color:var(--ink);font-weight:500}
