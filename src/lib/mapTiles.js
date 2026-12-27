@@ -5,5 +5,6 @@ export const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 export const TILE_ATTRIBUTION = "© OpenStreetMap";
 export const TILE_MAX_ZOOM = 19;
 export const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-// Muted, warm: less color, a little sepia. Kept light so the map stays crisp on phones.
-export const MAP_TILE_FILTER = "grayscale(.4) sepia(.16) saturate(.95) contrast(.98)";
+// Calm and warm: mostly gray with a touch of sepia, low contrast and a little lighter, so streets
+// and labels sit back and the charcoal pins stand out.
+export const MAP_TILE_FILTER = "grayscale(.85) sepia(.14) contrast(.82) brightness(1.07)";

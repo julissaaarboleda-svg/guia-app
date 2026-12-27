@@ -140,8 +140,8 @@ export default function SavedPlacesMap({ places, onOpen, onCoords, onCity }) {
     if (!ready) return;
     const map = mapRef.current;
     const pts = inView.map((p) => [+p.lat, +p.lng]);
-    if (pts.length === 1) map.setView(pts[0], 14, { animate: false });
-    else if (pts.length > 1) map.fitBounds(pts, { padding: [28, 28], maxZoom: 15, animate: false });
+    if (pts.length === 1) map.setView(pts[0], 13, { animate: false });
+    else if (pts.length > 1) map.fitBounds(pts, { padding: [28, 28], maxZoom: 14, animate: false });
     setTimeout(() => { map.invalidateSize(); drawRef.current(); }, 0);
   }, [ready, viewKey]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (ready) drawRef.current(); }, [ready, pinKey]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -159,7 +159,7 @@ export default function SavedPlacesMap({ places, onOpen, onCoords, onCity }) {
           ))}
         </div>
       )}
-      <div data-tour="places-map" className="guia-places-map relative isolate rounded-2xl overflow-hidden border border-border/60 bg-[#EFEBE6]" style={{ height: 230 }}>
+      <div data-tour="places-map" className="guia-places-map relative isolate rounded-2xl overflow-hidden border border-border/60 bg-[#EFEBE6]" style={{ height: 190 }}>
         <style>{`.guia-places-map .leaflet-tile-pane{filter:${MAP_TILE_FILTER}}.guia-places-map .leaflet-control-attribution{font-size:9px;background:rgba(250,249,246,.85);color:#8F7E74}.guia-places-map .leaflet-control-attribution a{color:#8F7E74}.guia-places-map .leaflet-control-zoom{border:0;box-shadow:0 1px 4px rgba(58,53,47,.12);border-radius:10px;overflow:hidden;margin:8px}.guia-places-map .leaflet-control-zoom a{width:26px;height:26px;line-height:26px;font-size:15px;color:#3A352F;background:#FAF9F6;border-color:#E8E2DA}`}</style>
         <div ref={box} className="absolute inset-0 z-0" aria-label={`Map of ${inView.length} saved ${inView.length === 1 ? "place" : "places"}${shown !== "All" ? ` in ${shown}` : ""}`} role="img" />
         {pinned.length === 0 && (
