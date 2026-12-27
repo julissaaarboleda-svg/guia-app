@@ -19,7 +19,7 @@ import { ent } from "@/lib/freshEntities";
 import {
   Plus, Trash2, List, FileText, Check, ArrowLeft, Paperclip, Pencil,
   Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon, CalendarPlus, Search, ChevronDown,
-  PenLine,
+  PenLine, MapPin,
 } from "lucide-react";
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
@@ -34,6 +34,8 @@ import ListInstructionsSheet from "@/components/notes/ListInstructionsSheet";
 import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import SocialPlaces from "@/components/social/SocialPlaces";
+import PlanDetails from "@/components/social/PlanDetails";
+import { useSocialState, planForPlace, planWhenShort, planTime } from "@/lib/social";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
 import ReviewSheet, { SHARE } from "@/components/notes/ReviewSheet";
 import CommunityReviews from "@/components/notes/CommunityReviews";
@@ -642,6 +644,14 @@ export default function Notes({ placesOnly = false }) {
     setSavedPlaces((prev) => [created, ...prev]);
     return created;
   };
+  const socialState = useSocialState();
+  // A plan's card or "Details": open the saved place with the plan on it, or the
+  // plan's place on its own if you haven't saved it.
+  const openPlanPlace = (pp) => {
+    const n = (x) => String(x || "").trim().toLowerCase();
+    const have = savedPlaces.find((x) => (pp.place.place_id && x.place_id === pp.place.place_id) || (n(x.name) && n(x.name) === n(pp.place.name)));
+    setPlaceView(have || { ...pp.place, _unsaved: true });
+  };
   const markPlanVisited = async (pl) => {
     const rec = await saveSharedPlace(pl);
     const today = new Date().toISOString().slice(0, 10);
@@ -1187,7 +1197,8 @@ export default function Notes({ placesOnly = false }) {
         touring={touring}
         tourView={placesOnly ? null : tourView}
         placesOnly={placesOnly}
-        socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} startOpen={socialOpen} toast={toast} />}
+        socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} onOpenPlan={openPlanPlace} startOpen={socialOpen} toast={toast} />}
+        planTag={(pl) => { const pp = planForPlace(socialState, pl); return pp ? `Plan · ${planWhenShort(pp) || "soon"}` : null; }}
       />
       {placesOnly
         ? <SpotlightTour id="places-2" ready={!loading} />
@@ -1240,6 +1251,10 @@ export default function Notes({ placesOnly = false }) {
         onPatch={patchPlace}
         onReview={setReviewFor}
         onShare={(pl, mode) => setPlaceShare({ place: pl, mode })}
+        social={socialState}
+        onSaveShared={async (pl) => { await saveSharedPlace(pl); setPlaceView(null); toast({ title: "Saved to your places" }); }}
+        onMarkVisited={markPlanVisited}
+        toast={toast}
       />
       {reviewFor && (
         <ReviewSheet
@@ -1657,12 +1672,12 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
   );
 }
 
-function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) {
+function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare, social, onSaveShared, onMarkVisited, toast }) {
   const [settled, setSettled] = useState(false); // let the sheet slide in before the tour
   useEffect(() => { setSettled(false); if (!place?.id) return; const t = setTimeout(() => setSettled(true), 400); return () => clearTimeout(t); }, [place?.id]);
   // Places saved before links existed: look up the website and socials once.
   useEffect(() => {
-    if (!place || !place.place_id || place.links_checked) return;
+    if (!place || !place.id || !place.place_id || place.links_checked) return;
     let alive = true;
     base44.integrations.Core.LookupPlace({ place_id: place.place_id, links_only: true })
       .then((d) => { if (alive) onPatch(place.id, { website_url: place.website_url || d.website || null, instagram_url: place.instagram_url || d.instagram || null, tiktok_url: place.tiktok_url || d.tiktok || null, links_checked: true }); })
@@ -1673,6 +1688,8 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) 
   const rating = Number(place.rating) || 0;
   const visitedLabel = place.visited_on ? new Date(`${place.visited_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
   const href = place.maps_url || (place.address ? mapsUrl(place.address) : null);
+  const plan = planForPlace(social, place);
+  const saved = !!place.id && !place._unsaved;
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
@@ -1691,7 +1708,15 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) 
           <h3 className="font-heading text-[24px] leading-tight text-foreground">{place.name || "Untitled place"}</h3>
           <p className="text-[13px] text-muted-foreground mt-1">{[place.type, place.address].filter(Boolean).join(" · ")}</p>
 
-          <div className="flex items-center gap-3 mt-4">
+          {plan && (
+            <div className="mt-4 rounded-2xl bg-[#F3EDE6] border border-[#E8E2DA] px-4 py-3">
+              <p className="text-[10.5px] tracking-[0.16em] uppercase text-[#8A5F27]">{plan.mine ? "Your plan" : `${plan.owner.first || plan.owner.name}'s plan`}</p>
+              <p className="font-heading text-[20px] text-foreground mt-0.5">{plan.date ? new Date(`${plan.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" }) : "Date to be set"}{plan.time ? ` · ${planTime(plan)}` : ""}</p>
+              <PlanDetails plan={plan} meId={social?.me?.id} onMarkVisited={onMarkVisited} toast={toast} />
+            </div>
+          )}
+
+          {saved && <div className="flex items-center gap-3 mt-4">
             <button type="button" data-tour="place-been" onClick={() => (place.visited ? onPatch(place.id, { visited: false, rating: 0, visited_on: null }) : onReview?.(place))}
               className={`px-3.5 py-1.5 rounded-full text-[12.5px] font-medium border ${place.visited ? "bg-[#E8EBDD] border-[#C9D0B0] text-[#566033]" : "border-border text-muted-foreground"}`}>
               {place.visited ? `✓ Been there${visitedLabel ? ` · ${visitedLabel}` : ""}` : "Mark as been there"}
@@ -1704,7 +1729,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) 
                 ))}
               </div>
             )}
-          </div>
+          </div>}
 
           {place.visited && (
             <div className="mt-4 rounded-2xl bg-[#F3EDE6]/60 border border-[#E8E2DA] px-4 py-3">
@@ -1729,7 +1754,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) 
           <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-5 mb-1.5">Notes</p>
           {place.notes
             ? <p className="text-[14.5px] text-foreground whitespace-pre-wrap leading-relaxed">{place.notes}</p>
-            : <button onClick={() => onEdit(place)} className="text-[13.5px] text-muted-foreground">No notes yet. <span className="text-[#A7773F]">Add a note</span></button>}
+            : saved ? <button onClick={() => onEdit(place)} className="text-[13.5px] text-muted-foreground">No notes yet. <span className="text-[#A7773F]">Add a note</span></button> : <p className="text-[13.5px] text-muted-foreground">Save this place to add your own notes.</p>}
 
           {(place.website_url || place.instagram_url || place.tiktok_url || place.source_url) && (
             <>
@@ -1757,9 +1782,15 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare }) 
                 <Navigation className="w-4 h-4" /> Directions
               </a>
             )}
-            <button onClick={() => onEdit(place)} className="flex-1 inline-flex items-center justify-center gap-2 border border-border rounded-full py-2.5 text-[14px] text-foreground">
-              <Pencil className="w-4 h-4" /> Edit
-            </button>
+            {saved ? (
+              <button onClick={() => onEdit(place)} className="flex-1 inline-flex items-center justify-center gap-2 border border-border rounded-full py-2.5 text-[14px] text-foreground">
+                <Pencil className="w-4 h-4" /> Edit
+              </button>
+            ) : (
+              <button onClick={() => onSaveShared?.(place)} className="flex-1 inline-flex items-center justify-center gap-2 border border-border rounded-full py-2.5 text-[14px] text-foreground">
+                <MapPin className="w-4 h-4" /> Save to my places
+              </button>
+            )}
           </div>
           <div data-tour="place-friends" className="flex gap-2 mt-2">
             <button type="button" onClick={() => onShare?.(place, "share")} className="flex-1 inline-flex items-center justify-center gap-2 border border-[#A7773F] text-[#8A5F2F] rounded-full py-2.5 text-[14px]">

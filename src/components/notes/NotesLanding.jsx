@@ -76,7 +76,7 @@ export default function NotesLanding({
   onQuickCapture, onOpenCollection, onOpenNote,
   onNewCollection, onLongPressCollection, onNoteMenu, onNewGroup, notebooksSlot,
   onAddPlace, onPlaceMenu, onPlaceOpen, onPlaceCoords,
-  touring = false, tourView = null, socialSlot = null, sharedIn = [], onOpenShared, placesOnly = false,
+  touring = false, tourView = null, socialSlot = null, planTag = null, sharedIn = [], onOpenShared, placesOnly = false,
 }) {
   // Remember Notes vs Checklists, so closing a checklist comes back to Checklists.
   const [view, setViewState] = useState(() => {
@@ -676,6 +676,7 @@ export default function NotesLanding({
                           {(() => { const c = community[placeKey(p)]; return c && c.count >= 3 && c.avg > 0 ? <span className="text-[#8A5F27]"> · ★ {c.avg.toFixed(1)}</span> : null; })()}
                         </p>
                         {note && <p className="font-heading italic text-[12.5px] text-foreground/80 mt-0.5 truncate">{note}</p>}
+                        {(() => { const tag = planTag?.(p); return tag ? <span className="inline-block mt-1 text-[11px] rounded-full px-2 py-0.5 bg-[#F3EDE6] text-[#8A5F27]">{tag}</span> : null; })()}
                       </button>
                       {(p.maps_url || p.address) && (
                         <a

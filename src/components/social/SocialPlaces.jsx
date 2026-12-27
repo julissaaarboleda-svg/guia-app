@@ -1,19 +1,14 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { Navigation, MapPin, MessageSquare } from "lucide-react";
+import { Navigation, MapPin, MessageSquare, Loader2 } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
-import { loadSocial, socialCache, openPlans, planPast, rsvpPlan, cancelPlan, closePlan, dismissShared, planText, guestList, markOutside } from "@/lib/social";
+import PlanDetails from "@/components/social/PlanDetails";
+import { loadSocial, socialCache, openPlans, planPast, rsvpPlan, dismissShared, planText, guestList, planWhenShort } from "@/lib/social";
 
-// Top of Saved places: "Plans" and "Shared with you" chips that open the
-// plans you're part of and places friends sent you. A dot means something
-// is waiting on you (a plan to answer, or "Did you go?").
-const whenLabel = (p) => {
-  if (!p.date) return "Sometime";
-  const d = new Date(`${p.date}T12:00:00`);
-  return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}${p.time ? ` · ${fmtTime(p.time)}` : ""}`;
-};
-const fmtTime = (t) => { const [h, m] = String(t).split(":").map(Number); if (Number.isNaN(h)) return t; return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`; };
+// Top of Saved places. "Coming up" always shows your upcoming plans as cards
+// (photo, when, who's in) — no tap needed to find them. Past plans that still
+// need "Did you go?" sit just below. "Shared with you" opens places friends sent.
 const mapsFor = (pl) => pl.maps_url || (pl.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${pl.name} ${pl.address}`)}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name)}`);
+const street = (a) => String(a || "").split(",")[0].replace(/^\d+\s+/, "").replace(/\s+(Unit|Suite|Ste|#).*$/i, "");
 
 function PlaceThumb({ place }) {
   return place.photo_url
@@ -21,9 +16,67 @@ function PlaceThumb({ place }) {
     : <span className="w-12 h-12 rounded-xl bg-[#E3D6C3] flex items-center justify-center flex-shrink-0"><MapPin className="w-4 h-4 text-[#A7773F]" /></span>;
 }
 
-export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisited, startOpen = null, toast }) {
+function PlanCard({ p, meId, onOpen, toast }) {
+  const [busy, setBusy] = useState(null);
+  const list = guestList(p);
+  const ins = list.filter((g) => g.status === "in").length;
+  const waiting = list.filter((g) => g.status === "invited").length;
+  const mine = p.guests.find((g) => g.id === meId)?.status;
+  const d = p.date ? new Date(`${p.date}T12:00:00`) : null;
+  const who = p.kind === "party" ? (p.mine ? "Your party" : `${p.owner.first || p.owner.name}'s party`) : p.mine ? "Your plan" : `${p.owner.first || p.owner.name}'s plan`;
+  const rsvp = async (st) => { setBusy(st); try { await rsvpPlan(p.id, st); toast?.({ title: st === "in" ? "You're in" : "Got it, you can't make it" }); } catch { toast?.({ title: "That didn't go through. Try again." }); } setBusy(null); };
+  return (
+    <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">
+      <button type="button" onClick={() => onOpen?.(p)} className="relative block w-full h-[120px] bg-[#9E8B78] text-left" aria-label={`Open ${p.place.name}`}>
+        {p.place.photo_url && <img src={p.place.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+        {d && (
+          <span className="absolute top-2.5 left-2.5 bg-[#FAF9F6] text-[#3A352F] rounded-xl px-2.5 py-1 text-center leading-tight shadow-sm">
+            <span className="block text-[9.5px] tracking-[0.12em] text-muted-foreground uppercase">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
+            <span className="block font-heading text-[20px] leading-none">{d.getDate()}</span>
+          </span>
+        )}
+      </button>
+      <div className="p-3.5">
+        <div className="flex items-start gap-2">
+          <button type="button" onClick={() => onOpen?.(p)} className="flex-1 min-w-0 text-left">
+            <p className="font-heading text-[21px] leading-tight text-foreground truncate">{p.kind === "party" ? "🎉 " : ""}{p.place.name}</p>
+            <p className="text-[12.5px] text-muted-foreground mt-0.5 truncate">{[planWhenShort(p) || "Date to be set", p.place.type, street(p.place.address)].filter(Boolean).join(" · ")}</p>
+          </button>
+          <span className={`text-[11px] rounded-full px-2.5 py-1 flex-shrink-0 ${p.mine ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-[#F3EDE6] text-[#8A5F27]"}`}>{who}</span>
+        </div>
+        <div className="flex items-center mt-3 pl-1.5">
+          {list.slice(0, 5).map((g) => (
+            <span key={g.id} className={`-ml-1.5 rounded-full ring-2 ring-card ${g.status === "out" ? "opacity-40" : ""}`}>
+              {g.outside
+                ? <span className="w-[26px] h-[26px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[11px] flex items-center justify-center">{String(g.name || "?")[0].toUpperCase()}</span>
+                : <Avatar person={g} size={26} />}
+            </span>
+          ))}
+          <span className="text-[12px] text-muted-foreground ml-2">{ins} in{waiting ? ` · ${waiting} waiting` : ""}</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5 mt-3">
+          {p.mine ? (
+            <>
+              <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] flex items-center gap-1.5"><Navigation className="w-3.5 h-3.5" />Directions</a>
+              <button type="button" onClick={async () => { try { await navigator.share({ text: planText(p) }); } catch { /* closed */ } }} className="h-8 px-3 rounded-full border border-border text-[12.5px] flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" />Text the plan</button>
+            </>
+          ) : (
+            <>
+              <button type="button" disabled={!!busy} onClick={() => rsvp("in")} className={`h-8 px-3.5 rounded-full text-[12.5px] flex items-center gap-1 ${mine === "in" ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-[#3A352F] text-foreground"}`}>{busy === "in" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{mine === "in" ? "You're in" : "I'm in"}</button>
+              <button type="button" disabled={!!busy} onClick={() => rsvp("out")} className={`h-8 px-3.5 rounded-full text-[12.5px] flex items-center gap-1 ${mine === "out" ? "bg-[#A8907F] text-white" : "border border-border text-muted-foreground"}`}>{busy === "out" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}Can't make it</button>
+              <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" aria-label="Directions" className="h-8 w-8 rounded-full border border-border flex items-center justify-center"><Navigation className="w-3.5 h-3.5" /></a>
+            </>
+          )}
+          <button type="button" onClick={() => onOpen?.(p)} className="h-8 px-3 rounded-full border border-border text-[12.5px]">Details</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisited, onOpenPlan, startOpen = null, toast }) {
   const [s, setS] = useState(socialCache());
-  const [open, setOpen] = useState(startOpen);
+  const [open, setOpen] = useState(startOpen === "shared" ? "shared" : null);
   const [busy, setBusy] = useState(null);
 
   useEffect(() => {
@@ -32,104 +85,47 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
     loadSocial(true).catch(() => {});
     return () => window.removeEventListener("guia:social", on);
   }, []);
-  useEffect(() => { if (startOpen) setOpen(startOpen); }, [startOpen]);
+  useEffect(() => { if (startOpen === "shared") setOpen("shared"); }, [startOpen]);
 
   const plans = openPlans(s);
+  const upcoming = plans.filter((p) => !planPast(p));
+  const past = plans.filter((p) => planPast(p));
   const inbox = s?.inbox || [];
+  const meId = s?.me?.id || meIdProp;
   if (!plans.length && !inbox.length) return null;
-
-  const myStatus = (p) => p.guests.find((g) => g.id === (s?.me?.id || meIdProp))?.status;
-  const waitingPlans = plans.filter((p) => planPast(p) || (!p.mine && myStatus(p) === "invited")).length;
   const run = async (id, fn, msg) => { setBusy(id); try { await fn(); if (msg) toast?.({ title: msg }); } catch { toast?.({ title: "That didn't go through. Try again." }); } finally { setBusy(null); } };
-
-  const chip = (key, label, n, dot) => (
-    <button type="button" onClick={() => setOpen((o) => (o === key ? null : key))}
-      className={`relative px-3 py-1 rounded-full text-[12px] font-medium whitespace-nowrap border transition-colors ${open === key ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-[#E6D3B0] bg-[#F3E8D6] text-[#8A5F27]"}`}>
-      {label} · {n}
-      {dot && open !== key && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#A8907F] border-2 border-background" />}
-    </button>
-  );
 
   return (
     <div className="space-y-2.5">
-      <div className="flex gap-1.5">
-        {plans.length > 0 && chip("plans", "Plans", plans.length, waitingPlans > 0)}
-        {inbox.length > 0 && chip("shared", "Shared with you", inbox.length, true)}
-      </div>
+      {upcoming.length > 0 && (
+        <>
+          <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground px-0.5 pt-1">Coming up · {upcoming.length}</p>
+          {upcoming.map((p) => <PlanCard key={p.id} p={p} meId={meId} onOpen={onOpenPlan} toast={toast} />)}
+        </>
+      )}
 
-      {open === "plans" && plans.map((p) => {
-        const past = planPast(p);
-        const mine = myStatus(p);
-        return (
-          <div key={p.id} className="bg-card border border-border/60 rounded-2xl p-3.5">
-            <div className="flex gap-3">
-              <PlaceThumb place={p.place} />
-              <div className="min-w-0 flex-1">
-                <p className="font-heading text-[16px] text-foreground leading-snug truncate">{p.kind === "party" ? "🎉 " : ""}{p.place.name}</p>
-                <p className="text-[12.5px] text-[#8A5F2F]">{whenLabel(p)}</p>
-                <p className="text-[11.5px] text-muted-foreground">{p.kind === "party" ? (p.mine ? "Your party" : `${p.owner.first || p.owner.name}'s party`) : p.mine ? "Your plan" : `${p.owner.first || p.owner.name}'s plan`}</p>
-              </div>
-              <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" aria-label="Directions" className="w-9 h-9 rounded-full border border-border flex items-center justify-center flex-shrink-0"><Navigation className="w-4 h-4 text-[#A7773F]" /></a>
+      {past.map((p) => (
+        <div key={p.id} className="bg-card border border-border/60 rounded-2xl p-3.5">
+          <button type="button" onClick={() => onOpenPlan?.(p)} className="w-full flex gap-3 text-left">
+            <PlaceThumb place={p.place} />
+            <div className="min-w-0 flex-1">
+              <p className="font-heading text-[16px] text-foreground leading-snug truncate">{p.place.name}</p>
+              <p className="text-[12.5px] text-muted-foreground">{planWhenShort(p)}</p>
             </div>
-            {p.note && <p className="text-[13px] text-foreground mt-2">{p.note}</p>}
-            {p.list_key && (
-              <Link to={`/notes?shared=${encodeURIComponent(p.list_key)}`} className="mt-2 inline-flex items-center gap-1.5 text-[12.5px] text-[#A7773F] font-medium">Party list ›</Link>
-            )}
-            {(() => {
-              const list = guestList(p);
-              const inCount = list.filter((g) => g.status === "in").length;
-              const legacy = (p.outside || []).some((o) => typeof o === "string");
-              const meId = s?.me?.id || meIdProp;
-              return (
-                <div className="mt-3">
-                  <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F] mb-0.5">Guest list · {inCount} of {list.length} in</p>
-                  {list.map((g) => {
-                    const canMark = p.mine && g.outside;
-                    const pill = g.status === "in" ? ["In", "bg-[#E4E9D5] text-[#566033]"] : g.status === "out" ? ["Can't make it", "bg-[#F3E3E5] text-[#8F5F65]"] : [canMark ? "Tap to mark" : "Invited", "bg-[#EFE8DC] text-[#8A5F2F]"];
-                    const row = (
-                      <>
-                        {g.outside ? <span className="w-[26px] h-[26px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[11px] flex items-center justify-center flex-shrink-0">{String(g.name || "?")[0].toUpperCase()}</span> : <Avatar person={g} size={26} />}
-                        <span className="flex-1 min-w-0 text-[13.5px] truncate">
-                          {g.outside ? g.name : (g.first || g.name)}
-                          {g.id === meId && <span className="text-[11px] text-muted-foreground"> · you</span>}
-                          {g.outside && <span className="text-[11px] text-muted-foreground"> · not on Guía</span>}
-                        </span>
-                        <span className={`text-[11.5px] rounded-full px-2.5 py-0.5 flex-shrink-0 ${pill[1]}`}>{pill[0]}</span>
-                      </>
-                    );
-                    const next = { invited: "in", in: "out", out: "invited" }[g.status] || "in";
-                    return canMark ? (
-                      <button key={g.id} type="button" disabled={busy === `${p.id}-${g.id}`} onClick={() => run(`${p.id}-${g.id}`, () => markOutside(p.id, g.id, next))}
-                        className="w-full flex items-center gap-2.5 py-2 border-t border-border/50 text-left">{row}</button>
-                    ) : <div key={g.id} className="flex items-center gap-2.5 py-2 border-t border-border/50">{row}</div>;
-                  })}
-                  {legacy && <p className="text-[12px] text-muted-foreground py-1.5 border-t border-border/50">+ friends not on Guía</p>}
-                  {p.mine && list.some((g) => g.outside) && <p className="text-[11.5px] text-muted-foreground mt-1">Tap someone not on Guía to mark their answer after they text you back.</p>}
-                </div>
-              );
-            })()}
+          </button>
+          <PlanDetails plan={p} meId={meId} onMarkVisited={onMarkVisited} toast={toast} />
+        </div>
+      ))}
 
-            {past ? (
-              <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
-                <p className="text-[13px] flex-1">Did you go?</p>
-                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, async () => { await onMarkVisited?.(p.place); await closePlan(p.id); }, "Marked as been there")} className="h-8 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px]">Yes</button>
-                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => closePlan(p.id))} className="h-8 px-4 rounded-full border border-border text-[12.5px]">Not this time</button>
-              </div>
-            ) : p.mine ? (
-              <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
-                <button type="button" onClick={async () => { try { await navigator.share({ text: planText(p) }); } catch { /* closed */ } }} className="h-8 px-3 rounded-full border border-border text-[12.5px] flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" />Text the plan</button>
-                <span className="flex-1" />
-                <button type="button" disabled={busy === p.id} onClick={() => { if (window.confirm("Cancel this plan for everyone?")) run(p.id, () => cancelPlan(p.id), "Plan cancelled"); }} className="text-[12.5px] text-muted-foreground">Cancel plan</button>
-              </div>
-            ) : (
-              <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
-                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => rsvpPlan(p.id, "in"))} className={`h-8 px-4 rounded-full text-[12.5px] ${mine === "in" ? "bg-[#8F7E74] text-white" : "border border-[#8F7E74] text-[#5E6A3B]"}`}>{mine === "in" ? "You're in" : "I'm in"}</button>
-                <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => rsvpPlan(p.id, "out"))} className={`h-8 px-4 rounded-full text-[12.5px] ${mine === "out" ? "bg-[#A8907F] text-white" : "border border-border text-muted-foreground"}`}>Can't make it</button>
-              </div>
-            )}
-          </div>
-        );
-      })}
+      {inbox.length > 0 && (
+        <div className="flex gap-1.5">
+          <button type="button" onClick={() => setOpen((o) => (o === "shared" ? null : "shared"))}
+            className={`relative px-3 py-1 rounded-full text-[12px] font-medium whitespace-nowrap border transition-colors ${open === "shared" ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-[#E6D3B0] bg-[#F3E8D6] text-[#8A5F27]"}`}>
+            Shared with you · {inbox.length}
+            {open !== "shared" && <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#A8907F] border-2 border-background" />}
+          </button>
+        </div>
+      )}
 
       {open === "shared" && inbox.map((it) => (
         <div key={it.id} className="bg-card border border-border/60 rounded-2xl p-3.5">

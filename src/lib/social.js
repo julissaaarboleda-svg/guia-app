@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 
 // Friends, shared places and plans. One "state" call loads everything; the
@@ -107,3 +108,31 @@ export const updateFamily = (fid, patch) => call("familyUpdate", { fid, ...patch
 export const joinFamily = (fid, accept) => call("familyJoin", { fid, accept });
 export const leaveFamily = (fid) => call("familyLeave", { fid });
 export const familyWeek = (fid) => call("familyWeek", { fid });
+
+// The open plan for a saved place, if there is one (matched by Google place id, else by name).
+const norm = (x) => String(x || "").trim().toLowerCase();
+export function planForPlace(s, place) {
+  if (!s || !place) return null;
+  return openPlans(s).find((p) => (place.place_id && p.place?.place_id === place.place_id) || (norm(p.place?.name) && norm(p.place?.name) === norm(place.name))) || null;
+}
+export const planWhenShort = (p) => {
+  if (!p?.date) return "";
+  const d = new Date(`${p.date}T12:00:00`);
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  const diff = Math.round((d - today) / 86400000);
+  const day = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  return [day, planTime(p)].filter(Boolean).join(" at ");
+};
+export const planTime = (p) => (p?.time ? (() => { const [h, m] = String(p.time).split(":").map(Number); return Number.isNaN(h) ? p.time : `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`; })() : "");
+
+// The cached social state, kept fresh as it changes (plans, friends, inbox).
+export function useSocialState() {
+  const [st, setSt] = useState(cache);
+  useEffect(() => {
+    const on = (e) => setSt(e.detail);
+    window.addEventListener("guia:social", on);
+    if (!cache) loadSocial().catch(() => {});
+    return () => window.removeEventListener("guia:social", on);
+  }, []);
+  return st;
+}
