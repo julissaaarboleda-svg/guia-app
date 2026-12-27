@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import netlifyIdentity from "netlify-identity-widget";
-import { MapPin, CalendarPlus, Loader2, Check, X } from "lucide-react";
+import { MapPin, CalendarPlus, Loader2, Check, X, Home } from "lucide-react";
 import Wordmark from "@/components/brand/Wordmark";
 import { planByToken, answerPlanToken } from "@/lib/social";
 
@@ -63,6 +63,7 @@ export default function PlanInvite({ token }) {
   const [name, setName] = useState(() => { try { return localStorage.getItem("guia-plan-name") || ""; } catch { return ""; } });
   const [busy, setBusy] = useState(null);
   const [formErr, setFormErr] = useState("");
+  const [merged, setMerged] = useState(false);
 
   const load = useCallback(async () => {
     setErr("");
@@ -92,14 +93,17 @@ export default function PlanInvite({ token }) {
     setBusy(status);
     try {
       if (member) {
-        const r = await answerPlanToken(token, status);
+        let merge = null;
+        try { merge = localStorage.getItem(`guia-plan-ans-${token}`); } catch { /* private mode */ }
+        const r = await answerPlanToken(token, status, merge || undefined);
         setV(fromMember(r.plan)); setMine(r.myStatus);
+        if (merge) { setMerged(true); try { localStorage.removeItem(`guia-plan-ans-${token}`); } catch { /* */ } }
       } else {
         const res = await fetch("/.netlify/functions/plan-public", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: token, name: name.trim(), status }) });
         const j = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(j.error || "Couldn't save your answer.");
         setV(j); setMine(status);
-        try { localStorage.setItem("guia-plan-name", name.trim()); } catch { /* private mode */ }
+        try { localStorage.setItem("guia-plan-name", name.trim()); if (j.you?.id) localStorage.setItem(`guia-plan-ans-${token}`, j.you.id); } catch { /* private mode */ }
       }
     } catch (e) { setFormErr(e.message || "Couldn't save your answer."); }
     setBusy(null);
@@ -125,7 +129,9 @@ export default function PlanInvite({ token }) {
         ) : (
           <>
             <p className="text-[11px] uppercase tracking-[0.16em] text-muted-foreground mt-4 mb-3">{isHost ? "Your plan" : `Plan from ${v.host}`}</p>
-            {v.place.photo_url && <img src={v.place.photo_url} alt="" className="w-full h-40 object-cover rounded-2xl mb-4 bg-secondary" />}
+            {v.place.photo_url
+              ? <img src={v.place.photo_url} alt="" className="w-full h-40 object-cover rounded-2xl mb-4 bg-secondary" />
+              : v.place.custom && <div className="w-full h-28 rounded-2xl mb-4 bg-[#F3EDE6] flex items-center justify-center"><Home className="w-8 h-8 text-[#A7773F]" strokeWidth={1.5} /></div>}
             <h1 className="font-heading text-[34px] leading-[1.05]">{v.place.name}</h1>
             <p className="text-[14px] text-muted-foreground mt-1.5">{dayText(v.date)}{v.time ? ` · ${t12(v.time)}` : ""}</p>
             {v.place.address && <p className="text-[14px] text-muted-foreground">{v.place.address}</p>}
@@ -141,19 +147,36 @@ export default function PlanInvite({ token }) {
               {invited.length ? ` · Invited: ${invited.map((p) => p.name).join(", ")}` : ""}
             </p>
 
-            {!isHost && (
+            {!isHost && member && (
               <div className="mt-6">
-                {!member && (
-                  <>
-                    <label htmlFor="pn" className="block text-[12px] text-muted-foreground mb-1.5">Your name</label>
-                    <input id="pn" value={name} onChange={(e) => { setName(e.target.value); setFormErr(""); }} maxLength={40} placeholder="First name" aria-describedby="pn-err"
-                      className="w-full bg-card border border-border rounded-xl px-3.5 py-3 text-[15px] outline-none focus:border-foreground/40 mb-3" />
-                  </>
-                )}
-                <p id="pn-err" aria-live="polite" className="text-[13px] text-rose-600 min-h-0 mb-2">{formErr}</p>
+                <p id="pn-err" aria-live="polite" className="text-[13px] text-rose-600 mb-2">{formErr}</p>
+                {mine && <p aria-live="polite" className="text-[14px] mb-3 flex items-center gap-1.5">{mine === "in" ? <><Check className="w-4 h-4 text-[#7D8A53]" /> You're in{merged ? ". We matched your earlier answer to your account" : ""}. {v.host} will see it.</> : <><X className="w-4 h-4 text-muted-foreground" /> You can't make it. {v.host} will see it.</>}</p>}
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={() => answer("in")} disabled={!!busy} className="rounded-full py-3 text-[15px] font-medium flex items-center justify-center gap-1.5 bg-[#3A352F] text-[#FAF9F6]">
+                    {busy === "in" && <Loader2 className="w-4 h-4 animate-spin" />}{mine === "in" ? "You're in" : "I'm in"}
+                  </button>
+                  <button onClick={() => answer("out")} disabled={!!busy} className={`rounded-full py-3 text-[15px] border flex items-center justify-center gap-1.5 ${mine === "out" ? "border-foreground" : "border-border"}`}>
+                    {busy === "out" && <Loader2 className="w-4 h-4 animate-spin" />}Can't make it
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!isHost && !member && (
+              <div className="mt-6">
+                <div className="bg-card border border-border/70 rounded-2xl p-4 text-center">
+                  <p className="font-heading text-[20px] leading-tight">On Guía?</p>
+                  <p className="text-[12.5px] text-muted-foreground mt-0.5 mb-3">Sign in so your answer shows up in your app.</p>
+                  <button onClick={() => netlifyIdentity.open("login")} className="w-full rounded-full py-3 text-[15px] font-medium bg-[#3A352F] text-[#FAF9F6]">Sign in to answer</button>
+                </div>
+                <div className="flex items-center gap-3 my-4 text-[12px] text-muted-foreground"><span className="flex-1 h-px bg-border" />or answer with your name<span className="flex-1 h-px bg-border" /></div>
+                <label htmlFor="pn" className="sr-only">Your first name</label>
+                <input id="pn" value={name} onChange={(e) => { setName(e.target.value); setFormErr(""); }} maxLength={40} placeholder="First name" aria-describedby="pn-err"
+                  className="w-full bg-card border border-border rounded-xl px-3.5 py-3 text-[15px] outline-none focus:border-foreground/40 mb-2" />
+                <p id="pn-err" aria-live="polite" className="text-[13px] text-rose-600 mb-2">{formErr}</p>
                 {mine && <p aria-live="polite" className="text-[14px] mb-3 flex items-center gap-1.5">{mine === "in" ? <><Check className="w-4 h-4 text-[#7D8A53]" /> You're in. {v.host} will see it.</> : <><X className="w-4 h-4 text-muted-foreground" /> You can't make it. {v.host} will see it.</>}</p>}
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={() => answer("in")} disabled={!!busy} className={`rounded-full py-3 text-[15px] font-medium flex items-center justify-center gap-1.5 ${mine === "in" ? "bg-[#3A352F] text-[#FAF9F6] ring-2 ring-offset-2 ring-offset-background ring-[#3A352F]" : "bg-[#3A352F] text-[#FAF9F6]"}`}>
+                  <button onClick={() => answer("in")} disabled={!!busy} className={`rounded-full py-3 text-[15px] border flex items-center justify-center gap-1.5 ${mine === "in" ? "border-foreground bg-[#3A352F] text-[#FAF9F6]" : "border-border"}`}>
                     {busy === "in" && <Loader2 className="w-4 h-4 animate-spin" />}I'm in
                   </button>
                   <button onClick={() => answer("out")} disabled={!!busy} className={`rounded-full py-3 text-[15px] border flex items-center justify-center gap-1.5 ${mine === "out" ? "border-foreground" : "border-border"}`}>
@@ -164,16 +187,12 @@ export default function PlanInvite({ token }) {
             )}
 
             <div className="mt-5 flex items-center justify-center gap-5 text-[13px] text-muted-foreground">
-              <a href={mapsUrl(v.place)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-foreground"><MapPin className="w-4 h-4" />Directions</a>
+              {(!v.place.custom || v.place.address) && <a href={mapsUrl(v.place)} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 hover:text-foreground"><MapPin className="w-4 h-4" />Directions</a>}
               {v.date && <button onClick={() => addToCalendar(v)} className="flex items-center gap-1.5 hover:text-foreground"><CalendarPlus className="w-4 h-4" />Add to calendar</button>}
             </div>
 
             {!member && (
-              <div className="mt-10 border-t border-border pt-6 text-center">
-                <p className="text-[13px] text-muted-foreground mb-2">Already on Guía?</p>
-                <button onClick={() => netlifyIdentity.open("login")} className="text-[14px] underline underline-offset-4">Sign in to answer with your account</button>
-                <p className="text-[12px] text-muted-foreground mt-6">Guía keeps plans, notes, money and trips in one place. <a href="https://myguia.app" className="underline underline-offset-2">See Guía</a></p>
-              </div>
+              <p className="text-[12px] text-muted-foreground text-center mt-10 border-t border-border pt-6">Guía keeps plans, notes, money and trips in one place. <a href="https://myguia.app" className="underline underline-offset-2">See Guía</a></p>
             )}
           </>
         )}

@@ -79,6 +79,8 @@ export default function NotesLanding({
   touring = false, tourView = null, socialSlot = null, planTag = null, sharedIn = [], onOpenShared, placesOnly = false,
 }) {
   // Remember Notes vs Checklists, so closing a checklist comes back to Checklists.
+  const [mapHidden, setMapHidden] = useState(() => { try { return localStorage.getItem("guia-places-map-hidden") === "1"; } catch { return false; } });
+  const toggleMap = () => setMapHidden((h) => { const n = !h; try { localStorage.setItem("guia-places-map-hidden", n ? "1" : "0"); } catch { /* private mode */ } return n; });
   const [view, setViewState] = useState(() => {
     if (placesOnly) return "places";
     try {
@@ -581,8 +583,16 @@ export default function NotesLanding({
       {/* ---------------- SAVED PLACES VIEW ---------------- */}
       {view === "places" && (
         <>
-          {!loading && !query.trim() && <SavedPlacesMap places={filteredPlaces} onOpen={(p) => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} onCoords={onPlaceCoords} onCity={openCityGroup} />}
           {!query && socialSlot}
+          {!loading && !query.trim() && filteredPlaces.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between px-0.5 pt-1 pb-1.5">
+                <span className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground">Map</span>
+                <button type="button" onClick={toggleMap} className="text-[12px] text-muted-foreground hover:text-foreground" aria-expanded={!mapHidden}>{mapHidden ? "Show map" : "Hide map"}</button>
+              </div>
+              {!mapHidden && <SavedPlacesMap places={filteredPlaces} onOpen={(p) => (onPlaceOpen ? onPlaceOpen(p) : onPlaceMenu(p))} onCoords={onPlaceCoords} onCity={openCityGroup} />}
+            </div>
+          )}
           {activeFilters > 0 && (
             <div className="flex gap-1.5 flex-wrap">
               {[[placeCity, () => setPlaceCity("All")], [placeFilter, () => setPlaceFilter("All")]].filter(([v]) => v !== "All").map(([v, clear]) => (

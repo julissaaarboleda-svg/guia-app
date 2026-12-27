@@ -32,6 +32,7 @@ export const editPlan = (id, patch) => after(call("planEdit", { id, ...patch }))
 export const cancelPlan = (id) => after(call("planCancel", { id }));
 export const closePlan = (id) => after(call("planClose", { id }));
 export const markOutside = (id, guest, status) => after(call("planOutside", { id, guest, status }));
+export const removeOutside = (id, guest) => after(call("planOutside", { id, remove: guest }));
 
 // Shared checklists: the list lives in its owner's Notes.
 export const shareList = (noteId, to) => call("listShare", { noteId, to });
@@ -75,7 +76,7 @@ export function planText(p) {
 
 // The "Answer in Guía" link, for someone signed in: see the plan and answer.
 export const planByToken = (token) => call("planByToken", { token });
-export const answerPlanToken = async (token, status) => { const r = await call("planAnswerToken", { token, status }); cache = null; return r; };
+export const answerPlanToken = async (token, status, mergeOutside) => { const r = await call("planAnswerToken", { token, status, mergeOutside }); cache = null; return r; };
 
 // Things waiting on you: shared places, plan invites to answer, and past plans
 // that need "Did you go?". Newest first. Used by Home and the tab dot.

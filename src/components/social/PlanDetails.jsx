@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { MessageSquare } from "lucide-react";
+import { MessageSquare, MoreHorizontal } from "lucide-react";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Avatar from "@/components/social/Avatar";
-import { planPast, rsvpPlan, cancelPlan, closePlan, planText, guestList, markOutside } from "@/lib/social";
+import { planPast, rsvpPlan, cancelPlan, closePlan, planText, guestList, markOutside, removeOutside } from "@/lib/social";
 
 // A plan's note, guest list and actions (Text the plan / Cancel, I'm in / Can't
 // make it, or "Did you go?" once it's past). Used on the Coming up card's place
@@ -27,7 +28,7 @@ export default function PlanDetails({ plan: p, meId, onMarkVisited, toast }) {
           <p className="text-[10.5px] tracking-[0.14em] uppercase font-semibold text-[#A7773F] mb-0.5">Guest list · {inCount} of {list.length} in</p>
           {list.map((g) => {
             const canMark = p.mine && g.outside;
-            const pill = g.status === "in" ? ["In", "bg-[#E4E9D5] text-[#566033]"] : g.status === "out" ? ["Can't make it", "bg-[#F3E3E5] text-[#8F5F65]"] : [canMark ? "Tap to mark" : "Invited", "bg-[#EFE8DC] text-[#8A5F2F]"];
+            const pill = g.status === "in" ? ["In", "bg-[#E4E9D5] text-[#566033]"] : g.status === "out" ? ["Can't make it", "bg-[#F3E3E5] text-[#8F5F65]"] : ["Invited", "bg-[#EFE8DC] text-[#8A5F2F]"];
             const row = (
               <>
                 {g.outside ? <span className="w-[26px] h-[26px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[11px] flex items-center justify-center flex-shrink-0">{String(g.name || "?")[0].toUpperCase()}</span> : <Avatar person={g} size={26} />}
@@ -39,14 +40,25 @@ export default function PlanDetails({ plan: p, meId, onMarkVisited, toast }) {
                 <span className={`text-[11.5px] rounded-full px-2.5 py-0.5 flex-shrink-0 ${pill[1]}`}>{pill[0]}</span>
               </>
             );
-            const next = { invited: "in", in: "out", out: "invited" }[g.status] || "in";
             return canMark ? (
-              <button key={g.id} type="button" disabled={busy === `${p.id}-${g.id}`} onClick={() => run(`${p.id}-${g.id}`, () => markOutside(p.id, g.id, next))}
-                className="w-full flex items-center gap-2.5 py-2 border-t border-border/50 text-left">{row}</button>
+              <div key={g.id} className="flex items-center gap-2.5 py-2 border-t border-border/50">
+                {row}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label={`Options for ${g.name}`} disabled={busy === `${p.id}-${g.id}`} className="w-7 h-7 -mr-1 flex items-center justify-center text-muted-foreground"><MoreHorizontal className="w-4 h-4" /></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    {g.status !== "in" && <DropdownMenuItem onClick={() => run(`${p.id}-${g.id}`, () => markOutside(p.id, g.id, "in"))}>Mark as in</DropdownMenuItem>}
+                    {g.status !== "invited" && <DropdownMenuItem onClick={() => run(`${p.id}-${g.id}`, () => markOutside(p.id, g.id, "invited"))}>Mark as invited</DropdownMenuItem>}
+                    {g.status !== "out" && <DropdownMenuItem onClick={() => run(`${p.id}-${g.id}`, () => markOutside(p.id, g.id, "out"))}>Can't make it</DropdownMenuItem>}
+                    <DropdownMenuItem className="text-rose-600" onClick={() => { if (window.confirm(`Remove ${g.name} from this plan?`)) run(`${p.id}-${g.id}`, () => removeOutside(p.id, g.id), "Removed"); }}>Remove from plan</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             ) : <div key={g.id} className="flex items-center gap-2.5 py-2 border-t border-border/50">{row}</div>;
           })}
           {legacy && <p className="text-[12px] text-muted-foreground py-1.5 border-t border-border/50">+ friends not on Guía</p>}
-          {p.mine && list.some((g) => g.outside) && <p className="text-[11.5px] text-muted-foreground mt-1">Tap someone not on Guía to mark their answer after they text you back.</p>}
+          {p.mine && list.some((g) => g.outside) && <p className="text-[11.5px] text-muted-foreground mt-1">Use ⋯ next to someone not on Guía to mark their answer or remove them.</p>}
         </div>
       );
     })()}

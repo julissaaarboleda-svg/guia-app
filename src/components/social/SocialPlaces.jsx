@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigation, MapPin, MessageSquare, Loader2 } from "lucide-react";
+import { Navigation, MapPin, MessageSquare, Loader2, Plus, Home } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
 import PlanDetails from "@/components/social/PlanDetails";
 import { loadSocial, socialCache, openPlans, planPast, rsvpPlan, dismissShared, planText, guestList, planWhenShort } from "@/lib/social";
@@ -22,13 +22,16 @@ function PlanCard({ p, meId, onOpen, toast }) {
   const ins = list.filter((g) => g.status === "in").length;
   const waiting = list.filter((g) => g.status === "invited").length;
   const mine = p.guests.find((g) => g.id === meId)?.status;
+  const canNav = !p.place.custom || !!p.place.address;
   const d = p.date ? new Date(`${p.date}T12:00:00`) : null;
   const who = p.kind === "party" ? (p.mine ? "Your party" : `${p.owner.first || p.owner.name}'s party`) : p.mine ? "Your plan" : `${p.owner.first || p.owner.name}'s plan`;
   const rsvp = async (st) => { setBusy(st); try { await rsvpPlan(p.id, st); toast?.({ title: st === "in" ? "You're in" : "Got it, you can't make it" }); } catch { toast?.({ title: "That didn't go through. Try again." }); } setBusy(null); };
   return (
     <div className="bg-card border border-border/60 rounded-2xl overflow-hidden">
       <button type="button" onClick={() => onOpen?.(p)} className="relative block w-full h-[120px] bg-[#9E8B78] text-left" aria-label={`Open ${p.place.name}`}>
-        {p.place.photo_url && <img src={p.place.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" />}
+        {p.place.photo_url
+          ? <img src={p.place.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+          : p.place.custom && <span className="absolute inset-0 bg-[#F3EDE6] flex items-center justify-center"><Home className="w-8 h-8 text-[#A7773F]" strokeWidth={1.5} /></span>}
         {d && (
           <span className="absolute top-2.5 left-2.5 bg-[#FAF9F6] text-[#3A352F] rounded-xl px-2.5 py-1 text-center leading-tight shadow-sm">
             <span className="block text-[9.5px] tracking-[0.12em] text-muted-foreground uppercase">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
@@ -40,7 +43,7 @@ function PlanCard({ p, meId, onOpen, toast }) {
         <div className="flex items-start gap-2">
           <button type="button" onClick={() => onOpen?.(p)} className="flex-1 min-w-0 text-left">
             <p className="font-heading text-[21px] leading-tight text-foreground truncate">{p.kind === "party" ? "🎉 " : ""}{p.place.name}</p>
-            <p className="text-[12.5px] text-muted-foreground mt-0.5 truncate">{[planWhenShort(p) || "Date to be set", p.place.type, street(p.place.address)].filter(Boolean).join(" · ")}</p>
+            <p className="text-[12.5px] text-muted-foreground mt-0.5 truncate">{[planWhenShort(p) || "Date to be set", p.place.custom ? p.note : p.place.type, p.place.custom ? "" : street(p.place.address)].filter(Boolean).join(" · ")}</p>
           </button>
           <span className={`text-[11px] rounded-full px-2.5 py-1 flex-shrink-0 ${p.mine ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-[#F3EDE6] text-[#8A5F27]"}`}>{who}</span>
         </div>
@@ -57,14 +60,14 @@ function PlanCard({ p, meId, onOpen, toast }) {
         <div className="flex flex-wrap gap-1.5 mt-3">
           {p.mine ? (
             <>
-              <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] flex items-center gap-1.5"><Navigation className="w-3.5 h-3.5" />Directions</a>
+              {canNav && <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] flex items-center gap-1.5"><Navigation className="w-3.5 h-3.5" />Directions</a>}
               <button type="button" onClick={async () => { try { await navigator.share({ text: planText(p) }); } catch { /* closed */ } }} className="h-8 px-3 rounded-full border border-border text-[12.5px] flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" />Text the plan</button>
             </>
           ) : (
             <>
               <button type="button" disabled={!!busy} onClick={() => rsvp("in")} className={`h-8 px-3.5 rounded-full text-[12.5px] flex items-center gap-1 ${mine === "in" ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-[#3A352F] text-foreground"}`}>{busy === "in" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{mine === "in" ? "You're in" : "I'm in"}</button>
               <button type="button" disabled={!!busy} onClick={() => rsvp("out")} className={`h-8 px-3.5 rounded-full text-[12.5px] flex items-center gap-1 ${mine === "out" ? "bg-[#A8907F] text-white" : "border border-border text-muted-foreground"}`}>{busy === "out" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}Can't make it</button>
-              <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" aria-label="Directions" className="h-8 w-8 rounded-full border border-border flex items-center justify-center"><Navigation className="w-3.5 h-3.5" /></a>
+              {canNav && <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" aria-label="Directions" className="h-8 w-8 rounded-full border border-border flex items-center justify-center"><Navigation className="w-3.5 h-3.5" /></a>}
             </>
           )}
           <button type="button" onClick={() => onOpen?.(p)} className="h-8 px-3 rounded-full border border-border text-[12.5px]">Details</button>
@@ -74,7 +77,7 @@ function PlanCard({ p, meId, onOpen, toast }) {
   );
 }
 
-export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisited, onOpenPlan, startOpen = null, toast }) {
+export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisited, onOpenPlan, onNewPlan, startOpen = null, toast }) {
   const [s, setS] = useState(socialCache());
   const [open, setOpen] = useState(startOpen === "shared" ? "shared" : null);
   const [busy, setBusy] = useState(null);
@@ -92,17 +95,18 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
   const past = plans.filter((p) => planPast(p));
   const inbox = s?.inbox || [];
   const meId = s?.me?.id || meIdProp;
-  if (!plans.length && !inbox.length) return null;
+  if (!plans.length && !inbox.length && !onNewPlan) return null;
   const run = async (id, fn, msg) => { setBusy(id); try { await fn(); if (msg) toast?.({ title: msg }); } catch { toast?.({ title: "That didn't go through. Try again." }); } finally { setBusy(null); } };
 
   return (
     <div className="space-y-2.5">
-      {upcoming.length > 0 && (
-        <>
-          <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground px-0.5 pt-1">Coming up · {upcoming.length}</p>
-          {upcoming.map((p) => <PlanCard key={p.id} p={p} meId={meId} onOpen={onOpenPlan} toast={toast} />)}
-        </>
+      {(upcoming.length > 0 || onNewPlan) && (
+        <div className="flex items-center justify-between px-0.5 pt-1">
+          <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground">Coming up{upcoming.length ? ` · ${upcoming.length}` : ""}</p>
+          {onNewPlan && <button type="button" onClick={onNewPlan} className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] flex items-center gap-1"><Plus className="w-3.5 h-3.5" />New plan</button>}
+        </div>
       )}
+      {upcoming.map((p) => <PlanCard key={p.id} p={p} meId={meId} onOpen={onOpenPlan} toast={toast} />)}
 
       {past.map((p) => (
         <div key={p.id} className="bg-card border border-border/60 rounded-2xl p-3.5">

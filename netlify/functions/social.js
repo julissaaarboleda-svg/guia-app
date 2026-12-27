@@ -27,7 +27,7 @@ const push = require("../lib/push.cjs");
 const H = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
 const json = (statusCode, body) => ({ statusCode, headers: H, body: JSON.stringify(body) });
 
-const PLACE_FIELDS = ["name", "type", "address", "photo_url", "photo_credit", "place_id", "lat", "lng", "maps_url", "website_url", "instagram_url", "tiktok_url"];
+const PLACE_FIELDS = ["name", "type", "address", "photo_url", "photo_credit", "place_id", "lat", "lng", "maps_url", "website_url", "instagram_url", "tiktok_url", "custom"];
 const publicPlace = (p = {}) => {
   const out = {};
   PLACE_FIELDS.forEach((k) => { if (p[k] !== undefined && p[k] !== null && p[k] !== "") out[k] = typeof p[k] === "string" ? p[k].slice(0, 600) : p[k]; });
@@ -631,6 +631,9 @@ exports.handler = async (event, context) => {
       const owner = plan.owner.id === me;
       let g = plan.guests.find((x) => x.id === me);
       if (action === "planAnswerToken" && !owner) {
+        // Answered by name earlier on this phone, then signed in: drop the name answer.
+        const merge = String(body.mergeOutside || "").slice(0, 20);
+        if (merge && Array.isArray(plan.outside)) plan.outside = plan.outside.filter((o) => typeof o === "string" || o.id !== merge);
         const status = body.status === "out" ? "out" : "in";
         const was = g ? g.status : null;
         if (!g) {

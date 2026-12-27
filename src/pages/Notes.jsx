@@ -35,6 +35,7 @@ import { isPantry } from "@/lib/pantry";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import SocialPlaces from "@/components/social/SocialPlaces";
 import PlanDetails from "@/components/social/PlanDetails";
+import NewPlanSheet from "@/components/social/NewPlanSheet";
 import { useSocialState, planForPlace, planWhenShort, planTime } from "@/lib/social";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
 import ReviewSheet, { SHARE } from "@/components/notes/ReviewSheet";
@@ -121,6 +122,7 @@ export default function Notes({ placesOnly = false }) {
     savedPlaces.filter((p) => p.visited && (p.review_share === "named" || p.review_share === "anon")).forEach((p) => syncReview(p));
   }, [savedPlaces.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const [placeShare, setPlaceShare] = useState(null); // { place, mode: "share" | "plan" }
+  const [newPlanOpen, setNewPlanOpen] = useState(false);
   const [listShare, setListShare] = useState(null); // my checklist being shared with friends
   const [sharedIn, setSharedIn] = useState([]); // lists friends shared with me
   const [sharedOpen, setSharedOpen] = useState(null);
@@ -1197,7 +1199,7 @@ export default function Notes({ placesOnly = false }) {
         touring={touring}
         tourView={placesOnly ? null : tourView}
         placesOnly={placesOnly}
-        socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} onOpenPlan={openPlanPlace} startOpen={socialOpen} toast={toast} />}
+        socialSlot={<SocialPlaces onSavePlace={saveSharedPlace} onMarkVisited={markPlanVisited} onOpenPlan={openPlanPlace} onNewPlan={() => setNewPlanOpen(true)} startOpen={socialOpen} toast={toast} />}
         planTag={(pl) => { const pp = planForPlace(socialState, pl); return pp ? `Plan · ${planWhenShort(pp) || "soon"}` : null; }}
       />
       {placesOnly
@@ -1276,6 +1278,7 @@ export default function Notes({ placesOnly = false }) {
           }}
         />
       )}
+      {newPlanOpen && <NewPlanSheet places={savedPlaces} onClose={() => setNewPlanOpen(false)} onPick={(pl) => { setNewPlanOpen(false); setPlaceShare({ place: pl, mode: "plan" }); }} />}
       {placeShare && <SharePlanSheet place={placeShare.place} mode={placeShare.mode} onClose={() => setPlaceShare(null)} onDone={(msg) => toast({ title: msg })} />}
       <PlaceMenuSheet
         place={placeMenu}
@@ -1754,7 +1757,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare, so
           <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-5 mb-1.5">Notes</p>
           {place.notes
             ? <p className="text-[14.5px] text-foreground whitespace-pre-wrap leading-relaxed">{place.notes}</p>
-            : saved ? <button onClick={() => onEdit(place)} className="text-[13.5px] text-muted-foreground">No notes yet. <span className="text-[#A7773F]">Add a note</span></button> : <p className="text-[13.5px] text-muted-foreground">Save this place to add your own notes.</p>}
+            : saved ? <button onClick={() => onEdit(place)} className="text-[13.5px] text-muted-foreground">No notes yet. <span className="text-[#A7773F]">Add a note</span></button> : place.custom ? null : <p className="text-[13.5px] text-muted-foreground">Save this place to add your own notes.</p>}
 
           {(place.website_url || place.instagram_url || place.tiktok_url || place.source_url) && (
             <>
@@ -1786,7 +1789,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare, so
               <button onClick={() => onEdit(place)} className="flex-1 inline-flex items-center justify-center gap-2 border border-border rounded-full py-2.5 text-[14px] text-foreground">
                 <Pencil className="w-4 h-4" /> Edit
               </button>
-            ) : (
+            ) : place.custom ? null : (
               <button onClick={() => onSaveShared?.(place)} className="flex-1 inline-flex items-center justify-center gap-2 border border-border rounded-full py-2.5 text-[14px] text-foreground">
                 <MapPin className="w-4 h-4" /> Save to my places
               </button>

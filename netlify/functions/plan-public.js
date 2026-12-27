@@ -31,7 +31,7 @@ function view(plan) {
   const pl = plan.place || {};
   return {
     host: first(plan.owner),
-    place: { name: pl.name, address: pl.address || "", photo_url: pl.photo_url || null, maps_url: pl.maps_url || null, place_id: pl.place_id || null, lat: pl.lat ?? null, lng: pl.lng ?? null },
+    place: { name: pl.name, address: pl.address || "", custom: !!pl.custom, photo_url: pl.photo_url || null, maps_url: pl.maps_url || null, place_id: pl.place_id || null, lat: pl.lat ?? null, lng: pl.lng ?? null },
     date: plan.date || null, time: plan.time || null, note: plan.note || "", kind: plan.kind || null,
     people,
   };
@@ -82,7 +82,7 @@ exports.handler = async (event) => {
         url: "/places?places=plans", tag: `plan-${plan.id}`,
       }).catch(() => 0);
     }
-    return json(200, { ...view(plan), you: { name: first(g), status } });
+    return json(200, { ...view(plan), you: { id: g.id, name: first(g), status } });
   } catch (e) {
     console.error("plan-public", e);
     return json(500, { error: "Something went wrong. Try again in a moment." });
