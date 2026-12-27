@@ -59,12 +59,22 @@ const firstName = (g) => g.first || String(g.name || "").split(" ")[0];
 // A plan someone can read in a text: for friends who aren't on Guía.
 export function planText(p) {
   const pl = p.place || {};
-  const going = guestList(p).filter((g) => g.status !== "out").map(firstName).filter(Boolean);
+  const going = guestList(p).filter((g) => g.status === "in").map(firstName).filter(Boolean);
   const when = p.date ? new Date(`${p.date}T12:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "sometime soon";
   const maps = pl.maps_url || (pl.place_id ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name)}&query_place_id=${pl.place_id}` : pl.address ? `https://maps.google.com/?q=${encodeURIComponent(`${pl.name} ${pl.address}`)}` : "");
   const t = p.time ? (() => { const [h, m] = String(p.time).split(":").map(Number); return Number.isNaN(h) ? p.time : `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "AM" : "PM"}`; })() : "";
-  return [`Want to go to ${pl.name}? ${when}${t ? ` at ${t}` : ""}.`, p.note, going.length ? `Going: ${going.join(", ")}` : "", pl.address, maps].filter(Boolean).join("\n");
+  const invited = guestList(p).filter((g) => g.status === "invited" && !g.owner).map(firstName).filter(Boolean);
+  const link = p.token && typeof window !== "undefined" ? `${window.location.origin}/p/${p.token}` : "";
+  return [
+    `Want to go to ${pl.name}? ${when}${t ? ` at ${t}` : ""}.`, p.note,
+    going.length ? `Going: ${going.join(", ")}` : "", invited.length ? `Invited: ${invited.join(", ")}` : "",
+    pl.address, link ? "" : maps, link ? `\nAnswer in Guía: ${link}` : "",
+  ].filter(Boolean).join("\n");
 }
+
+// The "Answer in Guía" link, for someone signed in: see the plan and answer.
+export const planByToken = (token) => call("planByToken", { token });
+export const answerPlanToken = async (token, status) => { const r = await call("planAnswerToken", { token, status }); cache = null; return r; };
 
 // Things waiting on you: shared places, plan invites to answer, and past plans
 // that need "Did you go?". Newest first. Used by Home and the tab dot.

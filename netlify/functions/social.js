@@ -10,6 +10,7 @@
 //   inbox/<uid>/<id>          a place someone shared with you
 //   plans/<pid>               { id, owner, place, date, time, note, guests[], outside[{id,name,status}] }
 //   planidx/<uid>/<pid>       { closed } — plans you made or were invited to
+//   plantok/<token>           { id } — the "Answer in Guía" link for a plan (see plan-public.js)
 //   reviews/<placeKey>/<uid>  a review shared with the Guía community
 //                             { rid, rating, review, tag, share ("named"|"anon"), at, reports[], hidden }
 //
@@ -19,7 +20,8 @@
 // POST { action, ...args }.
 
 const { getStore, connectLambda } = require("@netlify/blobs");
-const { randomUUID } = require("node:crypto");
+const { randomUUID, randomBytes } = require("node:crypto");
+const newPlanToken = () => randomBytes(16).toString("base64url");
 const push = require("../lib/push.cjs");
 
 const H = { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type, Authorization" };
@@ -117,6 +119,7 @@ exports.handler = async (event, context) => {
         const pid = k.split("/").pop();
         const [p, mine] = await Promise.all([get(`plans/${pid}`), get(k)]);
         if (!p) return null;
+        if (!p.token) { p.token = newPlanToken(); await put(`plantok/${p.token}`, { id: p.id }); await put(`plans/${pid}`, p); }
         return { ...p, closed: !!(mine && mine.closed), mine: p.owner.id === me };
       }))).filter(Boolean);
       // Requests I've sent that are still waiting.
@@ -592,8 +595,9 @@ exports.handler = async (event, context) => {
         invited.push(p.id);
       }
       const id = randomUUID();
+      const token = newPlanToken();
       const plan = {
-        id, owner: card(mine), place: publicPlace(body.place),
+        id, token, owner: card(mine), place: publicPlace(body.place),
         date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : null, time: clean(body.time, 20) || null,
         note: clean(body.note, 240), guests,
         ...(body.kind === "party" ? { kind: "party", list_key: clean(body.list_key, 260) || "" } : {}),
@@ -603,6 +607,7 @@ exports.handler = async (event, context) => {
         created: new Date().toISOString(),
       };
       await put(`plans/${id}`, plan);
+      await put(`plantok/${token}`, { id });
       await Promise.all([me, ...guests.map((g) => g.id)].map((u) => put(`planidx/${u}/${id}`, { closed: false })));
       for (const g of guests.filter((x) => x.newFriend)) {
         if (!(await get(`requests/${g.id}/${me}`))) {
@@ -612,6 +617,32 @@ exports.handler = async (event, context) => {
       }
       for (const g of guests) await notify(g.id, "plans", { title: plan.kind === "party" ? `🎉 ${mine.first} invited you to a party` : `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${id}` });
       return json(200, { plan: { ...plan, mine: true, closed: false } });
+    }
+
+    // The "Answer in Guía" link, opened by someone signed in to Guía. Anyone on
+    // Guía with the link can answer: if they weren't on the plan yet, saying
+    // "I'm in" or "Can't make it" adds them, and the plan shows up in their app.
+    if (action === "planByToken" || action === "planAnswerToken") {
+      const t = String(body.token || "");
+      if (!/^[A-Za-z0-9_-]{16,64}$/.test(t)) return json(400, { error: "Bad link" });
+      const ref = await get(`plantok/${t}`);
+      const plan = ref && (await get(`plans/${ref.id}`));
+      if (!plan) return json(404, { error: "This plan is no longer around." });
+      const owner = plan.owner.id === me;
+      let g = plan.guests.find((x) => x.id === me);
+      if (action === "planAnswerToken" && !owner) {
+        const status = body.status === "out" ? "out" : "in";
+        const was = g ? g.status : null;
+        if (!g) {
+          const mine = await meCard();
+          g = { id: me, name: mine.name, first: mine.first, avatar_url: mine.avatar_url || null, status, viaLink: true };
+          plan.guests.push(g);
+          await put(`planidx/${me}/${plan.id}`, { closed: false });
+        } else g.status = status;
+        await put(`plans/${plan.id}`, plan);
+        if (was !== status) await notify(plan.owner.id, "plans", { title: status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${plan.id}` });
+      }
+      return json(200, { plan: { ...plan, mine: owner }, myStatus: owner ? "in" : g ? g.status : null });
     }
 
     // I'm in / Can't make it (guests), or edit/cancel (whoever made it).
@@ -653,6 +684,7 @@ exports.handler = async (event, context) => {
         if (was !== g.status) await notify(plan.owner.id, "plans", { title: g.status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${pid}` });
       } else if (!owner) return json(403, { error: "Only the person who made the plan can change it" });
       if (action === "planCancel") {
+        if (plan.token) await store.delete(`plantok/${plan.token}`);
         await Promise.all([store.delete(`plans/${pid}`), ...[plan.owner.id, ...plan.guests.map((g) => g.id)].map((u) => store.delete(`planidx/${u}/${pid}`))]);
         return json(200, { cancelled: true });
       }

@@ -1,4 +1,5 @@
 import FamilyFollow from "./pages/FamilyFollow";
+import PlanInvite from "./pages/PlanInvite";
 import { Toaster } from "@/components/ui/toaster"
 import UpgradeHost from "@/components/UpgradeSheet";
 import LoadingMark from "@/components/LoadingMark";
@@ -158,8 +159,15 @@ const followToken = (() => {
   return m ? m[1] : null;
 })();
 
+// Someone opening a texted plan's "Answer in Guía" link: no app chrome.
+const planToken = (() => {
+  const m = typeof window !== "undefined" && window.location.pathname.match(/^\/p\/([A-Za-z0-9_-]{16,64})\/?$/);
+  return m ? m[1] : null;
+})();
+
 function App() {
   if (followToken) return <FamilyFollow token={followToken} />;
+  if (planToken) return <PlanInvite token={planToken} />;
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>

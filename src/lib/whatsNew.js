@@ -7,6 +7,14 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-27.1",
+    date: "Dec 27",
+    items: [
+      { icon: "users", title: "Friends can answer from a text", body: "When you text a plan, it now ends with an Answer in Guía link. Friends tap I'm in or Can't make it, no account needed, and you get an alert. The text also shows who's going and who's still invited.", link: { label: "Open plans", to: "/places?places=plans" } },
+      { icon: "camera", title: "Cover photos for projects", body: "Tap Add photo on a project's cover, or Add cover photo in the ⋯ menu.", link: { label: "Open Projects", to: "/projects" } },
+    ],
+  },
+  {
     id: "2026-12-26.1",
     date: "Dec 26",
     items: [
