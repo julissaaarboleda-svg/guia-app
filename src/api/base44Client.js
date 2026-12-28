@@ -269,12 +269,21 @@ async function GenerateImage({ prompt }) {
   return res.json(); // { url }
 }
 
-async function GetPlacePhoto({ name, city, photoName, photoAuthor }) {
+async function GetPlacePhoto({ name, city, photoName, photoAuthor, big = false }) {
   const headers = await authHeaders();
   const res = await checkOk(
-    await fetch(`${API_BASE}/places-photo`, { method: "POST", headers, body: JSON.stringify({ name, city, photoName, photoAuthor }) })
+    await fetch(`${API_BASE}/places-photo`, { method: "POST", headers, body: JSON.stringify({ name, city, photoName, photoAuthor, big }) })
   );
   return res.json(); // { url, attribution }
+}
+
+// Photo picker: up to 9 Google photos for a place. { photos: [{ photoName, author, thumb }] }
+async function ListPlacePhotos({ place_id, name, city }) {
+  const headers = await authHeaders();
+  const res = await checkOk(
+    await fetch(`${API_BASE}/places-photo`, { method: "POST", headers, body: JSON.stringify({ list: true, place_id, name, city }) })
+  );
+  return res.json();
 }
 
 // Map pins for saved places: { [id]: { lat, lng } }.
@@ -456,7 +465,7 @@ export const base44 = {
   },
   entities,
   integrations: {
-    Core: { InvokeLLM, VoiceCapture, GenerateImage, GetPlacePhoto, GetPlaceDetails, PlacesGeo, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, EventFromPost, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
+    Core: { InvokeLLM, VoiceCapture, GenerateImage, GetPlacePhoto, ListPlacePhotos, GetPlaceDetails, PlacesGeo, LookupPlace, PlacesFromLink, ContactFrom, EventsFromImage, EventFromPost, ListFromSource, LinkPreview, Social, SearchPlacesAutocomplete, UploadFile, GetPrivateFile, DeletePrivateFile, ImportFinanceFile },
   },
   functions: {
     // KNOWN GAP: base44.functions.invoke("exportTripPdf", ...) (used in TripDetail.jsx)

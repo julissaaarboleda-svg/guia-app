@@ -19,8 +19,9 @@ import { ent } from "@/lib/freshEntities";
 import {
   Plus, Trash2, List, FileText, Check, ArrowLeft, Paperclip, Pencil,
   Folder as FolderIcon, Share2, Download, MoreHorizontal, Navigation, X, Pin, Link2, Globe, Instagram, Music2, ListChecks, Image as ImageIcon, CalendarPlus, Search, ChevronDown,
-  PenLine, MapPin,
+  PenLine, MapPin, Camera, Loader2,
 } from "lucide-react";
+import PlacePhotoPicker from "@/components/notes/PlacePhotoPicker";
 import { useToast } from "@/components/ui/use-toast";
 import AttachmentSheet from "@/components/notes/AttachmentSheet";
 import ImportListSheet from "@/components/notes/ImportListSheet";
@@ -1413,6 +1414,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
   const nameTimer = useRef(null);
   const debounceTimer = useRef(null);
   const formRef = useRef(form);
+  const [picking, setPicking] = useState(false);
   formRef.current = form;
   // Keep the ref current between quick back-to-back patches (e.g. link source, then the place).
   const patch = (p) => { formRef.current = { ...formRef.current, ...p }; onChange(formRef.current); };
@@ -1555,13 +1557,18 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
           )}
           {chosen && (
             <>
+          {picking && <PlacePhotoPicker place={form} onClose={() => setPicking(false)} onPick={(ph) => { patch(ph); setPicking(false); }} />}
+          {!form.photo_url && !filling && (form.place_id || form.name.trim()) && (
+            <button type="button" onClick={() => setPicking(true)} className="w-full h-11 mb-2 rounded-2xl border border-dashed border-border text-[13px] text-muted-foreground inline-flex items-center justify-center gap-1.5"><Camera className="w-4 h-4" />Add a photo</button>
+          )}
           {(form.photo_url || filling) && (
             <div className="relative h-32 rounded-2xl overflow-hidden bg-secondary">
               {form.photo_url && <img src={form.photo_url} alt="" className="w-full h-full object-cover" />}
               {filling && <div className="absolute inset-0 flex items-center justify-center bg-black/30 text-white text-xs">Finding details and a photo…</div>}
               {form.photo_url && !filling && (
                 <>
-                  <span className="absolute bottom-1.5 left-2 text-[10px] text-white/90 drop-shadow">Photo: {form.photo_credit || "Google"}</span>
+                  <span className="absolute bottom-1.5 left-2 text-[10px] text-white/90 drop-shadow">{form.photo_credit ? `Photo: ${form.photo_credit}` : ""}</span>
+                  <button type="button" onClick={() => setPicking(true)} className="absolute bottom-2 right-2 h-7 px-2.5 rounded-full bg-black/45 text-white text-[11.5px] inline-flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Change photo</button>
                   <button onClick={() => patch({ photo_url: "", photo_credit: "" })} aria-label="Remove photo" className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/45 text-white flex items-center justify-center">
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1693,6 +1700,26 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare, so
       .catch(() => {});
     return () => { alive = false; };
   }, [place?.id]);
+  // Photo picker and "find their socials" (both only when tapped: each costs a Google or AI call).
+  const [picking, setPicking] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [found, setFound] = useState(null); // { instagram, tiktok } waiting for a yes
+  useEffect(() => { setFound(null); setPicking(false); }, [place?.id]);
+  const findSocials = async () => {
+    setFinding(true); setFound(null);
+    try {
+      const d = await base44.integrations.Core.InvokeLLM({
+        prompt: `Search the web for the official Instagram and TikTok accounts of this exact business: "${place.name}"${place.address ? `, ${place.address}` : ""}${place.website_url ? ` (website ${place.website_url})` : ""}. Only give an account you actually found that clearly belongs to this business at this location, not a fan page, a different branch with another name, or a similarly named place elsewhere. Return JSON {"instagram": "handle without @ or empty", "tiktok": "handle without @ or empty"}.`,
+        add_context_from_internet: true,
+        response_json_schema: { type: "object" },
+      });
+      const clean = (h) => String(h || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?(instagram|tiktok)\.com\/@?/i, "").replace(/[/?#].*$/, "");
+      const ig = place.instagram_url ? "" : clean(d?.instagram);
+      const tt = place.tiktok_url ? "" : clean(d?.tiktok);
+      setFound({ instagram: /^[A-Za-z0-9._]{2,30}$/.test(ig) ? ig : "", tiktok: /^[A-Za-z0-9._]{2,30}$/.test(tt) ? tt : "" });
+    } catch { toast?.({ title: "Couldn't search right now. Try again later." }); }
+    finally { setFinding(false); }
+  };
   if (!place) return null;
   const rating = Number(place.rating) || 0;
   const visitedLabel = place.visited_on ? new Date(`${place.visited_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : "";
@@ -1706,13 +1733,18 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare, so
       <div className="relative w-full sm:max-w-md bg-card rounded-t-3xl sm:rounded-3xl shadow-2xl border border-border overflow-hidden max-h-[88vh] overflow-y-auto">
         {place.photo_url ? (
           <div className="relative bg-charcoal">
-            <img src={place.photo_url} alt="" className="block w-full h-auto min-h-[176px] max-h-[52vh] object-cover" />
+            <button type="button" onClick={() => saved && setPicking(true)} className="block w-full" aria-label={saved ? "Change photo" : undefined}><img src={place.photo_url} alt="" className="block w-full h-auto min-h-[176px] max-h-[52vh] object-cover" /></button>
+            {saved && <button type="button" onClick={() => setPicking(true)} className="absolute bottom-2 left-3 h-7 px-2.5 rounded-full bg-black/45 text-white text-[11.5px] inline-flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Change photo</button>}
             <button onClick={onClose} aria-label="Close" className="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/45 text-white flex items-center justify-center"><X className="w-4 h-4" /></button>
             {place.photo_credit && <span className="absolute bottom-2 right-3 text-[10px] text-white/80">{place.photo_credit}</span>}
           </div>
         ) : (
-          <div className="flex justify-end px-4 pt-3"><button onClick={onClose} aria-label="Close" className="w-8 h-8 flex items-center justify-center text-muted-foreground"><X className="w-4 h-4" /></button></div>
+          <div className="flex items-center justify-between px-4 pt-3">
+            {saved ? <button type="button" onClick={() => setPicking(true)} className="h-8 px-3 rounded-full border border-dashed border-border text-[12px] text-muted-foreground inline-flex items-center gap-1.5"><Camera className="w-3.5 h-3.5" />Add a photo</button> : <span />}
+            <button onClick={onClose} aria-label="Close" className="w-8 h-8 flex items-center justify-center text-muted-foreground"><X className="w-4 h-4" /></button>
+          </div>
         )}
+        {picking && <PlacePhotoPicker place={place} onClose={() => setPicking(false)} onPick={(ph) => { onPatch(place.id, ph); setPicking(false); toast?.({ title: "Photo updated" }); }} />}
         <div className="px-5 pt-4 pb-6">
           <h3 className="font-heading text-[24px] leading-tight text-foreground">{place.name || "Untitled place"}</h3>
           <p className="text-[13px] text-muted-foreground mt-1">{[place.type, place.address].filter(Boolean).join(" · ")}</p>
@@ -1765,7 +1797,7 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare, so
             ? <p className="text-[14.5px] text-foreground whitespace-pre-wrap leading-relaxed">{place.notes}</p>
             : saved ? <button onClick={() => onEdit(place)} className="text-[13.5px] text-muted-foreground">No notes yet. <span className="text-[#A7773F]">Add a note</span></button> : place.custom ? null : <p className="text-[13.5px] text-muted-foreground">Save this place to add your own notes.</p>}
 
-          {(place.website_url || place.instagram_url || place.tiktok_url || place.source_url) && (
+          {(place.website_url || place.instagram_url || place.tiktok_url || place.source_url || (saved && !place.custom)) && (
             <>
               <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-5 mb-1">Links</p>
               <div data-tour="place-links" className="divide-y divide-border/60">
@@ -1781,7 +1813,29 @@ function PlaceViewSheet({ place, onClose, onEdit, onPatch, onReview, onShare, so
                     <span className="text-[11.5px] text-muted-foreground">{kind}</span>
                   </a>
                 ))}
+                {saved && !place.custom && (!place.instagram_url || !place.tiktok_url) && !found && (
+                  <button type="button" onClick={findSocials} disabled={finding} className="w-full flex items-center gap-3 py-2.5 text-left">
+                    {finding ? <Loader2 className="w-4 h-4 text-[#A7773F] animate-spin flex-shrink-0" /> : <Search className="w-4 h-4 text-[#A7773F] flex-shrink-0" strokeWidth={1.6} />}
+                    <span className="flex-1 text-[14px] text-[#8A5F27]">{finding ? "Looking…" : `Find their ${!place.instagram_url && !place.tiktok_url ? "Instagram and TikTok" : !place.instagram_url ? "Instagram" : "TikTok"}`}</span>
+                  </button>
+                )}
               </div>
+              {found && (
+                <div className="bg-[#F3EDE6] rounded-2xl px-3.5 py-3 mt-2 space-y-2.5">
+                  {!found.instagram && !found.tiktok && <p className="text-[12.5px] text-foreground">Couldn't find their accounts. You can paste them in Edit → Links.</p>}
+                  {[["instagram", "Instagram", (h) => `https://www.instagram.com/${h}/`], ["tiktok", "TikTok", (h) => `https://www.tiktok.com/@${h}`]].filter(([k]) => found[k]).map(([k, label, url]) => (
+                    <div key={k}>
+                      <p className="text-[12.5px] text-foreground">Found <span className="font-medium">@{found[k]}</span> on {label}. Is this them?</p>
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">
+                        <button type="button" onClick={() => { onPatch(place.id, { [`${k}_url`]: url(found[k]) }); setFound((x) => { const n = { ...x, [k]: "" }; return n.instagram || n.tiktok ? n : null; }); }} className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12px]">Yes, add it</button>
+                        <a href={url(found[k])} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full border border-border bg-card text-[12px] inline-flex items-center">Open to check</a>
+                        <button type="button" onClick={() => setFound((x) => { const n = { ...x, [k]: "" }; return n.instagram || n.tiktok ? n : null; })} className="h-8 px-3 rounded-full border border-border bg-card text-[12px] text-muted-foreground">Not them</button>
+                      </div>
+                    </div>
+                  ))}
+                  {(found.instagram || found.tiktok) ? null : <button type="button" onClick={() => setFound(null)} className="text-[12px] text-muted-foreground underline">OK</button>}
+                </div>
+              )}
             </>
           )}
 

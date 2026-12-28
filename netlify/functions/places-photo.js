@@ -38,8 +38,34 @@ exports.handler = async (event, context) => {
   if (!apiKey) return { statusCode: 500, headers: CORS, body: JSON.stringify({ error: "GOOGLE_PLACES_API_KEY not set" }) };
 
   try {
-    const { name, city, photoName, photoAuthor } = JSON.parse(event.body);
-    if (!name && !photoName) throw new Error("Missing 'name'");
+    const { name, city, photoName, photoAuthor, list, place_id, big } = JSON.parse(event.body);
+    if (!name && !photoName && !place_id) throw new Error("Missing 'name'");
+
+    // Photo picker: up to 9 of the place's Google photos, as small previews.
+    // The links are Google's own short-lived ones; picking one fetches it full size below.
+    if (list) {
+      let photos = [];
+      if (place_id) {
+        const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(place_id)}`, { headers: { "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "photos" } });
+        if (r.ok) photos = (await r.json()).photos || [];
+      }
+      if (!photos.length && name) {
+        const r = await fetch("https://places.googleapis.com/v1/places:searchText", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Goog-Api-Key": apiKey, "X-Goog-FieldMask": "places.photos" },
+          body: JSON.stringify({ textQuery: city ? `${name}, ${city}` : name }),
+        });
+        if (r.ok) photos = (await r.json()).places?.[0]?.photos || [];
+      }
+      const out = (await Promise.all(photos.slice(0, 9).map(async (ph) => {
+        try {
+          const r = await fetch(`https://places.googleapis.com/v1/${ph.name}/media?maxWidthPx=360&skipHttpRedirect=true&key=${apiKey}`);
+          const d = r.ok ? await r.json() : null;
+          return d?.photoUri ? { photoName: ph.name, author: (ph.authorAttributions || []).map((a) => a.displayName).filter(Boolean).join(", ") || "Google", thumb: d.photoUri } : null;
+        } catch { return null; }
+      }))).filter(Boolean);
+      return { statusCode: 200, headers: CORS, body: JSON.stringify({ photos: out }) };
+    }
 
     let photoRef = photoName ? { name: photoName, authorAttributions: photoAuthor ? [{ displayName: photoAuthor }] : [] } : null;
 
@@ -67,7 +93,7 @@ exports.handler = async (event, context) => {
 
     // Step 2: resolve the photo resource into Google's short-lived signed URL...
     const photoRes = await fetch(
-      `https://places.googleapis.com/v1/${photoRef.name}/media?maxWidthPx=500&skipHttpRedirect=true&key=${apiKey}`
+      `https://places.googleapis.com/v1/${photoRef.name}/media?maxWidthPx=${big ? 1200 : 500}&skipHttpRedirect=true&key=${apiKey}`
     );
     if (!photoRes.ok) throw new Error(`Places photo fetch failed: ${photoRes.status}`);
     const photoData = await photoRes.json();
