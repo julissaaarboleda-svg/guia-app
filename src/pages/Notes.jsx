@@ -1569,9 +1569,7 @@ function PlaceFormSheet({ form, onChange, onClose, onSave, onSaveMany }) {
                 <>
                   <span className="absolute bottom-1.5 left-2 text-[10px] text-white/90 drop-shadow">{form.photo_credit ? `Photo: ${form.photo_credit}` : ""}</span>
                   <button type="button" onClick={() => setPicking(true)} className="absolute bottom-2 right-2 h-7 px-2.5 rounded-full bg-black/45 text-white text-[11.5px] inline-flex items-center gap-1"><Camera className="w-3.5 h-3.5" />Change photo</button>
-                  <button onClick={() => patch({ photo_url: "", photo_credit: "" })} aria-label="Remove photo" className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/45 text-white flex items-center justify-center">
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  <button type="button" onClick={() => patch({ photo_url: "", photo_credit: "" })} className="absolute top-2 right-2 h-7 px-2.5 rounded-full bg-black/45 text-white text-[11.5px]">Remove</button>
                 </>
               )}
             </div>
