@@ -209,7 +209,8 @@ export default function HealthExport({ routines, logs = [], preselect, onClose, 
   useEffect(() => { try { localStorage.setItem(PREF, JSON.stringify({ sections, ids: preselect ? pref?.ids ?? ids : ids })); } catch { /* ignore */ } }, [sections, ids]);
 
   const p = useMemo(() => (kind === "custom" ? customRange(custom.from, custom.to) : periodRange(kind, offset)), [kind, offset, custom]);
-  const picked = useMemo(() => routines.filter((r) => ids.includes(r.id)), [routines, ids]);
+  // Daily routines off leaves every daily one out: its chart, its logs, its days taken.
+  const picked = useMemo(() => routines.filter((r) => ids.includes(r.id) && (sections.daily || r.as_needed)), [routines, ids, sections.daily]);
   const R = useMemo(() => buildEverything({ routines: picked, logs, p, sections }), [picked, logs, p, sections]);
   const fileName = `Health summary ${p.label.replace(/[^\w ]+/g, "").replace(/\s+/g, " ").trim()}.pdf`;
   const onCount = SECTIONS.filter((k) => sections[k]).length;
@@ -274,16 +275,18 @@ export default function HealthExport({ routines, logs = [], preselect, onClose, 
               </div>
               <div className="bg-white border border-border rounded-2xl px-3.5 divide-y divide-border/60">
                 {meds.map((r) => {
-                  const on = ids.includes(r.id);
+                  const off = !sections.daily && !r.as_needed;
+                  const on = ids.includes(r.id) && !off;
                   return (
-                    <button key={r.id} type="button" role="checkbox" aria-checked={on} onClick={() => setIds((l) => (on ? l.filter((x) => x !== r.id) : [...l, r.id]))} className="w-full flex items-center gap-3 py-2.5 text-left">
+                    <button key={r.id} type="button" role="checkbox" aria-checked={on} disabled={off} onClick={() => setIds((l) => (ids.includes(r.id) ? l.filter((x) => x !== r.id) : [...l, r.id]))} className={`w-full flex items-center gap-3 py-2.5 text-left ${off ? "opacity-45" : ""}`}>
                       <span className={`w-[18px] h-[18px] rounded-[6px] flex items-center justify-center flex-shrink-0 ${on ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-[#C6B3A2] bg-white"}`}>{on && <span className="text-[11px] leading-none">✓</span>}</span>
                       <span className="flex-1 min-w-0 text-[13.5px] text-foreground truncate">{r.name}</span>
-                      <span className="text-[11px] text-muted-foreground">{r.as_needed ? "as needed" : "daily"}</span>
+                      <span className="text-[11px] text-muted-foreground">{off ? "daily · off" : r.as_needed ? "as needed" : "daily"}</span>
                     </button>
                   );
                 })}
               </div>
+              {!sections.daily && meds.some((r) => !r.as_needed) && <p className="text-[11.5px] text-muted-foreground mt-1.5">Daily routines is off, so daily ones are left out of the PDF. Turn it on to include them.</p>}
             </>
           )}
 
