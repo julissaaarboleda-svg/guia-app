@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigation, MapPin, MessageSquare, Loader2, Plus, Home } from "lucide-react";
+import { Navigation, MapPin, MessageSquare, Loader2, Plus, Home, Check } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
 import PlanDetails from "@/components/social/PlanDetails";
 import { loadSocial, socialCache, openPlans, planPast, rsvpPlan, dismissShared, planText, guestList, planWhenShort } from "@/lib/social";
@@ -47,31 +47,44 @@ function PlanCard({ p, meId, onOpen, toast }) {
           </button>
           <span className={`text-[11px] rounded-full px-2.5 py-1 flex-shrink-0 ${p.mine ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-[#F3EDE6] text-[#8A5F27]"}`}>{who}</span>
         </div>
-        <div className="flex items-center mt-3 pl-1.5">
-          {list.slice(0, 5).map((g) => (
-            <span key={g.id} className={`-ml-1.5 rounded-full ring-2 ring-card ${g.status === "out" ? "opacity-40" : ""}`}>
-              {g.outside
-                ? <span className="w-[26px] h-[26px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[11px] flex items-center justify-center">{String(g.name || "?")[0].toUpperCase()}</span>
-                : <Avatar person={g} size={26} />}
+        {(() => {
+          const lk = "inline-flex items-center gap-1 text-[12.5px] text-foreground";
+          const faces = (
+            <span className="flex items-center pl-1.5 min-w-0">
+              {list.slice(0, 4).map((g) => (
+                <span key={g.id} className={`-ml-1.5 rounded-full ring-2 ring-card ${g.status === "out" ? "opacity-40" : ""}`}>
+                  {g.outside
+                    ? <span className="w-[22px] h-[22px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[9.5px] flex items-center justify-center">{String(g.name || "?")[0].toUpperCase()}</span>
+                    : <Avatar person={g} size={22} />}
+                </span>
+              ))}
+              <span className="text-[11.5px] text-muted-foreground ml-1.5 truncate">{ins} in{waiting ? ` · ${waiting} waiting` : ""}</span>
             </span>
-          ))}
-          <span className="text-[12px] text-muted-foreground ml-2">{ins} in{waiting ? ` · ${waiting} waiting` : ""}</span>
-        </div>
-        <div className="flex flex-wrap gap-1.5 mt-3">
-          {p.mine ? (
-            <>
-              {canNav && <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] flex items-center gap-1.5"><Navigation className="w-3.5 h-3.5" />Directions</a>}
-              <button type="button" onClick={async () => { try { await navigator.share({ text: planText(p) }); } catch { /* closed */ } }} className="h-8 px-3 rounded-full border border-border text-[12.5px] flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" />Text the plan</button>
-            </>
+          );
+          const go = canNav && <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" className={lk}><Navigation className="w-3.5 h-3.5" />Go</a>;
+          const details = <button type="button" onClick={() => onOpen?.(p)} className={lk}>Details ›</button>;
+          return p.mine ? (
+            <div className="flex items-center justify-between gap-3 mt-3 pt-2.5 border-t border-border/60">
+              {faces}
+              <span className="flex items-center gap-3.5 flex-shrink-0">
+                {go}
+                <button type="button" onClick={async () => { try { await navigator.share({ text: planText(p) }); } catch { /* closed */ } }} className={lk}><MessageSquare className="w-3.5 h-3.5" />Text</button>
+                {details}
+              </span>
+            </div>
           ) : (
             <>
-              <button type="button" disabled={!!busy} onClick={() => rsvp("in")} className={`h-8 px-3.5 rounded-full text-[12.5px] flex items-center gap-1 ${mine === "in" ? "bg-[#3A352F] text-[#FAF9F6]" : "border border-[#3A352F] text-foreground"}`}>{busy === "in" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}{mine === "in" ? "You're in" : "I'm in"}</button>
-              <button type="button" disabled={!!busy} onClick={() => rsvp("out")} className={`h-8 px-3.5 rounded-full text-[12.5px] flex items-center gap-1 ${mine === "out" ? "bg-[#A8907F] text-white" : "border border-border text-muted-foreground"}`}>{busy === "out" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}Can't make it</button>
-              {canNav && <a href={mapsFor(p.place)} target="_blank" rel="noopener noreferrer" aria-label="Directions" className="h-8 w-8 rounded-full border border-border flex items-center justify-center"><Navigation className="w-3.5 h-3.5" /></a>}
+              <div className="mt-2.5">{faces}</div>
+              <div className="flex items-center justify-between gap-3 mt-2.5 pt-2.5 border-t border-border/60">
+                <span className="flex items-center gap-3.5">
+                  <button type="button" disabled={!!busy} onClick={() => rsvp("in")} className={`${lk} ${mine === "in" ? "font-medium" : ""}`}>{busy === "in" ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : mine === "in" && <Check className="w-3.5 h-3.5" />}{mine === "in" ? "You're in" : "I'm in"}</button>
+                  <button type="button" disabled={!!busy} onClick={() => rsvp("out")} className={`${lk} ${mine === "out" ? "font-medium" : "text-muted-foreground"}`}>{busy === "out" && <Loader2 className="w-3.5 h-3.5 animate-spin" />}Can't make it</button>
+                </span>
+                <span className="flex items-center gap-3.5 flex-shrink-0">{go}{details}</span>
+              </div>
             </>
-          )}
-          <button type="button" onClick={() => onOpen?.(p)} className="h-8 px-3 rounded-full border border-border text-[12.5px]">Details</button>
-        </div>
+          );
+        })()}
       </div>
     </div>
   );

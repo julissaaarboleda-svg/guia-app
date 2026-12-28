@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2, MapPin, Pencil, Repeat, Home as HomeIcon, MessageSquare } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2, MapPin, Pencil, Repeat, Home as HomeIcon, MessageSquare, Navigation } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import { imagePayload } from "@/components/notes/LinkPlaceImport";
@@ -914,7 +914,7 @@ export default function CalendarPage() {
             {textBusy === it.key ? <Loader2 className="w-3 h-3 animate-spin" /> : <MessageSquare className="w-3 h-3" />} {ready ? "Send the text" : "Text it"}
           </button>}
         </div>
-        {!compact && ready && <p className="text-[11.5px] text-muted-foreground">Ready. Tap Send the text. Whoever answers shows up on the guest list.</p>}
+        {!compact && ready && <p className="text-[11.5px] text-muted-foreground">Ready. Tap Send. Whoever answers shows up on the guest list.</p>}
       </div>
     );
   };
@@ -956,17 +956,24 @@ export default function CalendarPage() {
               {it.plan && !it.plan.mine && <span className="text-[11px] rounded-full bg-secondary px-2 py-0.5 text-muted-foreground flex-shrink-0 mt-1">{it.plan.owner?.first || "A friend"}'s plan</span>}
             </div>
             <p className="text-[12.5px] text-muted-foreground truncate mt-0.5">{[it.time ? clock(it.time) : "All day", pl.name && pl.name !== it.title ? pl.name : "", street && street !== pl.name ? street : ""].filter(Boolean).join(" · ")}</p>
-            {it.plan && (
-              <span className="flex items-center mt-2 pl-1.5">
-                {gl.filter((g) => g.status !== "out").slice(0, 4).map((g) => <span key={g.id} className="-ml-1.5 rounded-full ring-2 ring-card">{g.outside ? <span className="w-[22px] h-[22px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[9px] flex items-center justify-center">{String(g.name || "?")[0].toUpperCase()}</span> : <Avatar person={g} size={22} />}</span>)}
-                <span className="text-[12px] text-muted-foreground ml-1.5">{inN} in{wait ? ` · ${wait} waiting` : ""}</span>
-              </span>
-            )}
-            <div className="flex flex-wrap gap-1.5 mt-2.5">
-              {maps && <a href={maps} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12px] inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />Directions</a>}
-              {canText && <button type="button" disabled={textBusy === it.key} onClick={text} className="h-8 px-3 rounded-full border border-border text-[12px] inline-flex items-center gap-1.5 disabled:opacity-60">{textBusy === it.key ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}{ready ? "Send the text" : "Text it"}</button>}
-              <button type="button" onClick={() => (it.plan ? tap(it) : setOpenKey((k) => (k === it.key ? null : it.key)))} className="h-8 px-3 rounded-full border border-border text-[12px]">Details</button>
-            </div>
+            {(() => {
+              const lk = "inline-flex items-center gap-1 text-[12.5px] text-foreground disabled:opacity-60";
+              return (
+                <div className="flex items-center justify-between gap-3 mt-2.5 pt-2.5 border-t border-border/60">
+                  {it.plan ? (
+                    <span className="flex items-center pl-1.5 min-w-0">
+                      {gl.filter((g) => g.status !== "out").slice(0, 4).map((g) => <span key={g.id} className="-ml-1.5 rounded-full ring-2 ring-card">{g.outside ? <span className="w-[22px] h-[22px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[9px] flex items-center justify-center">{String(g.name || "?")[0].toUpperCase()}</span> : <Avatar person={g} size={22} />}</span>)}
+                      <span className="text-[11.5px] text-muted-foreground ml-1.5 truncate">{inN} in{wait ? ` · ${wait} waiting` : ""}</span>
+                    </span>
+                  ) : <span />}
+                  <span className="flex items-center gap-3.5 flex-shrink-0">
+                    {maps && <a href={maps} target="_blank" rel="noopener noreferrer" className={lk}><Navigation className="w-3.5 h-3.5" />Go</a>}
+                    {canText && <button type="button" disabled={textBusy === it.key} onClick={text} className={lk}>{textBusy === it.key ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}{ready ? "Send" : "Text"}</button>}
+                    <button type="button" onClick={() => (it.plan ? tap(it) : setOpenKey((k) => (k === it.key ? null : it.key)))} className={lk}>Details ›</button>
+                  </span>
+                </div>
+              );
+            })()}
             {ready && <p className="text-[11.5px] text-muted-foreground mt-1.5">Ready. Tap Send the text. Whoever answers shows up on the guest list.</p>}
             {!it.plan && mineEv && openKey === it.key && <div className="mt-2 -ml-[15px]">{details(it, true)}</div>}
           </div>
