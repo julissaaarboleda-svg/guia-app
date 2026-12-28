@@ -387,10 +387,11 @@ export default function NotesLanding({
           data-tour="notes-new"
           onClick={onAdd}
           aria-label={view === "places" ? "Paste a TikTok, Instagram or Maps link" : `New ${addLabel.toLowerCase()}`}
-          className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"
+          title={view === "places" ? "Paste a link" : undefined}
+          className={view === "places" ? "w-10 h-10 rounded-full border border-border bg-card text-foreground flex-shrink-0 inline-flex items-center justify-center" : "h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white font-body text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90 transition-opacity"}
         >
           {view === "places"
-            ? <><Link2 className="w-4 h-4" strokeWidth={2} /> Paste link</>
+            ? <Link2 className="w-4 h-4" strokeWidth={1.6} />
             : <><Plus className="w-3.5 h-3.5" strokeWidth={1.75} /> New</>}
         </button>
       </div>}

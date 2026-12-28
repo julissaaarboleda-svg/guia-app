@@ -103,7 +103,7 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
       {(upcoming.length > 0 || onNewPlan) && (
         <div className="flex items-center justify-between px-0.5 pt-1">
           <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground">Coming up{upcoming.length ? ` · ${upcoming.length}` : ""}</p>
-          {onNewPlan && <button type="button" onClick={onNewPlan} className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] flex items-center gap-1"><Plus className="w-3.5 h-3.5" />New plan</button>}
+          {onNewPlan && <button type="button" onClick={onNewPlan} className="text-[12.5px] text-foreground flex items-center gap-0.5 py-1"><Plus className="w-3.5 h-3.5" />New plan</button>}
         </div>
       )}
       {upcoming.map((p) => <PlanCard key={p.id} p={p} meId={meId} onOpen={onOpenPlan} toast={toast} />)}

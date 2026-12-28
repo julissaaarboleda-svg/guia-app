@@ -23,7 +23,7 @@ export default function PlanTabs({ active, onSelect }) {
         const on = id === active;
         return (
           <button key={id} type="button" role="tab" aria-selected={on} onClick={() => go(id)}
-            className={`inline-flex items-center px-3 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 border transition-colors ${
+            className={`inline-flex items-center px-3 py-1 rounded-full font-body text-[12px] font-medium whitespace-nowrap flex-shrink-0 border transition-colors ${
               on ? "bg-[#3A352F] border-[#3A352F] text-[#FAF9F6]" : "bg-card border-border text-muted-foreground hover:text-foreground"
             }`}>
             {label}

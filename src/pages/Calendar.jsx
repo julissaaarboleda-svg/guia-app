@@ -21,7 +21,7 @@ import SpotlightTour from "@/components/tour/SpotlightTour";
 // The place guests see for an event: a saved place carried over, or what's typed.
 const eventPlace = (e) => (e.plan_place && (e.plan_place.name === e.place_name || !e.place_name)
   ? e.plan_place
-  : { name: e.place_name || e.title, address: e.location || "", place_id: e.place_id || "", ...(e.place_id ? {} : { custom: true }) });
+  : { name: e.place_name || e.title, address: e.location || "", place_id: e.place_id || "", ...(e.photo_url ? { photo_url: e.photo_url } : {}), ...(e.place_id ? {} : { custom: true }) });
 // Share a text: the iPhone share sheet, or copy it.
 async function shareText(text) {
   try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === "AbortError") return false; }
@@ -221,8 +221,12 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
       return;
     }
-    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: withGuests ? "none" : f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : ""), plan_id: f.plan_id || "" };
+    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: withGuests ? "none" : f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : ""), plan_id: f.plan_id || "", photo_url: (f.plan_place && f.plan_place.name === (f.place_name || "").trim() ? f.plan_place.photo_url : "") || (f.place_id && f.place_id === initial?.place_id ? f.photo_url || "" : "") };
     try {
+      // A place picked from search gets its photo, for the card on the calendar.
+      if (rec.place_id && !rec.photo_url) {
+        try { const ph = await base44.integrations.Core.GetPlacePhoto({ name: rec.place_name, city: (rec.location || "").split(",").slice(-3, -2)[0]?.trim() || "" }); if (ph?.url) rec.photo_url = ph.url; } catch { /* a photo is a nice-to-have */ }
+      }
       let saved = null;
       const outs = [...outNames, ...(outDraft.trim() && !found.length && !outNames.includes(outDraft.trim()) ? [outDraft.trim().slice(0, 40)] : [])];
       const inv = invitees.map((p) => p.id);
@@ -849,7 +853,7 @@ export default function CalendarPage() {
     </li>
   );
   const REPEAT = { weekly: "Every week", monthly: "Every month", yearly: "Every year" };
-  const details = (it) => {
+  const details = (it, compact = false) => {
     const e = it.ev;
     const ready = textReady?.key === it.key ? textReady.plan : null;
     const when = e.time ? `${clock(e.time)}${e.end_time ? ` – ${clock(e.end_time)}` : ""}` : "All day";
@@ -857,8 +861,9 @@ export default function CalendarPage() {
     const maps = where.length ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where.join(", "))}` : "";
     return (
       <div className="pl-[15px] pb-3 -mt-1 space-y-1.5 text-[12.5px]">
-        <p className="text-foreground">{when}{e.repeat && REPEAT[e.repeat] ? <span className="text-muted-foreground"> · <Repeat className="inline w-3 h-3 -mt-px" /> {REPEAT[e.repeat]}</span> : null}</p>
-        {where.length > 0 && (
+        {!compact && <p className="text-foreground">{when}{e.repeat && REPEAT[e.repeat] ? <span className="text-muted-foreground"> · <Repeat className="inline w-3 h-3 -mt-px" /> {REPEAT[e.repeat]}</span> : null}</p>}
+        {compact && e.repeat && REPEAT[e.repeat] && <p className="text-muted-foreground"><Repeat className="inline w-3 h-3 -mt-px" /> {REPEAT[e.repeat]}</p>}
+        {!compact && where.length > 0 && (
           <a href={maps} target="_blank" rel="noopener noreferrer" className="flex items-start gap-1.5 text-foreground">
             <MapPin className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0 mt-px" />
             <span className="min-w-0">{e.place_name && <span className="block">{e.place_name}</span>}{e.location && <span className="block text-muted-foreground">{e.location}</span>}<span className="block text-[#A7773F] text-[11.5px] mt-0.5">Directions</span></span>
@@ -872,16 +877,72 @@ export default function CalendarPage() {
             </a>
           )}
           <button type="button" onClick={() => setSheet({ kind: "event", initial: e })} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground"><Pencil className="w-3 h-3" /> Edit</button>
-          <button type="button" disabled={textBusy === it.key} onClick={() => (ready ? shareText(planText(ready)).then((ok) => { if (ok) setTextReady(null); }) : textEvent(it))}
+          {!compact && <button type="button" disabled={textBusy === it.key} onClick={() => (ready ? shareText(planText(ready)).then((ok) => { if (ok) setTextReady(null); }) : textEvent(it))}
             className="inline-flex items-center gap-1 rounded-full bg-[#3A352F] text-[#FAF9F6] px-3 py-1 text-[12px] disabled:opacity-60">
             {textBusy === it.key ? <Loader2 className="w-3 h-3 animate-spin" /> : <MessageSquare className="w-3 h-3" />} {ready ? "Send the text" : "Text it"}
-          </button>
+          </button>}
         </div>
-        {ready && <p className="text-[11.5px] text-muted-foreground">Ready. Tap Send the text. Whoever answers shows up on the guest list.</p>}
+        {!compact && ready && <p className="text-[11.5px] text-muted-foreground">Ready. Tap Send the text. Whoever answers shows up on the guest list.</p>}
       </div>
     );
   };
-  const itemRow = (it) => it.kind === "birthday" ? bdayCard(it) : (
+  // An event or plan at a place: a card like Coming up in Saved Places.
+  const placeOf = (it) => {
+    if (it.plan?.place && it.plan.place.name !== "A place") return { ...it.plan.place, photo_url: it.plan.place.photo_url || it.ev?.photo_url };
+    if (it.ev && (it.ev.place_name || it.ev.location)) return { name: it.ev.place_name || "", address: it.ev.location || "", place_id: it.ev.place_id, photo_url: it.ev.photo_url || it.ev.plan_place?.photo_url };
+    return null;
+  };
+  const eventCard = (it, pl) => {
+    const d = fromIso(it.date);
+    const gl = it.plan ? guestList(it.plan) : [];
+    const inN = gl.filter((g) => g.status === "in").length, wait = gl.filter((g) => g.status === "invited").length;
+    const where = [pl.name, pl.address].filter(Boolean);
+    const maps = pl.maps_url || (pl.place_id ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name)}&query_place_id=${pl.place_id}` : where.length ? `https://maps.google.com/?q=${encodeURIComponent(where.join(", "))}` : "");
+    const street = (pl.address || "").split(",")[0];
+    const ready = textReady?.key === it.key ? textReady.plan : null;
+    const mineEv = own(it);
+    const text = () => {
+      if (ready) return shareText(planText(ready)).then((ok) => { if (ok) setTextReady(null); });
+      if (it.plan?.token) return shareText(planText(it.plan));
+      if (mineEv) return textEvent(it);
+      return null;
+    };
+    const canText = ready || (it.plan ? it.plan.mine && it.plan.token : mineEv);
+    return (
+      <li key={it.key} className="mt-2.5 mb-1">
+        <div className="bg-card border border-border/70 rounded-2xl overflow-hidden">
+          <button type="button" onClick={() => (it.plan ? tap(it) : setOpenKey((k) => (k === it.key ? null : it.key)))} className="relative block w-full h-[96px] text-left" aria-label={`Open ${it.title}`}>
+            {pl.photo_url ? <img src={pl.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" /> : <span className="absolute inset-0 bg-[#F3EDE6] flex items-center justify-center">{pl.place_id ? <MapPin className="w-6 h-6 text-[#A7773F]" strokeWidth={1.5} /> : <HomeIcon className="w-6 h-6 text-[#A7773F]" strokeWidth={1.5} />}</span>}
+            <span className="absolute left-2.5 top-2.5 bg-[#FAF9F6] rounded-xl px-2.5 py-1 text-center leading-none">
+              <span className="block text-[9px] tracking-[0.14em] text-muted-foreground uppercase">{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
+              <span className="block font-heading text-[19px] mt-0.5">{d.getDate()}</span>
+            </span>
+          </button>
+          <div className="px-3.5 pt-2.5 pb-3">
+            <div className="flex items-start gap-2">
+              <p className="flex-1 min-w-0 font-heading text-[20px] leading-tight text-foreground truncate">{it.title}</p>
+              {it.plan && !it.plan.mine && <span className="text-[11px] rounded-full bg-secondary px-2 py-0.5 text-muted-foreground flex-shrink-0 mt-1">{it.plan.owner?.first || "A friend"}'s plan</span>}
+            </div>
+            <p className="text-[12.5px] text-muted-foreground truncate mt-0.5">{[it.time ? clock(it.time) : "All day", pl.name && pl.name !== it.title ? pl.name : "", street && street !== pl.name ? street : ""].filter(Boolean).join(" · ")}</p>
+            {it.plan && (
+              <span className="flex items-center mt-2 pl-1.5">
+                {gl.filter((g) => g.status !== "out").slice(0, 4).map((g) => <span key={g.id} className="-ml-1.5 rounded-full ring-2 ring-card">{g.outside ? <span className="w-[22px] h-[22px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[9px] flex items-center justify-center">{String(g.name || "?")[0].toUpperCase()}</span> : <Avatar person={g} size={22} />}</span>)}
+                <span className="text-[12px] text-muted-foreground ml-1.5">{inN} in{wait ? ` · ${wait} waiting` : ""}</span>
+              </span>
+            )}
+            <div className="flex flex-wrap gap-1.5 mt-2.5">
+              {maps && <a href={maps} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12px] inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />Directions</a>}
+              {canText && <button type="button" disabled={textBusy === it.key} onClick={text} className="h-8 px-3 rounded-full border border-border text-[12px] inline-flex items-center gap-1.5 disabled:opacity-60">{textBusy === it.key ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <MessageSquare className="w-3.5 h-3.5" />}{ready ? "Send the text" : "Text it"}</button>}
+              <button type="button" onClick={() => (it.plan ? tap(it) : setOpenKey((k) => (k === it.key ? null : it.key)))} className="h-8 px-3 rounded-full border border-border text-[12px]">Details</button>
+            </div>
+            {ready && <p className="text-[11.5px] text-muted-foreground mt-1.5">Ready. Tap Send the text. Whoever answers shows up on the guest list.</p>}
+            {!it.plan && mineEv && openKey === it.key && <div className="mt-2 -ml-[15px]">{details(it, true)}</div>}
+          </div>
+        </div>
+      </li>
+    );
+  };
+  const itemRow = (it) => it.kind === "birthday" ? bdayCard(it) : ((it.kind === "event" || it.kind === "plan") && !it.busy && placeOf(it)) ? eventCard(it, placeOf(it)) : (
     <li key={it.key} className="border-t border-border/60">
       <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post && !it.plan} aria-expanded={own(it) ? openKey === it.key : undefined} className="w-full flex items-stretch gap-3 py-2.5 text-left">
         <span className="w-[3px] rounded-full flex-shrink-0" style={{ background: colorOf(it) }} />
