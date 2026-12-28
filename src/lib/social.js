@@ -33,6 +33,9 @@ export const cancelPlan = (id) => after(call("planCancel", { id }));
 export const closePlan = (id) => after(call("planClose", { id }));
 export const markOutside = (id, guest, status) => after(call("planOutside", { id, guest, status }));
 export const removeOutside = (id, guest) => after(call("planOutside", { id, remove: guest }));
+export const addPlanGuests = (id, guests, outside) => after(call("planAddGuests", { id, guests, outside }));
+export const removePlanGuest = (id, guest) => after(call("planRemoveGuest", { id, guest }));
+export const remindPlanGuest = (id, guest) => call("planRemind", { id, guest });
 
 // Shared checklists: the list lives in its owner's Notes.
 export const shareList = (noteId, to) => call("listShare", { noteId, to });

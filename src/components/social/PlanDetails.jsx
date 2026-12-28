@@ -3,14 +3,16 @@ import { Link } from "react-router-dom";
 import { MessageSquare, MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Avatar from "@/components/social/Avatar";
-import { planPast, rsvpPlan, cancelPlan, closePlan, planText, guestList, markOutside, removeOutside } from "@/lib/social";
+import { planPast, rsvpPlan, cancelPlan, closePlan, planText, guestList, markOutside, removeOutside, removePlanGuest, remindPlanGuest } from "@/lib/social";
+import AddPeopleSheet from "@/components/social/AddPeopleSheet";
 
 // A plan's note, guest list and actions (Text the plan / Cancel, I'm in / Can't
 // make it, or "Did you go?" once it's past). Used on the Coming up card's place
 // page and for past plans in Saved places.
 export default function PlanDetails({ plan: p, meId, onMarkVisited, toast }) {
   const [busy, setBusy] = useState(null);
-  const run = async (id, fn, msg) => { setBusy(id); try { await fn(); if (msg) toast?.({ title: msg }); } catch { toast?.({ title: "That didn't go through. Try again." }); } finally { setBusy(null); } };
+  const [adding, setAdding] = useState(false);
+  const run = async (id, fn, msg) => { setBusy(id); try { await fn(); if (msg) toast?.({ title: msg }); } catch (e) { toast?.({ title: /recently/i.test(String(e?.message)) ? "You reminded them recently. Give them a little time." : "That didn't go through. Try again." }); } finally { setBusy(null); } };
   const past = planPast(p);
   const mine = p.guests.find((g) => g.id === meId)?.status;
   return (
@@ -55,10 +57,24 @@ export default function PlanDetails({ plan: p, meId, onMarkVisited, toast }) {
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
+            ) : p.mine && !g.owner && g.id !== meId ? (
+              <div key={g.id} className="flex items-center gap-2.5 py-2 border-t border-border/50">
+                {row}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label={`Options for ${g.first || g.name}`} disabled={busy === `${p.id}-${g.id}`} className="w-7 h-7 -mr-1 flex items-center justify-center text-muted-foreground"><MoreHorizontal className="w-4 h-4" /></button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-44">
+                    {g.status === "invited" && <DropdownMenuItem onClick={() => run(`${p.id}-${g.id}`, () => remindPlanGuest(p.id, g.id), `Reminder sent to ${g.first || g.name}`)}>Send a reminder</DropdownMenuItem>}
+                    <DropdownMenuItem className="text-rose-600" onClick={() => { if (window.confirm(`Remove ${g.first || g.name} from this plan?`)) run(`${p.id}-${g.id}`, () => removePlanGuest(p.id, g.id), "Removed"); }}>Remove from plan</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             ) : <div key={g.id} className="flex items-center gap-2.5 py-2 border-t border-border/50">{row}</div>;
           })}
           {legacy && <p className="text-[12px] text-muted-foreground py-1.5 border-t border-border/50">+ friends not on Guía</p>}
-          {p.mine && list.some((g) => g.outside) && <p className="text-[11.5px] text-muted-foreground mt-1">Use ⋯ next to someone not on Guía to mark their answer or remove them.</p>}
+          {p.mine && !planPast(p) && <button type="button" onClick={() => setAdding(true)} className="w-full text-left py-2.5 border-t border-border/50 text-[13px] text-[#8A5F27]">+ Add people</button>}
+          {adding && <AddPeopleSheet plan={p} onClose={() => setAdding(false)} toast={toast} />}
         </div>
       );
     })()}

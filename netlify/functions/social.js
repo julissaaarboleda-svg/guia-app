@@ -648,6 +648,54 @@ exports.handler = async (event, context) => {
       return json(200, { plan: { ...plan, mine: owner }, myStatus: owner ? "in" : g ? g.status : null });
     }
 
+    // The host editing the guest list after the plan is made: add friends or
+    // people not on Guía, remove a guest, or nudge someone who hasn't answered.
+    if (action === "planAddGuests" || action === "planRemoveGuest" || action === "planRemind") {
+      const pid = clean(body.id, 120);
+      const plan = await get(`plans/${pid}`);
+      if (!plan) return json(404, { error: "Plan not found" });
+      if (plan.owner.id !== me) return json(403, { error: "Only the person who made the plan can change who's invited" });
+      const mine = await meCard();
+      if (action === "planAddGuests") {
+        const added = [];
+        for (const fid of (Array.isArray(body.guests) ? body.guests : []).slice(0, 20)) {
+          const id2 = clean(fid, 120);
+          if (id2 === me || plan.guests.some((g) => g.id === id2)) continue;
+          const f = await get(`friends/${me}/${id2}`);
+          if (!f) continue;
+          plan.guests.push({ id: f.id, name: f.name, first: f.first, avatar_url: f.avatar_url || null, status: "invited" });
+          added.push(f.id);
+        }
+        plan.outside = (plan.outside || []).map((o, i) => (typeof o === "string" ? { id: `old${i}`, name: o, status: "invited" } : o));
+        for (const n of (Array.isArray(body.outside) ? body.outside : []).slice(0, 15)) {
+          const name = clean(n, 40);
+          if (name && plan.outside.length < 30 && !plan.outside.some((o) => String(o.name).toLowerCase() === name.toLowerCase())) plan.outside.push({ id: randomUUID().slice(0, 8), name, status: "invited" });
+        }
+        await put(`plans/${pid}`, plan);
+        for (const uid of added) {
+          await put(`planidx/${uid}/${pid}`, { closed: false });
+          await notify(uid, "plans", { title: `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${pid}` });
+        }
+      }
+      if (action === "planRemoveGuest") {
+        const gid = clean(body.guest, 120);
+        if (gid === me) return json(400, { error: "You can't remove yourself. Cancel the plan instead." });
+        plan.guests = plan.guests.filter((g) => g.id !== gid);
+        await put(`plans/${pid}`, plan);
+        await store.delete(`planidx/${gid}/${pid}`);
+      }
+      if (action === "planRemind") {
+        const g = plan.guests.find((x) => x.id === clean(body.guest, 120));
+        if (!g) return json(404, { error: "Not on this plan" });
+        const last = g.reminded ? Date.parse(g.reminded) : 0;
+        if (Date.now() - last < 6 * 3600 * 1000) return json(429, { error: "You reminded them recently. Give them a little time." });
+        g.reminded = new Date().toISOString();
+        await put(`plans/${pid}`, plan);
+        await notify(g.id, "plans", { title: `${mine.first} is waiting on your answer`, body: `${plan.place.name} · ${whenText(plan)}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${pid}` });
+      }
+      return json(200, { plan: { ...plan, mine: true } });
+    }
+
     // I'm in / Can't make it (guests), or edit/cancel (whoever made it).
     if (action === "planOutside") {
       const pid = clean(body.id, 120);
