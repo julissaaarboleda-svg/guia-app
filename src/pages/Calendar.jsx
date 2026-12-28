@@ -8,7 +8,7 @@ import { imagePayload } from "@/components/notes/LinkPlaceImport";
 import Avatar from "@/components/social/Avatar";
 import PlaceFields from "@/components/calendar/PlaceFields";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
-import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek, makePlan, editPlan, cancelPlan, addPlanGuests, removePlanGuest, planText, guestList } from "@/lib/social";
+import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek, makePlan, editPlan, cancelPlan, addPlanGuests, removePlanGuest, planText, guestList, searchPeople } from "@/lib/social";
 import PlanDetails from "@/components/social/PlanDetails";
 import { useToast } from "@/components/ui/use-toast";
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes, turning, possessive, birthdayName, looksLikeBirthday } from "@/lib/events";
@@ -18,6 +18,15 @@ import PostDaySheet, { PostViewSheet } from "@/components/posts/PostDaySheet";
 import PostsView, { IdeasSheet } from "@/components/posts/PostsView";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 
+// The place guests see for an event: a saved place carried over, or what's typed.
+const eventPlace = (e) => (e.plan_place && (e.plan_place.name === e.place_name || !e.place_name)
+  ? e.plan_place
+  : { name: e.place_name || e.title, address: e.location || "", place_id: e.place_id || "", ...(e.place_id ? {} : { custom: true }) });
+// Share a text: the iPhone share sheet, or copy it.
+async function shareText(text) {
+  try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === "AbortError") return false; }
+  try { await navigator.clipboard.writeText(text); window.alert("Copied. Paste it in a text."); return true; } catch { return false; }
+}
 const visOptions = (groupLabel) => [["family", groupLabel || "My groups"], ["busy", "They see “Busy”"], ["private", "Just me"]];
 const toMin = (t) => { const [h, m] = String(t).split(":").map(Number); return h * 60 + (m || 0); };
 
@@ -172,10 +181,24 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
   const [outNames, setOutNames] = useState([]);
   const [outDraft, setOutDraft] = useState("");
   const [toText, setToText] = useState(null); // a saved plan waiting to be texted (needs its own tap on iPhone)
+  // People on Guía found by name who aren't friends yet: they get the invite too.
+  const [invitees, setInvitees] = useState([]);
+  const [found, setFound] = useState([]);
+  useEffect(() => {
+    const term = outDraft.trim();
+    if (term.length < 2) { setFound([]); return; }
+    const t = setTimeout(() => searchPeople(term).then((r) => setFound((r.results || []).filter((p) => !wasGuests.includes(p.id)))).catch(() => setFound([])), 300);
+    return () => clearTimeout(t);
+  }, [outDraft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickFound = (p) => {
+    if (friends.some((fr) => fr.id === p.id)) setGuests((x) => (x.includes(p.id) ? x : [...x, p.id]));
+    else setInvitees((x) => (x.some((y) => y.id === p.id) ? x : [...x, p]));
+    setOutDraft(""); setFound([]);
+  };
   const addOut = () => { const n = outDraft.trim().replace(/\s+/g, " ").slice(0, 40); if (n && !outNames.some((x) => x.toLowerCase() === n.toLowerCase()) && !(plan?.outside || []).some((o) => String(o.name || o).toLowerCase() === n.toLowerCase())) setOutNames((x) => [...x, n]); setOutDraft(""); };
   const newGuests = guests.filter((id) => !wasGuests.includes(id));
-  const invites = newGuests.length + outNames.length + (outDraft.trim() ? 1 : 0);
-  const withGuests = !!plan || guests.length > 0 || outNames.length > 0;
+  const invites = newGuests.length + invitees.length + outNames.length + (outDraft.trim() && !found.length ? 1 : 0);
+  const withGuests = !!plan || guests.length > 0 || outNames.length > 0 || invitees.length > 0;
   const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", place_name: "", place_id: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -201,19 +224,18 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
     const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: withGuests ? "none" : f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : ""), plan_id: f.plan_id || "" };
     try {
       let saved = null;
-      const outs = [...outNames, ...(outDraft.trim() && !outNames.includes(outDraft.trim()) ? [outDraft.trim().slice(0, 40)] : [])];
+      const outs = [...outNames, ...(outDraft.trim() && !found.length && !outNames.includes(outDraft.trim()) ? [outDraft.trim().slice(0, 40)] : [])];
+      const inv = invitees.map((p) => p.id);
       if (withGuests) {
         // The place guests see: a saved place carried over, or what's typed here.
-        const place = f.plan_place && (f.plan_place.name === rec.place_name || !rec.place_name)
-          ? f.plan_place
-          : { name: rec.place_name || rec.title, address: rec.location, place_id: rec.place_id, ...(rec.place_id ? {} : { custom: true }) };
+        const place = eventPlace({ ...rec, plan_place: f.plan_place });
         const pf = { title: rec.title, date: rec.date, time: rec.time || null, note: rec.notes };
         if (plan) {
           await editPlan(plan.id, { ...pf, place });
-          if (newGuests.length || outs.length) saved = (await addPlanGuests(plan.id, newGuests, outs)).plan;
+          if (newGuests.length || outs.length || inv.length) saved = (await addPlanGuests(plan.id, newGuests, outs, inv)).plan;
           for (const id of wasGuests.filter((x) => !guests.includes(x))) await removePlanGuest(plan.id, id);
-        } else if (guests.length || outs.length) {
-          saved = (await makePlan({ ...pf, place, guests, outside: outs })).plan;
+        } else if (guests.length || outs.length || inv.length) {
+          saved = (await makePlan({ ...pf, place, guests, invite: inv, outside: outs })).plan;
           rec.plan_id = saved?.id || "";
         }
       }
@@ -333,10 +355,32 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
           {outNames.map((n) => <span key={n} className="inline-flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-full text-[12.5px] bg-[#EFE8DC] text-[#5A4630]">{n}<button type="button" onClick={() => setOutNames((x) => x.filter((y) => y !== n))} aria-label={`Remove ${n}`} className="p-0.5"><X className="w-3 h-3" /></button></span>)}
         </div>
       )}
+      {invitees.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-1.5">
+          {invitees.map((p) => <span key={p.id} className="inline-flex items-center gap-1.5 pl-1 pr-1.5 py-1 rounded-full text-[12.5px] bg-[#3A352F] text-[#FAF9F6]"><Avatar person={p} size={22} />{p.first || p.name}<button type="button" onClick={() => setInvitees((x) => x.filter((y) => y.id !== p.id))} aria-label={`Remove ${p.first || p.name}`} className="p-0.5"><X className="w-3 h-3" /></button></span>)}
+        </div>
+      )}
       <form onSubmit={(e) => { e.preventDefault(); addOut(); }} className="flex items-center gap-2 mt-1.5">
-        <input value={outDraft} onChange={(e) => setOutDraft(e.target.value)} maxLength={40} placeholder="Someone not on Guía" aria-label="Name of someone not on Guía" className={`${field} flex-1`} />
+        <input value={outDraft} onChange={(e) => setOutDraft(e.target.value)} maxLength={40} placeholder="Find someone, or a name not on Guía" aria-label="Find someone on Guía, or add a name" className={`${field} flex-1`} />
         <button type="submit" className={`px-3.5 py-2.5 rounded-xl text-[13px] font-medium ${outDraft.trim() ? "bg-[#3A352F] text-white" : "bg-secondary text-muted-foreground"}`}>Add</button>
       </form>
+      {found.length > 0 && (
+        <div className="bg-card border border-border rounded-xl mt-1.5 divide-y divide-border/60">
+          {found.slice(0, 5).map((p) => {
+            const isFriend = friends.some((fr) => fr.id === p.id);
+            const picked = guests.includes(p.id) || invitees.some((y) => y.id === p.id);
+            return (
+              <button key={p.id} type="button" onClick={() => pickFound(p)} disabled={picked} className="w-full flex items-center gap-2.5 px-3 py-2 text-left">
+                <Avatar person={p} size={26} />
+                <span className="flex-1 min-w-0"><span className="block text-[13px] truncate">{p.name}</span><span className="block text-[11.5px] text-muted-foreground">{isFriend ? "Friend" : p.status === "sent" ? "On Guía · request pending" : "On Guía"}</span></span>
+                <span className="text-[12.5px] text-[#8A5F27]">{picked ? "Added" : "Invite"}</span>
+              </button>
+            );
+          })}
+          <p className="px-3 py-2 text-[11.5px] text-muted-foreground">Not them? Tap Add to invite “{outDraft.trim()}” by name.</p>
+        </div>
+      )}
+      {invitees.length > 0 && <p className="text-[11.5px] text-muted-foreground mt-1.5">Saying "I'm in" also makes you friends.</p>}
       <p className="text-[11.5px] text-muted-foreground mt-1.5">{withGuests ? "They'll get an invite to answer. People not on Guía get a text with a link." : "Add people and they can answer I'm in or Can't make it."}</p>
       {!withGuests && <>
       <Label>Repeats</Label>
@@ -756,6 +800,28 @@ export default function CalendarPage() {
     if (it.ev) setSheet({ kind: "event", initial: it.ev }); else if (it.to) navigate(it.to);
   };
   const refresh = () => { load(); setTimeout(loadGroups, 400); };
+  // "Text it" on any event: repeating ones go as a plain text; one-time ones
+  // get an Answer in Guía link (made on the first tap; iPhone needs a second
+  // tap to open sharing).
+  const [textBusy, setTextBusy] = useState(null);
+  const [textReady, setTextReady] = useState(null); // { key, plan }
+  const textEvent = async (it) => {
+    const e = it.ev;
+    if (e.repeat && e.repeat !== "none") {
+      const when = [fromIso(it.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }), e.time ? clock(e.time) : ""].filter(Boolean).join(" at ");
+      const where = [e.place_name, e.location].filter(Boolean).join(", ");
+      await shareText([`${e.title}. ${when}.`, e.notes, where, where ? `https://maps.google.com/?q=${encodeURIComponent(where)}` : ""].filter(Boolean).join("\n"));
+      return;
+    }
+    setTextBusy(it.key);
+    try {
+      const r = await makePlan({ title: e.title, place: eventPlace(e), date: it.date, time: e.time || null, note: (e.notes || "").trim(), guests: [], outside: [] });
+      if (r?.plan?.id) await ent.CalEvent.update(e.id, { plan_id: r.plan.id });
+      setTextReady({ key: it.key, plan: r.plan });
+      setData((x) => ({ ...x, events: x.events.map((y) => (y.id === e.id ? { ...y, plan_id: r.plan.id } : y)) }));
+    } catch { toast({ title: "Couldn't make the link. Try again." }); }
+    finally { setTextBusy(null); }
+  };
   const putPost = (p) => setData((x) => ({ ...x, posts: [p, ...x.posts.filter((q) => q.id !== p.id)] }));
 
   const smsTo = (name) => {
@@ -785,6 +851,7 @@ export default function CalendarPage() {
   const REPEAT = { weekly: "Every week", monthly: "Every month", yearly: "Every year" };
   const details = (it) => {
     const e = it.ev;
+    const ready = textReady?.key === it.key ? textReady.plan : null;
     const when = e.time ? `${clock(e.time)}${e.end_time ? ` – ${clock(e.end_time)}` : ""}` : "All day";
     const where = [e.place_name, e.location].filter(Boolean);
     const maps = where.length ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(where.join(", "))}` : "";
@@ -805,7 +872,12 @@ export default function CalendarPage() {
             </a>
           )}
           <button type="button" onClick={() => setSheet({ kind: "event", initial: e })} className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-[12px] text-muted-foreground"><Pencil className="w-3 h-3" /> Edit</button>
+          <button type="button" disabled={textBusy === it.key} onClick={() => (ready ? shareText(planText(ready)).then((ok) => { if (ok) setTextReady(null); }) : textEvent(it))}
+            className="inline-flex items-center gap-1 rounded-full bg-[#3A352F] text-[#FAF9F6] px-3 py-1 text-[12px] disabled:opacity-60">
+            {textBusy === it.key ? <Loader2 className="w-3 h-3 animate-spin" /> : <MessageSquare className="w-3 h-3" />} {ready ? "Send the text" : "Text it"}
+          </button>
         </div>
+        {ready && <p className="text-[11.5px] text-muted-foreground">Ready. Tap Send the text. Whoever answers shows up on the guest list.</p>}
       </div>
     );
   };

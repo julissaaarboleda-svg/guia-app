@@ -33,7 +33,7 @@ export const cancelPlan = (id) => after(call("planCancel", { id }));
 export const closePlan = (id) => after(call("planClose", { id }));
 export const markOutside = (id, guest, status) => after(call("planOutside", { id, guest, status }));
 export const removeOutside = (id, guest) => after(call("planOutside", { id, remove: guest }));
-export const addPlanGuests = (id, guests, outside) => after(call("planAddGuests", { id, guests, outside }));
+export const addPlanGuests = (id, guests, outside, invite = []) => after(call("planAddGuests", { id, guests, outside, invite }));
 export const removePlanGuest = (id, guest) => after(call("planRemoveGuest", { id, guest }));
 export const remindPlanGuest = (id, guest) => call("planRemind", { id, guest });
 

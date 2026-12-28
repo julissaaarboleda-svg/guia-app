@@ -676,6 +676,20 @@ exports.handler = async (event, context) => {
           plan.guests.push({ id: f.id, name: f.name, first: f.first, avatar_url: f.avatar_url || null, status: "invited" });
           added.push(f.id);
         }
+        // Found by name on Guía, not friends yet: same as on a new plan.
+        for (const uid of (Array.isArray(body.invite) ? body.invite : []).slice(0, 10)) {
+          const id2 = clean(uid, 120);
+          if (id2 === me || plan.guests.some((g) => g.id === id2)) continue;
+          const p2 = await get(`profiles/${id2}`);
+          if (!p2 || p2.findable === false) continue;
+          const nf = !(await isFriend(p2.id));
+          plan.guests.push({ id: p2.id, name: p2.name, first: p2.first, avatar_url: p2.avatar_url || null, status: "invited", newFriend: nf });
+          added.push(p2.id);
+          if (nf && !(await get(`requests/${p2.id}/${me}`))) {
+            await put(`requests/${p2.id}/${me}`, { from: card(mine), created: new Date().toISOString(), plan: { id: pid, place: plan.place.name, date: plan.date, time: plan.time } });
+            await put(`sentidx/${me}/${p2.id}`, { id: p2.id });
+          }
+        }
         plan.outside = (plan.outside || []).map((o, i) => (typeof o === "string" ? { id: `old${i}`, name: o, status: "invited" } : o));
         for (const n of (Array.isArray(body.outside) ? body.outside : []).slice(0, 15)) {
           const name = clean(n, 40);
@@ -684,7 +698,7 @@ exports.handler = async (event, context) => {
         await put(`plans/${pid}`, plan);
         for (const uid of added) {
           await put(`planidx/${uid}/${pid}`, { closed: false });
-          await notify(uid, "plans", { title: `${mine.first} invited you`, body: `${plan.title || plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${pid}` });
+          await notify(uid, "plans", { title: `${mine.first} invited you`, body: `${plan.title || plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/calendar", tag: `plan-${pid}` });
         }
       }
       if (action === "planRemoveGuest") {
