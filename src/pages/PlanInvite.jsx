@@ -69,7 +69,18 @@ export default function PlanInvite({ token }) {
     setErr("");
     try {
       if (netlifyIdentity.currentUser()) {
-        const r = await planByToken(token);
+        let r = await planByToken(token);
+        // Answered by name on this phone, then signed in or joined: carry the answer over.
+        let saved = null;
+        try { saved = localStorage.getItem(`guia-plan-ans-${token}`); } catch { /* private mode */ }
+        if (saved && !r.plan.mine) {
+          const [aid, st] = saved.split("|");
+          try {
+            r = await answerPlanToken(token, st === "out" ? "out" : "in", aid);
+            setMerged(true);
+            localStorage.removeItem(`guia-plan-ans-${token}`);
+          } catch { /* they can still tap an answer */ }
+        }
         setV(fromMember(r.plan)); setMine(r.myStatus); setIsHost(!!r.plan.mine); setMember(true);
       } else {
         const res = await fetch(`/.netlify/functions/plan-public?t=${encodeURIComponent(token)}`);
@@ -94,7 +105,7 @@ export default function PlanInvite({ token }) {
     try {
       if (member) {
         let merge = null;
-        try { merge = localStorage.getItem(`guia-plan-ans-${token}`); } catch { /* private mode */ }
+        try { merge = (localStorage.getItem(`guia-plan-ans-${token}`) || "").split("|")[0] || null; } catch { /* private mode */ }
         const r = await answerPlanToken(token, status, merge || undefined);
         setV(fromMember(r.plan)); setMine(r.myStatus);
         if (merge) { setMerged(true); try { localStorage.removeItem(`guia-plan-ans-${token}`); } catch { /* */ } }
@@ -103,7 +114,7 @@ export default function PlanInvite({ token }) {
         const j = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(j.error || "Couldn't save your answer.");
         setV(j); setMine(status);
-        try { localStorage.setItem("guia-plan-name", name.trim()); if (j.you?.id) localStorage.setItem(`guia-plan-ans-${token}`, j.you.id); } catch { /* private mode */ }
+        try { localStorage.setItem("guia-plan-name", name.trim()); if (j.you?.id) localStorage.setItem(`guia-plan-ans-${token}`, `${j.you.id}|${status}`); } catch { /* private mode */ }
       }
     } catch (e) { setFormErr(e.message || "Couldn't save your answer."); }
     setBusy(null);
@@ -192,7 +203,14 @@ export default function PlanInvite({ token }) {
             </div>
 
             {!member && (
-              <p className="text-[12px] text-muted-foreground text-center mt-10 border-t border-border pt-6">Guía keeps plans, notes, money and trips in one place. <a href="https://myguia.app" className="underline underline-offset-2">See Guía</a></p>
+              <div className="mt-10 border-t border-border pt-6 text-center">
+                <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground mb-1.5">Made with Guía</p>
+                <p className="font-heading text-[22px] leading-tight">Everything that matters, <em>in one place.</em></p>
+                <p className="text-[13px] text-muted-foreground mt-1.5">Plans with friends, places to try, trips and more.</p>
+                <button onClick={() => netlifyIdentity.open("signup")} className="w-full mt-4 rounded-full py-3 text-[15px] font-medium bg-[#3A352F] text-[#FAF9F6]">Try Guía free</button>
+                {mine && <p className="text-[12px] text-muted-foreground mt-2">Your answer comes with you.</p>}
+                <a href="https://myguia.app" className="inline-block text-[12px] text-muted-foreground underline underline-offset-2 mt-3">Learn more</a>
+              </div>
             )}
           </>
         )}

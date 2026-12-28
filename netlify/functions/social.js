@@ -633,7 +633,15 @@ exports.handler = async (event, context) => {
       if (action === "planAnswerToken" && !owner) {
         // Answered by name earlier on this phone, then signed in: drop the name answer.
         const merge = String(body.mergeOutside || "").slice(0, 20);
+        const hadName = merge && Array.isArray(plan.outside) && plan.outside.some((o) => typeof o !== "string" && o.id === merge);
         if (merge && Array.isArray(plan.outside)) plan.outside = plan.outside.filter((o) => typeof o === "string" || o.id !== merge);
+        // Answered by name, then joined Guía from the plan page: offer the host a friend request.
+        if (hadName && plan.owner.id !== me && !(await isFriend(plan.owner.id)) && !(await get(`requests/${plan.owner.id}/${me}`))) {
+          const mineCard = await meCard();
+          await put(`requests/${plan.owner.id}/${me}`, { from: card(mineCard), created: new Date().toISOString(), plan: { id: plan.id, place: plan.place.name, date: plan.date, time: plan.time } });
+          await put(`sentidx/${me}/${plan.owner.id}`, { id: plan.owner.id });
+          await notify(plan.owner.id, "requests", { title: `${mineCard.first} joined Guía`, body: `They answered your ${plan.place.name} plan. Add them as a friend?`, url: "/settings#friends", tag: `joined-${me}` });
+        }
         const status = body.status === "out" ? "out" : "in";
         const was = g ? g.status : null;
         if (!g) {
@@ -643,7 +651,7 @@ exports.handler = async (event, context) => {
           await put(`planidx/${me}/${plan.id}`, { closed: false });
         } else g.status = status;
         await put(`plans/${plan.id}`, plan);
-        if (was !== status) await notify(plan.owner.id, "plans", { title: status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${plan.id}` });
+        if (was !== status && !hadName) await notify(plan.owner.id, "plans", { title: status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${plan.id}` });
       }
       return json(200, { plan: { ...plan, mine: owner }, myStatus: owner ? "in" : g ? g.status : null });
     }
