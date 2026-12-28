@@ -617,7 +617,7 @@ exports.handler = async (event, context) => {
           await put(`sentidx/${me}/${g.id}`, { id: g.id });
         }
       }
-      for (const g of guests) await notify(g.id, "plans", { title: plan.kind === "party" ? `🎉 ${mine.first} invited you to a party` : `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${id}` });
+      for (const g of guests) await notify(g.id, "plans", { title: plan.kind === "party" ? `🎉 ${mine.first} invited you to a party` : `${mine.first} invited you`, body: `${plan.title || plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${id}` });
       return json(200, { plan: { ...plan, mine: true, closed: false } });
     }
 
@@ -642,7 +642,7 @@ exports.handler = async (event, context) => {
           const mineCard = await meCard();
           await put(`requests/${plan.owner.id}/${me}`, { from: card(mineCard), created: new Date().toISOString(), plan: { id: plan.id, place: plan.place.name, date: plan.date, time: plan.time } });
           await put(`sentidx/${me}/${plan.owner.id}`, { id: plan.owner.id });
-          await notify(plan.owner.id, "requests", { title: `${mineCard.first} joined Guía`, body: `They answered your ${plan.place.name} plan. Add them as a friend?`, url: "/settings#friends", tag: `joined-${me}` });
+          await notify(plan.owner.id, "requests", { title: `${mineCard.first} joined Guía`, body: `They answered your ${plan.title || plan.place.name} plan. Add them as a friend?`, url: "/settings#friends", tag: `joined-${me}` });
         }
         const status = body.status === "out" ? "out" : "in";
         const was = g ? g.status : null;
@@ -653,7 +653,7 @@ exports.handler = async (event, context) => {
           await put(`planidx/${me}/${plan.id}`, { closed: false });
         } else g.status = status;
         await put(`plans/${plan.id}`, plan);
-        if (was !== status && !hadName) await notify(plan.owner.id, "plans", { title: status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${plan.id}` });
+        if (was !== status && !hadName) await notify(plan.owner.id, "plans", { title: status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${plan.id}` });
       }
       return json(200, { plan: { ...plan, mine: owner }, myStatus: owner ? "in" : g ? g.status : null });
     }
@@ -684,7 +684,7 @@ exports.handler = async (event, context) => {
         await put(`plans/${pid}`, plan);
         for (const uid of added) {
           await put(`planidx/${uid}/${pid}`, { closed: false });
-          await notify(uid, "plans", { title: `${mine.first} invited you`, body: `${plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${pid}` });
+          await notify(uid, "plans", { title: `${mine.first} invited you`, body: `${plan.title || plan.place.name} · ${whenText(plan)}${plan.time ? ` at ${plan.time}` : ""}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${pid}` });
         }
       }
       if (action === "planRemoveGuest") {
@@ -701,7 +701,7 @@ exports.handler = async (event, context) => {
         if (Date.now() - last < 6 * 3600 * 1000) return json(429, { error: "You reminded them recently. Give them a little time." });
         g.reminded = new Date().toISOString();
         await put(`plans/${pid}`, plan);
-        await notify(g.id, "plans", { title: `${mine.first} is waiting on your answer`, body: `${plan.place.name} · ${whenText(plan)}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${pid}` });
+        await notify(g.id, "plans", { title: `${mine.first} is waiting on your answer`, body: `${plan.title || plan.place.name} · ${whenText(plan)}. Tap to answer.`, url: "/places?places=plans", tag: `plan-${pid}` });
       }
       return json(200, { plan: { ...plan, mine: true } });
     }
@@ -742,7 +742,7 @@ exports.handler = async (event, context) => {
           }
           g.newFriend = false;
         }
-        if (was !== g.status) await notify(plan.owner.id, "plans", { title: g.status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${pid}` });
+        if (was !== g.status) await notify(plan.owner.id, "plans", { title: g.status === "in" ? `${g.first || g.name} is in` : `${g.first || g.name} can't make it`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/places?places=plans", tag: `plan-${pid}` });
       } else if (!owner) return json(403, { error: "Only the person who made the plan can change it" });
       if (action === "planCancel") {
         if (plan.token) await store.delete(`plantok/${plan.token}`);

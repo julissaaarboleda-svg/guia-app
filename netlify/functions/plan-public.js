@@ -31,6 +31,7 @@ function view(plan) {
   const pl = plan.place || {};
   return {
     host: first(plan.owner),
+    title: plan.title || "",
     place: { name: pl.name, address: pl.address || "", custom: !!pl.custom, photo_url: pl.photo_url || null, maps_url: pl.maps_url || null, place_id: pl.place_id || null, lat: pl.lat ?? null, lng: pl.lng ?? null },
     date: plan.date || null, time: plan.time || null, note: plan.note || "", kind: plan.kind || null,
     people,

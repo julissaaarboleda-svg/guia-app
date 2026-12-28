@@ -42,7 +42,7 @@ function PlanCard({ p, meId, onOpen, toast }) {
       <div className="p-3.5">
         <div className="flex items-start gap-2">
           <button type="button" onClick={() => onOpen?.(p)} className="flex-1 min-w-0 text-left">
-            <p className="font-heading text-[21px] leading-tight text-foreground truncate">{p.kind === "party" ? "🎉 " : ""}{p.place.name}</p>
+            <p className="font-heading text-[21px] leading-tight text-foreground truncate">{p.kind === "party" ? "🎉 " : ""}{p.title || p.place.name}</p>
             <p className="text-[12.5px] text-muted-foreground mt-0.5 truncate">{[planWhenShort(p) || "Date to be set", p.place.custom ? p.note : p.place.type, p.place.custom ? "" : street(p.place.address)].filter(Boolean).join(" · ")}</p>
           </button>
           <span className={`text-[11px] rounded-full px-2.5 py-1 flex-shrink-0 ${p.mine ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-[#F3EDE6] text-[#8A5F27]"}`}>{who}</span>
@@ -113,7 +113,7 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
           <button type="button" onClick={() => onOpenPlan?.(p)} className="w-full flex gap-3 text-left">
             <PlaceThumb place={p.place} />
             <div className="min-w-0 flex-1">
-              <p className="font-heading text-[16px] text-foreground leading-snug truncate">{p.place.name}</p>
+              <p className="font-heading text-[16px] text-foreground leading-snug truncate">{p.title || p.place.name}</p>
               <p className="text-[12.5px] text-muted-foreground">{planWhenShort(p)}</p>
             </div>
           </button>

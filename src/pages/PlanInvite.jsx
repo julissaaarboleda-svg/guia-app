@@ -20,7 +20,7 @@ const first = (g) => g.first || String(g.name || "").split(" ")[0];
 function fromMember(plan) {
   const outside = (plan.outside || []).map((o) => (typeof o === "string" ? { name: o, status: "invited" } : o));
   return {
-    host: first(plan.owner), place: plan.place || {}, date: plan.date, time: plan.time, note: plan.note,
+    host: first(plan.owner), title: plan.title || "", place: plan.place || {}, date: plan.date, time: plan.time, note: plan.note,
     people: [{ name: first(plan.owner), status: "in", host: true }, ...(plan.guests || []).map((g) => ({ name: first(g), status: g.status || "invited" })), ...outside.map((o) => ({ name: first(o), status: o.status || "invited" }))],
   };
 }
@@ -46,7 +46,7 @@ function addToCalendar(v) {
     when = [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, "")}`];
   }
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Guia//Plan//EN", "BEGIN:VEVENT", `UID:${Date.now()}@myguia.app`, ...when,
-    `SUMMARY:${esc(v.place.name)}`, `LOCATION:${esc(v.place.address)}`, `DESCRIPTION:${esc(`Plan with ${v.host}${v.note ? `. ${v.note}` : ""}`)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    `SUMMARY:${esc(v.title || v.place.name)}`, `LOCATION:${esc(v.place.address)}`, `DESCRIPTION:${esc(`Plan with ${v.host}${v.note ? `. ${v.note}` : ""}`)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
   const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
   const a = document.createElement("a");
   a.href = url; a.download = `${(v.place.name || "plan").replace(/[^\w ]+/g, "")}.ics`;
@@ -143,8 +143,9 @@ export default function PlanInvite({ token }) {
             {v.place.photo_url
               ? <img src={v.place.photo_url} alt="" className="w-full h-40 object-cover rounded-2xl mb-4 bg-secondary" />
               : v.place.custom && <div className="w-full h-28 rounded-2xl mb-4 bg-[#F3EDE6] flex items-center justify-center"><Home className="w-8 h-8 text-[#A7773F]" strokeWidth={1.5} /></div>}
-            <h1 className="font-heading text-[34px] leading-[1.05]">{v.place.name}</h1>
+            <h1 className="font-heading text-[34px] leading-[1.05]">{v.title || v.place.name}</h1>
             <p className="text-[14px] text-muted-foreground mt-1.5">{dayText(v.date)}{v.time ? ` · ${t12(v.time)}` : ""}</p>
+            {v.title && v.place.name && v.place.name !== v.title && v.place.name !== "A place" && <p className="text-[14px] text-foreground">{v.place.name}</p>}
             {v.place.address && <p className="text-[14px] text-muted-foreground">{v.place.address}</p>}
             {v.note && <p className="text-[14px] mt-3 italic font-heading text-[17px]">“{v.note}”</p>}
 
