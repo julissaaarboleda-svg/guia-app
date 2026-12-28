@@ -21,7 +21,7 @@ import SpotlightTour from "@/components/tour/SpotlightTour";
 // The place guests see for an event: a saved place carried over, or what's typed.
 const eventPlace = (e) => (e.plan_place && (e.plan_place.name === e.place_name || !e.place_name)
   ? e.plan_place
-  : { name: e.place_name || e.title, address: e.location || "", place_id: e.place_id || "", ...(e.photo_url ? { photo_url: e.photo_url } : {}), ...(e.place_id ? {} : { custom: true }) });
+  : { name: e.place_name || e.title, address: e.location || "", place_id: e.place_id || "", ...(e.photo_url ? { photo_url: e.photo_url } : {}), ...(e.place_id && !e.place_is_address ? {} : { custom: true }) });
 // Share a text: the iPhone share sheet, or copy it.
 async function shareText(text) {
   try { if (navigator.share) { await navigator.share({ text }); return true; } } catch (e) { if (e?.name === "AbortError") return false; }
@@ -197,13 +197,24 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
   };
   const addOut = () => { const n = outDraft.trim().replace(/\s+/g, " ").slice(0, 40); if (n && !outNames.some((x) => x.toLowerCase() === n.toLowerCase()) && !(plan?.outside || []).some((o) => String(o.name || o).toLowerCase() === n.toLowerCase())) setOutNames((x) => [...x, n]); setOutDraft(""); };
   const newGuests = guests.filter((id) => !wasGuests.includes(id));
-  const invites = newGuests.length + invitees.length + outNames.length + (outDraft.trim() && !found.length ? 1 : 0);
-  const withGuests = !!plan || guests.length > 0 || outNames.length > 0 || invitees.length > 0;
+  const invites = newGuests.length + invitees.length + outNames.length + (outDraft.trim() && found.length <= 1 ? 1 : 0);
+  const withGuests = !!plan || guests.length > 0 || outNames.length > 0 || invitees.length > 0 || (!!outDraft.trim() && found.length === 1);
   const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", place_name: "", place_id: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [filled, setFilled] = useState(null); // { before, dates } after "From a post"
   const [linkOpen, setLinkOpen] = useState(false);
+  // The event's photo, shown on its card (and to guests): your own, or the place's.
+  const photoRef = useRef(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const upPhoto = async (ev) => {
+    const file = ev.target.files?.[0]; ev.target.value = "";
+    if (!file) return;
+    setPhotoBusy(true); setErr("");
+    try { const { file_url } = await base44.integrations.Core.UploadFile({ file }); setF((x) => ({ ...x, photo_url: file_url, photo_own: true, photo_off: false })); }
+    catch { setErr("Couldn't add that photo. Try another."); }
+    finally { setPhotoBusy(false); }
+  };
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
   const isBday = f.kind === "birthday";
   const onFilled = (p, dates) => { setFilled({ before: f, dates }); setF((x) => ({ ...x, ...p })); };
@@ -221,15 +232,18 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
       return;
     }
-    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: withGuests ? "none" : f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : ""), plan_id: f.plan_id || "", photo_url: (f.plan_place && f.plan_place.name === (f.place_name || "").trim() ? f.plan_place.photo_url : "") || (f.place_id && f.place_id === initial?.place_id ? f.photo_url || "" : "") };
+    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: withGuests ? "none" : f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : ""), plan_id: f.plan_id || "", photo_url: f.photo_url || "", photo_own: !!f.photo_own, photo_off: !!f.photo_off, place_is_address: !!f.place_is_address };
     try {
       // A place picked from search gets its photo, for the card on the calendar.
-      if (rec.place_id && !rec.photo_url) {
+      if (rec.place_id && !rec.place_is_address && !rec.photo_url && !rec.photo_off) {
         try { const ph = await base44.integrations.Core.GetPlacePhoto({ name: rec.place_name, city: (rec.location || "").split(",").slice(-3, -2)[0]?.trim() || "" }); if (ph?.url) rec.photo_url = ph.url; } catch { /* a photo is a nice-to-have */ }
       }
       let saved = null;
       const outs = [...outNames, ...(outDraft.trim() && !found.length && !outNames.includes(outDraft.trim()) ? [outDraft.trim().slice(0, 40)] : [])];
-      const inv = invitees.map((p) => p.id);
+      // A name typed with exactly one person found on Guía: invite them.
+      const solo = outDraft.trim() && found.length === 1 ? found[0] : null;
+      const inv = [...invitees.map((p) => p.id), ...(solo && !friends.some((fr) => fr.id === solo.id) ? [solo.id] : [])];
+      if (solo && friends.some((fr) => fr.id === solo.id) && !guests.includes(solo.id)) { guests.push(solo.id); newGuests.push(solo.id); }
       if (withGuests) {
         // The place guests see: a saved place carried over, or what's typed here.
         const place = eventPlace({ ...rec, plan_place: f.plan_place });
@@ -317,7 +331,17 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
         </div>
       )}
       {f.time && <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2 mt-2"><span className="text-[12px] text-muted-foreground self-center pl-1">Ends (optional)</span><input type="time" value={f.end_time} onChange={set("end_time")} className={dt} aria-label="End time" /></div>}
-      <PlaceFields placeName={f.place_name || ""} address={f.location || ""} onChange={(p) => setF((x) => ({ ...x, ...p }))} />
+      <PlaceFields placeName={f.place_name || ""} address={f.location || ""} onChange={(p) => setF((x) => ({ ...x, ...p, ...(p.place_id !== undefined && p.place_id !== x.place_id && !x.photo_own ? { photo_url: "", photo_off: false } : {}) }))} />
+      {(f.place_name || f.location) && (
+        <div className="flex items-center gap-2 mt-2">
+          {f.photo_url && <img src={f.photo_url} alt="" className="w-11 h-11 rounded-lg object-cover flex-shrink-0" />}
+          <button type="button" disabled={photoBusy} onClick={() => photoRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[12px] text-foreground disabled:opacity-60">
+            {photoBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}{f.photo_url ? "Change photo" : "Add photo"}
+          </button>
+          {f.photo_url && <button type="button" onClick={() => setF((x) => ({ ...x, photo_url: "", photo_own: false, photo_off: true }))} className="text-[12px] text-muted-foreground px-1">Remove</button>}
+          <input ref={photoRef} type="file" accept="image/*,image/heic,image/heif,.heic,.heif" className="hidden" onChange={upPhoto} />
+        </div>
+      )}
       {!f.link && (filled || linkOpen) && (linkOpen ? (
         <div className="flex items-center gap-2 mt-2">
           <input value={f.linkDraft || ""} onChange={(e) => setF((x) => ({ ...x, linkDraft: e.target.value }))} inputMode="url" autoFocus placeholder="Paste a link to the post or page" aria-label="Link"
@@ -685,7 +709,7 @@ export default function CalendarPage() {
     // "Plan a visit" from Saved places: the event form, with the place filled in.
     let pl = null;
     if (params.get("plan")) { try { pl = JSON.parse(sessionStorage.getItem("guia-plan-place") || "null"); sessionStorage.removeItem("guia-plan-place"); } catch { /* ignore */ } }
-    setSheet({ kind: "event", back: !!pl, initial: { date: params.get("date") || iso(new Date()), who: [], ...(pl ? { title: pl.custom ? "" : `${pl.name}`, place_name: pl.name || "", location: pl.address || "", place_id: pl.place_id || "", plan_place: pl } : {}) } });
+    setSheet({ kind: "event", back: !!pl, initial: { date: params.get("date") || iso(new Date()), who: [], ...(pl ? { title: pl.custom ? "" : `${pl.name}`, place_name: pl.name || "", location: pl.address || "", place_id: pl.place_id || "", plan_place: pl, photo_url: pl.photo_url || "" } : {}) } });
     const p = new URLSearchParams(params); p.delete("add"); setParams(p, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -888,8 +912,8 @@ export default function CalendarPage() {
   };
   // An event or plan at a place: a card like Coming up in Saved Places.
   const placeOf = (it) => {
-    if (it.plan?.place && it.plan.place.name !== "A place") return { ...it.plan.place, photo_url: it.plan.place.photo_url || it.ev?.photo_url };
-    if (it.ev && (it.ev.place_name || it.ev.location)) return { name: it.ev.place_name || "", address: it.ev.location || "", place_id: it.ev.place_id, photo_url: it.ev.photo_url || it.ev.plan_place?.photo_url };
+    if (it.ev && (it.ev.place_name || it.ev.location)) return { name: it.ev.place_name || "", address: it.ev.location || "", place_id: it.ev.place_is_address ? "" : it.ev.place_id, photo_url: it.ev.photo_url || "" };
+    if (it.plan?.place && it.plan.place.name !== "A place") return it.plan.place;
     return null;
   };
   const eventCard = (it, pl) => {

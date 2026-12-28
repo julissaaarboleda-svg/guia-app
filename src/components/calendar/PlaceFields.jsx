@@ -48,7 +48,8 @@ export default function PlaceFields({ placeName, address, onChange }) {
   const pick = (h) => {
     const name = h.name || String(h.description || "").split(",")[0];
     const addr = h.secondary || h.description || "";
-    onChange(typing === "name" ? { place_name: name, location: addr, place_id: h.placeId || "" } : { location: h.description || addr, place_id: h.placeId || "", place_name: placeName || "" });
+    // A street address (picked in the address box) is someone's home or a building, not a business with photos.
+    onChange(typing === "name" ? { place_name: name, location: addr, place_id: h.placeId || "", place_is_address: false } : { location: h.description || addr, place_id: h.placeId || "", place_name: placeName || "", place_is_address: true });
     setTyping(null); clearName(); clearAddr();
   };
   return (
