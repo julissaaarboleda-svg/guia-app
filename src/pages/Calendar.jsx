@@ -172,7 +172,7 @@ function Chips({ options, value, onChange, multi }) {
 }
 
 // ---- Add or edit an event ----
-function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved, onType, friends = [], plan = null }) {
+function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved, onType, friends = [], plan = null, sentPeople = [] }) {
   const editing = !!initial?.id;
   // Who's coming: friends on Guía (by id) and people not on Guía (by name).
   // Anyone added turns the event into a plan they can answer.
@@ -197,6 +197,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
   };
   const addOut = () => { const n = outDraft.trim().replace(/\s+/g, " ").slice(0, 40); if (n && !outNames.some((x) => x.toLowerCase() === n.toLowerCase()) && !(plan?.outside || []).some((o) => String(o.name || o).toLowerCase() === n.toLowerCase())) setOutNames((x) => [...x, n]); setOutDraft(""); };
   const newGuests = guests.filter((id) => !wasGuests.includes(id));
+  const pending = sentPeople.filter((pp) => !wasGuests.includes(pp.id) && !friends.some((fr) => fr.id === pp.id));
   const invites = newGuests.length + invitees.length + outNames.length + (outDraft.trim() && found.length <= 1 ? 1 : 0);
   const withGuests = !!plan || guests.length > 0 || outNames.length > 0 || invitees.length > 0 || (!!outDraft.trim() && found.length === 1);
   const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", place_name: "", place_id: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
@@ -364,7 +365,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       <textarea value={f.notes || ""} onChange={set("notes")} rows={2} placeholder="Notes (optional), like what to bring or who's going"
         className={`${field} mt-2 resize-none leading-snug`} aria-label="Notes" />
       <Label>Who's coming</Label>
-      {friends.length > 0 && (
+      {(friends.length > 0 || pending.length > 0) && (
         <div className="flex flex-wrap gap-1.5">
           {friends.map((fr) => {
             const on = guests.includes(fr.id);
@@ -375,6 +376,13 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
               </button>
             );
           })}
+          {/* People you've sent a friend request to: invite them too; "I'm in" makes you friends. */}
+          {pending.filter((pp) => !invitees.some((y) => y.id === pp.id)).map((pp) => (
+            <button key={pp.id} type="button" onClick={() => setInvitees((x) => [...x, pp])}
+              className="inline-flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full text-[12.5px] border border-dashed border-border bg-card text-foreground">
+              <Avatar person={pp} size={22} />{pp.first || pp.name}<span className="text-[11px] text-muted-foreground">· request sent</span>
+            </button>
+          ))}
         </div>
       )}
       {(plan?.outside || []).filter((o) => typeof o !== "string").length > 0 && <p className="text-[12px] text-muted-foreground mt-1.5">Also invited: {(plan.outside || []).filter((o) => typeof o !== "string").map((o) => o.name).join(", ")}</p>}
@@ -1148,7 +1156,7 @@ export default function CalendarPage() {
       {sheet?.kind === "event" && (
         <EventSheet onType={(t, d) => { if (t === "trip") navigate(`/travel?new=1${d ? `&start=${d}` : ""}`); else setSheet({ kind: t, date: d }); }} initial={sheet.initial} people={fam ? people : (joined[0]?.members || []).filter((m) => m.status === "joined").map((m) => ({ ...m, isMe: m.id === meId }))}
           defaultVis={defaultVis} groupLabel={groupLabel} groupItems={allGroupEvents} names={names}
-          friends={s?.friends || []} plan={sheet.initial?.plan_id ? (s?.plans || []).find((p) => p.id === sheet.initial.plan_id) || null : null}
+          friends={s?.friends || []} sentPeople={s?.sentPeople || []} plan={sheet.initial?.plan_id ? (s?.plans || []).find((p) => p.id === sheet.initial.plan_id) || null : null}
           onClose={() => { const back = sheet.back; setSheet(null); if (back) navigate(-1); }} onSaved={() => { const back = sheet.back; setSheet(null); refresh(); loadSocial(true).then(setS).catch(() => {}); if (back) { toast({ title: "Plan saved. It's on your calendar." }); navigate(-1); } }} />
       )}
       {sheet?.kind === "planview" && (() => {

@@ -127,17 +127,20 @@ exports.handler = async (event, context) => {
       for (const f of await all(`sentidx/${me}/`)) {
         if (await get(`requests/${f.id}/${me}`)) sent.push(f.id); else await store.delete(`sentidx/${me}/${f.id}`);
       }
+      const sentPeople = (await Promise.all(sent.map((id) => get(`profiles/${id}`)))).filter((p) => p && p.findable !== false).map(card);
       return json(200, {
         me: card(prof), findable: prof ? prof.findable !== false : true,
         friends: friends.sort((a, b) => a.name.localeCompare(b.name)),
-        incoming: incoming.map((r) => ({ ...r.from, plan: r.plan || null })), sent,
+        incoming: incoming.map((r) => ({ ...r.from, plan: r.plan || null })), sent, sentPeople,
         inbox: inbox.sort((a, b) => String(b.created).localeCompare(String(a.created))),
         plans: plans.sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999"))),
       });
     }
 
     if (action === "search") {
-      const q = clean(body.q, 40).toLowerCase();
+      // Accents don't matter: "pia" finds Pía, "maria" finds María.
+      const fold = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const q = fold(clean(body.q, 40));
       if (q.length < 2) return json(200, { results: [] });
       await backfill();
       const profs = await all("profiles/");
@@ -147,8 +150,8 @@ exports.handler = async (event, context) => {
       const results = [];
       for (const p of profs) {
         if (p.id === me || p.findable === false) continue;
-        const words = String(p.full || p.name).toLowerCase().split(/\s+/);
-        if (!words.some((w) => w.startsWith(q)) && !String(p.name).toLowerCase().startsWith(q)) continue;
+        const words = fold(p.full || p.name).split(/\s+/);
+        if (!words.some((w) => w.startsWith(q)) && !fold(p.name).startsWith(q)) continue;
         const status = frIds.has(p.id) ? "friend" : incIds.has(p.id) ? "incoming" : (await get(`requests/${p.id}/${me}`)) ? "sent" : "none";
         results.push({ ...card(p), status });
         if (results.length >= 15) break;
