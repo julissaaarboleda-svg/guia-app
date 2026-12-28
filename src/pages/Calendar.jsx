@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import DateField from "@/components/DateField";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2, MapPin, Pencil, Repeat } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, Download, X, Lock, Sparkles, AlertCircle, Loader2, Camera, CalendarDays, Trash2, Check, Image as ImageIcon, ExternalLink, Link2, MapPin, Pencil, Repeat, Home as HomeIcon, MessageSquare } from "lucide-react";
 import { ent } from "@/lib/freshEntities";
 import { base44 } from "@/api/base44Client";
 import { imagePayload } from "@/components/notes/LinkPlaceImport";
 import Avatar from "@/components/social/Avatar";
 import PlaceFields from "@/components/calendar/PlaceFields";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
-import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek } from "@/lib/social";
+import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek, makePlan, editPlan, cancelPlan, addPlanGuests, removePlanGuest, planText, guestList } from "@/lib/social";
+import PlanDetails from "@/components/social/PlanDetails";
+import { useToast } from "@/components/ui/use-toast";
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes, turning, possessive, birthdayName, looksLikeBirthday } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
 import PostSheet from "@/components/posts/PostSheet";
@@ -161,8 +163,19 @@ function Chips({ options, value, onChange, multi }) {
 }
 
 // ---- Add or edit an event ----
-function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved, onType }) {
+function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], names = {}, onClose, onSaved, onType, friends = [], plan = null }) {
   const editing = !!initial?.id;
+  // Who's coming: friends on Guía (by id) and people not on Guía (by name).
+  // Anyone added turns the event into a plan they can answer.
+  const wasGuests = useMemo(() => (plan?.guests || []).map((g) => g.id), [plan]);
+  const [guests, setGuests] = useState(wasGuests);
+  const [outNames, setOutNames] = useState([]);
+  const [outDraft, setOutDraft] = useState("");
+  const [toText, setToText] = useState(null); // a saved plan waiting to be texted (needs its own tap on iPhone)
+  const addOut = () => { const n = outDraft.trim().replace(/\s+/g, " ").slice(0, 40); if (n && !outNames.some((x) => x.toLowerCase() === n.toLowerCase()) && !(plan?.outside || []).some((o) => String(o.name || o).toLowerCase() === n.toLowerCase())) setOutNames((x) => [...x, n]); setOutDraft(""); };
+  const newGuests = guests.filter((id) => !wasGuests.includes(id));
+  const invites = newGuests.length + outNames.length + (outDraft.trim() ? 1 : 0);
+  const withGuests = !!plan || guests.length > 0 || outNames.length > 0;
   const [f, setF] = useState(() => ({ title: "", date: iso(new Date()), time: "", end_time: "", location: "", place_name: "", place_id: "", repeat: "none", who: [], visibility: defaultVis, ...initial }));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -185,25 +198,49 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
       return;
     }
-    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : "") };
+    const rec = { kind: "", title: f.title.trim(), date: f.date, time: f.time || "", end_time: f.end_time || "", location: f.location || "", place_name: (f.place_name || "").trim(), place_id: f.place_id || "", repeat: withGuests ? "none" : f.repeat, who: f.who, visibility: f.visibility, until: f.until || "", skip: f.skip || [], notes: (f.notes || "").trim(), link: f.link || (/^https?:\/\/\S+\.\S+/i.test((f.linkDraft || "").trim()) ? f.linkDraft.trim() : ""), plan_id: f.plan_id || "" };
     try {
+      let saved = null;
+      const outs = [...outNames, ...(outDraft.trim() && !outNames.includes(outDraft.trim()) ? [outDraft.trim().slice(0, 40)] : [])];
+      if (withGuests) {
+        // The place guests see: a saved place carried over, or what's typed here.
+        const place = f.plan_place && (f.plan_place.name === rec.place_name || !rec.place_name)
+          ? f.plan_place
+          : { name: rec.place_name || rec.title, address: rec.location, place_id: rec.place_id, ...(rec.place_id ? {} : { custom: true }) };
+        const pf = { title: rec.title, date: rec.date, time: rec.time || null, note: rec.notes };
+        if (plan) {
+          await editPlan(plan.id, { ...pf, place });
+          if (newGuests.length || outs.length) saved = (await addPlanGuests(plan.id, newGuests, outs)).plan;
+          for (const id of wasGuests.filter((x) => !guests.includes(x))) await removePlanGuest(plan.id, id);
+        } else if (guests.length || outs.length) {
+          saved = (await makePlan({ ...pf, place, guests, outside: outs })).plan;
+          rec.plan_id = saved?.id || "";
+        }
+      }
       if (editing) await ent.CalEvent.update(initial.id, rec); else await ent.CalEvent.create(rec);
+      if (outs.length && saved) { setToText(saved); setBusy(false); return; }
       onSaved();
     } catch { setErr("Couldn't save. Check your connection and try again."); setBusy(false); }
   };
   const remove = async () => {
-    if (!window.confirm(f.repeat !== "none" ? "Delete this event and all its repeats?" : "Delete this event?")) return;
+    if (!window.confirm(plan?.mine ? "Delete this event and cancel the plan for everyone?" : f.repeat !== "none" ? "Delete this event and all its repeats?" : "Delete this event?")) return;
     setBusy(true);
-    try { await ent.CalEvent.delete(initial.id); onSaved(); } catch { setErr("Couldn't delete. Try again."); setBusy(false); }
+    try { if (plan?.mine) await cancelPlan(plan.id).catch(() => {}); await ent.CalEvent.delete(initial.id); onSaved(); } catch { setErr("Couldn't delete. Try again."); setBusy(false); }
   };
   return (
     <Sheet title={editing ? "Edit event" : "New event"} onClose={onClose}
       footer={(
         <div className="flex gap-2">
           {editing && <button onClick={remove} disabled={busy} aria-label="Delete event" className="w-11 h-11 rounded-full border border-border flex items-center justify-center text-muted-foreground"><Trash2 className="w-4 h-4" /></button>}
-          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : clashes.length ? "Save anyway" : "Save event"}</button>
+          {toText ? (
+            <button onClick={async () => { const text = planText(toText); try { if (navigator.share) { await navigator.share({ text }); onSaved(); return; } } catch (e) { if (e?.name === "AbortError") return; } try { await navigator.clipboard.writeText(text); window.alert("Copied. Paste it in a text."); onSaved(); } catch { setErr("Couldn't open sharing on this device."); } }}
+              className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium inline-flex items-center justify-center gap-2"><MessageSquare className="w-4 h-4" />Text the plan</button>
+          ) : (
+          <button onClick={save} disabled={busy || !f.title.trim()} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-3 rounded-full text-sm font-medium disabled:opacity-50">{busy ? "Saving…" : isBday ? "Save birthday" : invites ? `Save and invite ${invites}` : clashes.length ? "Save anyway" : "Save event"}</button>
+          )}
         </div>
       )}>
+      {toText && <div className="flex items-center gap-2 bg-[#EEF0E4] text-[#566033] rounded-xl px-3 py-2 mb-3 text-[12.5px]"><Check className="w-3.5 h-3.5 flex-shrink-0" /><span className="flex-1">Saved. Now text it to {outNames.length ? (outNames.length <= 2 ? outNames.join(" and ") : "everyone not on Guía") : "them"} so they can answer.</span><button type="button" onClick={onSaved} className="underline">Done</button></div>}
       <div className="grid grid-cols-5 gap-1.5 mb-3">
         {[["", "Event", "📅"], ["birthday", "Birthday", "🎂"], ...(editing ? [] : [["trip", "Trip", "✈️"], ["dinner", "Dinner", "🍽️"], ["party", "Party", "🎉"]])].map(([k, l, e]) => {
           const on = (f.kind || "") === k;
@@ -255,7 +292,7 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       )}
       {f.time && <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2 mt-2"><span className="text-[12px] text-muted-foreground self-center pl-1">Ends (optional)</span><input type="time" value={f.end_time} onChange={set("end_time")} className={dt} aria-label="End time" /></div>}
       <PlaceFields placeName={f.place_name || ""} address={f.location || ""} onChange={(p) => setF((x) => ({ ...x, ...p }))} />
-      {!f.link && (linkOpen ? (
+      {!f.link && (filled || linkOpen) && (linkOpen ? (
         <div className="flex items-center gap-2 mt-2">
           <input value={f.linkDraft || ""} onChange={(e) => setF((x) => ({ ...x, linkDraft: e.target.value }))} inputMode="url" autoFocus placeholder="Paste a link to the post or page" aria-label="Link"
             onKeyDown={(e) => { if (e.key === "Enter") { const v = (f.linkDraft || "").trim(); if (/^https?:\/\/\S+\.\S+/i.test(v)) { setF((x) => ({ ...x, link: v, linkDraft: "" })); setLinkOpen(false); } } }}
@@ -276,17 +313,46 @@ function EventSheet({ initial, people, defaultVis, groupLabel, groupItems = [], 
       )}
       <textarea value={f.notes || ""} onChange={set("notes")} rows={2} placeholder="Notes (optional), like what to bring or who's going"
         className={`${field} mt-2 resize-none leading-snug`} aria-label="Notes" />
+      <Label>Who's coming</Label>
+      {friends.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {friends.map((fr) => {
+            const on = guests.includes(fr.id);
+            return (
+              <button key={fr.id} type="button" onClick={() => setGuests((x) => (on ? x.filter((y) => y !== fr.id) : [...x, fr.id]))}
+                className={`inline-flex items-center gap-1.5 pl-1 pr-3 py-1 rounded-full text-[12.5px] border ${on ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "bg-card border-border text-foreground"}`}>
+                <Avatar person={fr} size={22} />{fr.first || fr.name}{on && <Check className="w-3 h-3" />}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {(plan?.outside || []).filter((o) => typeof o !== "string").length > 0 && <p className="text-[12px] text-muted-foreground mt-1.5">Also invited: {(plan.outside || []).filter((o) => typeof o !== "string").map((o) => o.name).join(", ")}</p>}
+      {outNames.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-1.5">
+          {outNames.map((n) => <span key={n} className="inline-flex items-center gap-1 pl-3 pr-1.5 py-1 rounded-full text-[12.5px] bg-[#EFE8DC] text-[#5A4630]">{n}<button type="button" onClick={() => setOutNames((x) => x.filter((y) => y !== n))} aria-label={`Remove ${n}`} className="p-0.5"><X className="w-3 h-3" /></button></span>)}
+        </div>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); addOut(); }} className="flex items-center gap-2 mt-1.5">
+        <input value={outDraft} onChange={(e) => setOutDraft(e.target.value)} maxLength={40} placeholder="Someone not on Guía" aria-label="Name of someone not on Guía" className={`${field} flex-1`} />
+        <button type="submit" className={`px-3.5 py-2.5 rounded-xl text-[13px] font-medium ${outDraft.trim() ? "bg-[#3A352F] text-white" : "bg-secondary text-muted-foreground"}`}>Add</button>
+      </form>
+      <p className="text-[11.5px] text-muted-foreground mt-1.5">{withGuests ? "They'll get an invite to answer. People not on Guía get a text with a link." : "Add people and they can answer I'm in or Can't make it."}</p>
+      {!withGuests && <>
       <Label>Repeats</Label>
       <Chips options={[["none", "Never"], ["weekly", "Weekly"], ["monthly", "Monthly"], ["yearly", "Yearly"]]} value={f.repeat} onChange={(v) => setF((x) => ({ ...x, repeat: v }))} />
+      </>}
       {people.length > 1 && (
         <>
           <Label>Who's going</Label>
           <Chips multi options={people.map((p) => [p.id, p.isMe ? "You" : p.first])} value={f.who} onChange={(v) => setF((x) => ({ ...x, who: v }))} />
         </>
       )}
+      {!withGuests && <>
       <Label>Who can see it</Label>
       <Chips options={visOptions(groupLabel)} value={f.visibility} onChange={(v) => setF((x) => ({ ...x, visibility: v }))} />
       {f.visibility === "family" && !groupLabel && <p className="text-[11.5px] text-muted-foreground mt-1.5">Everyone in your groups sees it.</p>}
+      </>}
       {err && <p className="text-[12.5px] text-[#8F5F65] mt-2">{err}</p>}
       </>)}
     </Sheet>
@@ -565,9 +631,13 @@ export default function CalendarPage() {
   const [contacts, setContacts] = useState([]);
   const wantGroup = useRef(!!(params.get("family") || params.get("group")));
   // From Home's "Add to this day": open a new event on that date.
+  const { toast } = useToast();
   useEffect(() => {
     if (!params.get("add")) return;
-    setSheet({ kind: "event", initial: { date: params.get("date") || iso(new Date()), who: [] } });
+    // "Plan a visit" from Saved places: the event form, with the place filled in.
+    let pl = null;
+    if (params.get("plan")) { try { pl = JSON.parse(sessionStorage.getItem("guia-plan-place") || "null"); sessionStorage.removeItem("guia-plan-place"); } catch { /* ignore */ } }
+    setSheet({ kind: "event", back: !!pl, initial: { date: params.get("date") || iso(new Date()), who: [], ...(pl ? { title: pl.custom ? "" : `${pl.name}`, place_name: pl.name || "", location: pl.address || "", place_id: pl.place_id || "", plan_place: pl } : {}) } });
     const p = new URLSearchParams(params); p.delete("add"); setParams(p, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -605,6 +675,8 @@ export default function CalendarPage() {
     } catch { /* offline */ }
   };
   useEffect(() => { load(); loadGroups(); loadSocial(false).then(setS).catch(() => {}); }, []);
+  // Plans change from other screens and from answers: keep them fresh here.
+  useEffect(() => { const on = (e) => setS(e.detail); window.addEventListener("guia:social", on); return () => window.removeEventListener("guia:social", on); }, []);
   useEffect(() => { if ([...params.keys()].length) setParams({}, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const joined = fams.filter((f) => f.myStatus === "joined");
@@ -679,6 +751,7 @@ export default function CalendarPage() {
   const own = (it) => it.ev && !it.busy;
   const tap = (it) => {
     if (it.post) { setSheet({ kind: "postday", date: it.date }); return; }
+    if (it.plan) { setSheet({ kind: "planview", planId: it.plan.id, ev: it.ev || null }); return; }
     if (own(it)) { if (mode === "week") { setDay(fromIso(it.date)); setMode("month"); setOpenKey(it.key); } else setOpenKey((k) => (k === it.key ? null : it.key)); return; }
     if (it.ev) setSheet({ kind: "event", initial: it.ev }); else if (it.to) navigate(it.to);
   };
@@ -738,11 +811,21 @@ export default function CalendarPage() {
   };
   const itemRow = (it) => it.kind === "birthday" ? bdayCard(it) : (
     <li key={it.key} className="border-t border-border/60">
-      <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post} aria-expanded={own(it) ? openKey === it.key : undefined} className="w-full flex items-stretch gap-3 py-2.5 text-left">
+      <button type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post && !it.plan} aria-expanded={own(it) ? openKey === it.key : undefined} className="w-full flex items-stretch gap-3 py-2.5 text-left">
         <span className="w-[3px] rounded-full flex-shrink-0" style={{ background: colorOf(it) }} />
         <span className="flex-1 min-w-0">
           <span className="block text-[14px] text-foreground truncate">{it.title}</span>
           <span className="block text-[12px] text-muted-foreground truncate">{it.sub}</span>
+          {it.plan && (() => {
+            const gl = guestList(it.plan);
+            const inN = gl.filter((g) => g.status === "in").length, wait = gl.filter((g) => g.status === "invited").length;
+            return (
+              <span className="flex items-center mt-1 pl-1.5">
+                {gl.filter((g) => g.status !== "out").slice(0, 4).map((g) => <span key={g.id} className="-ml-1.5 rounded-full ring-2 ring-background">{g.outside ? <span className="w-[20px] h-[20px] rounded-full bg-[#E4DCCF] text-[#5A4630] text-[9px] flex items-center justify-center">{String(g.name || "?")[0].toUpperCase()}</span> : <Avatar person={g} size={20} />}</span>)}
+                <span className="text-[11.5px] text-muted-foreground ml-1.5">{inN} in{wait ? ` · ${wait} waiting` : ""}</span>
+              </span>
+            );
+          })()}
         </span>
         {it.busy && <Lock className="w-3.5 h-3.5 text-muted-foreground self-center" aria-label="Details are private" />}
         {own(it) && <span className="self-center flex items-center gap-1.5 text-muted-foreground">{/^https?:\/\//.test(it.ev.link || "") && <Link2 className="w-3.5 h-3.5" aria-label="Has a link" />}<ChevronRight className={`w-4 h-4 transition-transform ${openKey === it.key ? "rotate-90" : ""}`} /></span>}
@@ -752,7 +835,7 @@ export default function CalendarPage() {
   );
   const tint = (c) => `${c}22`;
   const pill = (it) => (
-    <button key={it.key} type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post}
+    <button key={it.key} type="button" onClick={() => tap(it)} disabled={!it.ev && !it.to && !it.post && !it.plan}
       className="inline-flex items-center gap-1 max-w-full text-[11.5px] px-2 py-[3px] rounded-md mr-1 mb-1 truncate" style={{ background: tint(colorOf(it)), color: "#3A352F" }}>
       {it.busy && <Lock className="w-3 h-3 flex-shrink-0" />}
       <span className="truncate">{it.time ? `${clock(it.time).replace(":00", "").replace(" ", "").toLowerCase()} ` : ""}{it.title}</span>
@@ -908,8 +991,31 @@ export default function CalendarPage() {
       {sheet?.kind === "event" && (
         <EventSheet onType={(t, d) => { if (t === "trip") navigate(`/travel?new=1${d ? `&start=${d}` : ""}`); else setSheet({ kind: t, date: d }); }} initial={sheet.initial} people={fam ? people : (joined[0]?.members || []).filter((m) => m.status === "joined").map((m) => ({ ...m, isMe: m.id === meId }))}
           defaultVis={defaultVis} groupLabel={groupLabel} groupItems={allGroupEvents} names={names}
-          onClose={() => setSheet(null)} onSaved={() => { setSheet(null); refresh(); }} />
+          friends={s?.friends || []} plan={sheet.initial?.plan_id ? (s?.plans || []).find((p) => p.id === sheet.initial.plan_id) || null : null}
+          onClose={() => { const back = sheet.back; setSheet(null); if (back) navigate(-1); }} onSaved={() => { const back = sheet.back; setSheet(null); refresh(); loadSocial(true).then(setS).catch(() => {}); if (back) { toast({ title: "Plan saved. It's on your calendar." }); navigate(-1); } }} />
       )}
+      {sheet?.kind === "planview" && (() => {
+        const p = (s?.plans || []).find((x) => x.id === sheet.planId);
+        if (!p) return null;
+        const pl = p.place || {};
+        const when = [p.date ? fromIso(p.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) : "", p.time ? clock(p.time) : ""].filter(Boolean).join(" at ");
+        const maps = pl.maps_url || (pl.place_id ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pl.name)}&query_place_id=${pl.place_id}` : pl.address ? `https://maps.google.com/?q=${encodeURIComponent(pl.address)}` : "");
+        return (
+          <Sheet title={p.title || pl.name || "Plan"} onClose={() => setSheet(null)}>
+            {pl.photo_url ? <img src={pl.photo_url} alt="" className="w-full h-28 object-cover rounded-2xl" /> : <div className="w-full h-20 rounded-2xl bg-[#F3EDE6] flex items-center justify-center"><HomeIcon className="w-6 h-6 text-[#A7773F]" /></div>}
+            <p className="text-[12.5px] text-muted-foreground mt-2.5">{[when, pl.name && pl.name !== p.title && pl.name !== "A place" ? pl.name : "", pl.address].filter(Boolean).join(" · ")}</p>
+            {!p.mine && <p className="text-[12px] text-muted-foreground mt-0.5">{p.owner?.first || "A friend"}'s plan</p>}
+            {(maps || (sheet.ev && p.mine)) && (
+              <div className="flex gap-2 mt-3">
+                {maps && <a href={maps} target="_blank" rel="noopener noreferrer" className="h-8 px-3 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px] inline-flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5" />Directions</a>}
+                {sheet.ev && p.mine && <button type="button" onClick={() => setSheet({ kind: "event", initial: sheet.ev })} className="h-8 px-3 rounded-full border border-border text-[12.5px] inline-flex items-center gap-1.5"><Pencil className="w-3.5 h-3.5" />Edit</button>}
+              </div>
+            )}
+            <PlanDetails plan={p} meId={meId} toast={toast}
+              onCancelled={async () => { if (sheet.ev) await ent.CalEvent.delete(sheet.ev.id).catch(() => {}); setSheet(null); refresh(); }} />
+          </Sheet>
+        );
+      })()}
       {sheet?.kind === "import" && (
         <ImportSheet hasFamily={!!joined.length} groupLabel={groupLabel} onClose={() => setSheet(null)} onDone={() => { setSheet(null); refresh(); }} />
       )}

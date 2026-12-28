@@ -71,7 +71,7 @@ export function planText(p) {
   const invited = guestList(p).filter((g) => g.status === "invited" && !g.owner).map(firstName).filter(Boolean);
   const link = p.token && typeof window !== "undefined" ? `${window.location.origin}/p/${p.token}` : "";
   return [
-    `Want to go to ${pl.name}? ${when}${t ? ` at ${t}` : ""}.`, p.note,
+    p.title ? `${p.title}${pl.name && pl.name !== p.title && pl.name !== "A place" ? ` at ${pl.name}` : ""}. ${when}${t ? ` at ${t}` : ""}.` : `Want to go to ${pl.name}? ${when}${t ? ` at ${t}` : ""}.`, p.note,
     going.length ? `Going: ${going.join(", ")}` : "", invited.length ? `Invited: ${invited.join(", ")}` : "",
     pl.address, link ? "" : maps, link ? `\nAnswer in Guía: ${link}` : "",
   ].filter(Boolean).join("\n");

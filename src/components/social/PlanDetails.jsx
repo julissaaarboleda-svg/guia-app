@@ -9,7 +9,7 @@ import AddPeopleSheet from "@/components/social/AddPeopleSheet";
 // A plan's note, guest list and actions (Text the plan / Cancel, I'm in / Can't
 // make it, or "Did you go?" once it's past). Used on the Coming up card's place
 // page and for past plans in Saved places.
-export default function PlanDetails({ plan: p, meId, onMarkVisited, toast }) {
+export default function PlanDetails({ plan: p, meId, onMarkVisited, toast, onCancelled }) {
   const [busy, setBusy] = useState(null);
   const [adding, setAdding] = useState(false);
   const run = async (id, fn, msg) => { setBusy(id); try { await fn(); if (msg) toast?.({ title: msg }); } catch (e) { toast?.({ title: /recently/i.test(String(e?.message)) ? "You reminded them recently. Give them a little time." : "That didn't go through. Try again." }); } finally { setBusy(null); } };
@@ -89,7 +89,7 @@ export default function PlanDetails({ plan: p, meId, onMarkVisited, toast }) {
       <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
         <button type="button" onClick={async () => { try { await navigator.share({ text: planText(p) }); } catch { /* closed */ } }} className="h-8 px-3 rounded-full border border-border text-[12.5px] flex items-center gap-1.5"><MessageSquare className="w-3.5 h-3.5" />Text the plan</button>
         <span className="flex-1" />
-        <button type="button" disabled={busy === p.id} onClick={() => { if (window.confirm("Cancel this plan for everyone?")) run(p.id, () => cancelPlan(p.id), "Plan cancelled"); }} className="text-[12.5px] text-muted-foreground">Cancel plan</button>
+        <button type="button" disabled={busy === p.id} onClick={() => { if (window.confirm("Cancel this plan for everyone?")) run(p.id, async () => { await cancelPlan(p.id); await onCancelled?.(); }, "Plan cancelled"); }} className="text-[12.5px] text-muted-foreground">Cancel plan</button>
       </div>
     ) : (
       <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">

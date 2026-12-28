@@ -137,6 +137,12 @@ export default function Notes({ placesOnly = false }) {
   const [socialOpen] = useState(placesParam === "plans" ? "plans" : placesParam === "shared" ? "shared" : null);
   // Older links and notifications still say /notes?places=…: send them to Plan.
   const navTo = useNavigate();
+  // A plan is an event with people: make it in the calendar's event form.
+  const planOnCalendar = (pl) => {
+    const keep = ["name", "type", "address", "photo_url", "photo_credit", "place_id", "lat", "lng", "maps_url", "website_url", "instagram_url", "tiktok_url", "custom"];
+    try { sessionStorage.setItem("guia-plan-place", JSON.stringify(Object.fromEntries(keep.filter((k) => pl?.[k] != null && pl[k] !== "").map((k) => [k, pl[k]])))); } catch { /* ignore */ }
+    navTo("/calendar?add=1&plan=1");
+  };
   useEffect(() => { if (!placesOnly && placesParam) navTo(`/places${urlSearch}`, { replace: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const newItemRef = useRef(null);
   const autoSaveTimer = useRef(null);
@@ -1252,7 +1258,7 @@ export default function Notes({ placesOnly = false }) {
         onEdit={(p) => { setPlaceView(null); openEditPlace(p); }}
         onPatch={patchPlace}
         onReview={setReviewFor}
-        onShare={(pl, mode) => setPlaceShare({ place: pl, mode })}
+        onShare={(pl, mode) => (mode === "plan" ? planOnCalendar(pl) : setPlaceShare({ place: pl, mode }))}
         social={socialState}
         onSaveShared={async (pl) => { await saveSharedPlace(pl); setPlaceView(null); toast({ title: "Saved to your places" }); }}
         onMarkVisited={markPlanVisited}
@@ -1278,7 +1284,7 @@ export default function Notes({ placesOnly = false }) {
           }}
         />
       )}
-      {newPlanOpen && <NewPlanSheet places={savedPlaces} onClose={() => setNewPlanOpen(false)} onPick={(pl) => { setNewPlanOpen(false); setPlaceShare({ place: pl, mode: "plan" }); }} />}
+      {newPlanOpen && <NewPlanSheet places={savedPlaces} onClose={() => setNewPlanOpen(false)} onPick={(pl) => { setNewPlanOpen(false); planOnCalendar(pl); }} />}
       {placeShare && <SharePlanSheet place={placeShare.place} mode={placeShare.mode} onClose={() => setPlaceShare(null)} onDone={(msg) => toast({ title: msg })} />}
       <PlaceMenuSheet
         place={placeMenu}

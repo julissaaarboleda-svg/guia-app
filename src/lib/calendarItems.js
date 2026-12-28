@@ -11,7 +11,13 @@ export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], t
     const age = turning(e, d);
     out.push({ key: `bd-${e.id}-${d}`, kind: "birthday", date: d, title: `${possessive(e.title)} birthday`, name: e.title, sub: age && age > 0 ? `Turns ${age}` : "Birthday", ev: e });
   }
-  for (const e of events) if (e.kind !== "birthday") for (const d of occurrences(e, from, to)) out.push({ key: `ev-${e.id}-${d}`, kind: "event", date: d, time: e.time, end_time: e.end_time, title: e.title, sub: [e.time ? clock(e.time) : "All day", e.place_name || e.location, e.visibility === "private" ? "just you" : e.visibility === "busy" ? "family sees Busy" : ""].filter(Boolean).join(" · "), ev: e });
+  // An event with guests is also a plan: one item, with the plan's guest list.
+  const planOf = (e) => (e.plan_id ? plans.find((p) => p.id === e.plan_id) : null);
+  const linked = new Set(events.map((e) => e.plan_id).filter(Boolean));
+  for (const e of events) if (e.kind !== "birthday") for (const d of occurrences(e, from, to)) {
+    const plan = planOf(e);
+    out.push({ key: `ev-${e.id}-${d}`, kind: plan ? "plan" : "event", date: d, time: e.time, end_time: e.end_time, title: e.title, sub: [e.time ? clock(e.time) : "All day", e.place_name || e.location, plan ? "" : e.visibility === "private" ? "just you" : e.visibility === "busy" ? "family sees Busy" : ""].filter(Boolean).join(" · "), ev: e, plan });
+  }
   for (const t of tasks) if (!t.completed && t.due_date) { const d = String(t.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `t-${t.id}`, kind: "task", date: d, time: t.due_time || "", title: t.title, sub: t.due_time ? `${clock(t.due_time)} · Task` : "Task", to: `/goals?task=${t.id}`, ref: { kind: "task", refId: t.id } }); }
   for (const g of goals) (g.sub_tasks || []).forEach((st, i) => { if (!st.completed && st.due_date) { const d = String(st.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `s-${g.id}-${i}`, kind: "step", date: d, title: st.text, sub: g.title, to: `/goals?goal=${g.id}`, ref: { kind: "goal", refId: g.id, subIndex: i } }); } });
   for (const b of fin) if (b.type === "bill" && !b.paid && b.due_date) { const d = String(b.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `b-${b.id}`, kind: "bill", date: d, title: b.name, sub: Number(b.amount) ? `Bill · $${Number(b.amount).toLocaleString()}` : "Bill", to: "/finance", ref: { kind: "bill", refId: b.id } }); }
@@ -19,9 +25,9 @@ export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], t
     const a = String(t.start_date).slice(0, 10), z = String(t.end_date || t.start_date).slice(0, 10);
     for (const d of days.map(iso)) if (d >= a && d <= z) out.push({ key: `tr-${t.id}-${d}`, kind: "trip", date: d, title: d === a ? `Trip: ${t.title}` : d === z ? `Back from ${t.title}` : t.title, sub: "Trip", to: `/travel?openTrip=${t.id}` });
   }
-  for (const p of plans) if (p.date && !p.closed && p.date >= from && p.date <= to) {
+  for (const p of plans) if (p.date && !p.closed && !linked.has(p.id) && p.date >= from && p.date <= to) {
     const st = p.mine ? "in" : (p.guests || []).find((g) => g.id === meId)?.status;
-    if (st !== "out") out.push({ key: `p-${p.id}`, kind: "plan", date: p.date, time: p.time || "", title: `${p.kind === "party" ? "🎉 " : ""}${p.place?.name || "Plan"}`, sub: [p.time ? clock(p.time) : "", p.kind === "party" ? (p.mine ? "Your party" : `${p.owner?.first || "A friend"}'s party`) : p.mine ? "Your plan" : `${p.owner?.first || "A friend"}'s plan`].filter(Boolean).join(" · "), to: "/places?places=plans" });
+    if (st !== "out") out.push({ key: `p-${p.id}`, kind: "plan", date: p.date, time: p.time || "", title: `${p.kind === "party" ? "🎉 " : ""}${p.title || p.place?.name || "Plan"}`, sub: [p.time ? clock(p.time) : "", p.kind === "party" ? (p.mine ? "Your party" : `${p.owner?.first || "A friend"}'s party`) : p.mine ? "Your plan" : `${p.owner?.first || "A friend"}'s plan`].filter(Boolean).join(" · "), to: "/places?places=plans", plan: p });
   }
   // Social posts and the days you film them.
   for (const p of posts) {

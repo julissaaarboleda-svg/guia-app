@@ -600,6 +600,8 @@ exports.handler = async (event, context) => {
         id, token, owner: card(mine), place: publicPlace(body.place),
         date: /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : null, time: clean(body.time, 20) || null,
         note: clean(body.note, 240), guests,
+        // A calendar event with guests: its own name ("Lunch with Pia") besides the place.
+        ...(clean(body.title, 80) ? { title: clean(body.title, 80) } : {}),
         ...(body.kind === "party" ? { kind: "party", list_key: clean(body.list_key, 260) || "" } : {}),
         // People not on Guía, by name. Only the plan's maker marks their answer.
         outside: (Array.isArray(body.outside) ? body.outside : []).map((n) => clean(typeof n === "string" ? n : n && n.name, 40)).filter(Boolean).slice(0, 15)
@@ -751,6 +753,8 @@ exports.handler = async (event, context) => {
         if (body.date !== undefined) plan.date = /^\d{4}-\d{2}-\d{2}$/.test(body.date || "") ? body.date : null;
         if (body.time !== undefined) plan.time = clean(body.time, 20) || null;
         if (body.note !== undefined) plan.note = clean(body.note, 240);
+        if (body.title !== undefined) plan.title = clean(body.title, 80);
+        if (body.place && typeof body.place === "object") plan.place = publicPlace(body.place);
       }
       await put(`plans/${pid}`, plan);
       return json(200, { plan: { ...plan, mine: owner } });
