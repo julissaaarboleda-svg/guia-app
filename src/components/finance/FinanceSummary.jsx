@@ -5,7 +5,8 @@ import { isPaid, dueInfo, monthlyEquivalent, billInMonth } from "@/lib/financeHe
 import { monthView, monthsWithData } from "@/lib/spending";
 import { overview as creditOverview } from "@/lib/credit";
 import { isPayLater, loanOwed, allPayments, dueLabel } from "@/lib/payments";
-import { Receipt, ShoppingBag, PiggyBank, Landmark, TrendingUp, Sparkles, Lightbulb, Banknote, ChevronRight, ChevronDown, ArrowRight, Wallet } from "lucide-react";
+import { TopCard, TopStats, TopPill } from "@/components/finance/TopCard";
+import { Sparkles, Lightbulb, ChevronRight, ChevronDown, ArrowRight, Wallet } from "lucide-react";
 
 function monthKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -59,8 +60,6 @@ export default function FinanceSummary({ items, buckets, onNavigate, onAddFirst 
     }).catch(() => setIncome(0)).finally(() => setIncomeReady(true));
   }, []);
 
-  const unpaidBills = items.filter(i => i.type === "bill" && !isPaid(i));
-  const billsTotal = unpaidBills.reduce((s, b) => s + (b.amount || 0), 0);
 
 
 
@@ -94,21 +93,8 @@ export default function FinanceSummary({ items, buckets, onNavigate, onAddFirst 
   const payoffMissing = loans.filter((l) => l.payoff_amount == null || l.payoff_amount === "" || !(l.schedule || []).some((p) => !p.paid)).map((l) => l.name);
   const loansOutstanding = allLoans.reduce((s, l) => s + Math.max(0, loanOwed(l)), 0);
 
-  const credit = items.filter(i => i.type === "credit_score");
-  const topScore = credit.reduce((max, c) => Math.max(max, c.score || 0), 0);
 
-  const totalSpent = buckets.reduce((s, b) => s + (b.spent_amount || 0), 0);
-  const totalAllocated = buckets.reduce((s, b) => s + (b.allocated_amount || 0), 0);
-  const budgetUtil = totalAllocated > 0 ? Math.min((totalSpent / totalAllocated) * 100, 100) : 0;
 
-  const stats = [
-    { tab: "payments", label: "Bills due", value: unpaidBills.length > 0 ? fmt(billsTotal) : "$0", Icon: Receipt },
-    { tab: "budget", label: "Income", value: income > 0 ? fmt(income) : "—", Icon: Banknote },
-    { tab: "spending", label: "Spending", value: moneyView ? fmt(moneyView.total) : "—", Icon: ShoppingBag },
-    { tab: "savings_goal", label: "Savings", value: savings.length > 0 ? fmt(savingsCurrent) : "—", Icon: PiggyBank },
-    { tab: "payments", label: "Debt", value: allLoans.length > 0 ? fmt(loansOutstanding) : "—", Icon: Landmark },
-    { tab: "credit_score", label: "Credit", value: topScore > 0 ? topScore : "—", Icon: TrendingUp },
-  ];
 
   // One focus for the month and two specific actions, from Finance and the credit assistant together.
   // Saved per month and refreshed only when the numbers change a lot (or the person taps Update).
@@ -202,72 +188,44 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
     }).catch(() => { setFailed(true); setLoading(false); });
   }, [sig, retry, incomeReady, creditReady]);
 
-  const utilColor = budgetUtil > 100 ? "text-destructive" : budgetUtil > 80 ? "text-foreground" : "text-muted-foreground";
-  const utilBarColor = budgetUtil > 100 ? "bg-destructive" : budgetUtil > 80 ? "bg-[#8B6B3E]" : "bg-[#3A352F]";
 
   return (
     <div>
-      {/* Stat tiles */}
-      <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mb-4">
-        {stats.map(({ tab, label, value, Icon }) => (
-          <button
-            key={tab}
-            onClick={() => onNavigate(tab)}
-            className="flex flex-col items-center gap-1 bg-card border border-border/70 rounded-2xl py-2.5 px-1 hover:border-[#A7773F]/40 transition-colors"
-          >
-            <Icon className="w-4 h-4 text-[#A7773F]" strokeWidth={1.5} />
-            <span className="font-body text-[11.5px] text-muted-foreground leading-none mt-0.5">{label}</span>
-            <span className="font-body text-[14px] font-medium text-foreground leading-none">{value}</span>
-          </button>
-        ))}
-      </div>
-
-      {money && (
-        <div className="bg-card border border-border rounded-2xl p-4 mb-3">
-          <p className="text-[12px] text-muted-foreground">Money in {money.label}</p>
-          <p className="font-heading text-xl text-foreground mt-0.5">{fmt(money.inc)}</p>
-          <div className="flex h-2.5 rounded-full overflow-hidden bg-muted mt-2.5 mb-2">
-            {[["#A7773F", money.fixed], ["#D8C3A0", money.loansM], ["#CFC8B8", money.everyday]].map(([c, v], i) => (
-              <div key={i} style={{ width: `${Math.max(0, Math.min(100, (v / money.inc) * 100))}%`, background: c }} />
-            ))}
-          </div>
-          {[["Fixed bills & subs", money.fixed], ["Loan payments", money.loansM], ["Everyday spending", money.everyday]].map(([k, v]) => (
-            <div key={k} className="flex justify-between py-1 text-[13.5px]"><span className="text-muted-foreground">{k}</span><span className="text-foreground">{fmt(v)}</span></div>
-          ))}
-          <div className="flex justify-between pt-2 mt-1 border-t border-border text-[13.5px]">
-            <span className="text-foreground">Left over</span>
-            <span className="font-medium" style={{ color: money.left < 0 ? "#8F5F65" : "#566033" }}>{money.left < 0 ? "−" : ""}{fmt(Math.abs(money.left))}</span>
-          </div>
-          <p className="text-[11.5px] text-muted-foreground mt-2 leading-snug">Everyday spending leaves out housing, utilities, insurance and subscriptions, which are already in fixed bills.</p>
-        </div>
-      )}
+      {/* The month at a glance */}
+      {(() => {
+        const late = allPayments(items, 0).filter((p) => p.overdue).length;
+        const nowLabel = new Date().toLocaleDateString("en-US", { month: "long" });
+        const spent = money ? money.fixed + money.loansM + money.everyday : moneyView ? moneyView.total : null;
+        const parts = money ? [["#FAF9F6", money.fixed], ["#E8E2DA", money.loansM], ["#C6B3A2", money.everyday]] : null;
+        return (
+          <TopCard title={money ? money.label : nowLabel} label={money ? "Left this month" : "Owed"} className="mb-3">
+            <div className="flex items-end justify-between gap-3 mt-2">
+              <p className="font-heading text-[46px] leading-[0.9]">{money ? `${money.left < 0 ? "−" : ""}${fmt(Math.abs(money.left))}` : fmt(loansOutstanding)}</p>
+              {late > 0 && <TopPill onClick={() => onNavigate("payments")}>{late} past due</TopPill>}
+            </div>
+            {parts && money.inc > 0 && (
+              <div className="h-[5px] rounded-full bg-[#A39489] mt-3.5 flex overflow-hidden">
+                {parts.map(([c, v], i) => <span key={i} style={{ width: `${Math.max(0, Math.min(100, (v / money.inc) * 100))}%`, background: c }} />)}
+              </div>
+            )}
+            <TopStats items={[
+              { value: money ? fmt(money.inc) : income > 0 ? fmt(income) : "—", label: "income", onClick: () => onNavigate("budget") },
+              { value: spent != null ? fmt(spent) : "—", label: "spent", onClick: () => onNavigate("spending") },
+              money ? { value: fmt(loansOutstanding), label: "owed", onClick: () => onNavigate("payments") } : { value: savings.length ? fmt(savingsCurrent) : "—", label: "saved", onClick: () => onNavigate("savings_goal") },
+            ]} />
+          </TopCard>
+        );
+      })()}
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-4 lg:items-start">
       <div className="min-w-0">
-      {/* Budget utilization bar */}
-      {totalAllocated > 0 && (
-        <div className="bg-card border border-border rounded-xl p-4 mb-4">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-muted-foreground">Budget used</span>
-            <span className={`text-sm font-bold ${utilColor}`}>{Math.round(budgetUtil)}%</span>
-          </div>
-          <div className="h-2 bg-muted rounded-full overflow-hidden mb-1.5">
-            <div className={`h-full ${utilBarColor} rounded-full transition-all duration-300`} style={{ width: `${Math.min(budgetUtil, 100)}%` }} />
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] text-muted-foreground">{fmt(totalSpent)} spent</span>
-            <span className="text-[10px] text-muted-foreground">{fmt(totalAllocated)} allocated</span>
-          </div>
-        </div>
-      )}
-
       {(() => {
         const list = allPayments(items, 14).slice(0, 5);
         if (!list.length) return null;
         return (
         <div className="bg-card border border-border rounded-2xl p-4 mb-3">
           <div className="flex items-center justify-between mb-2.5">
-            <h3 className="font-heading text-[17px] text-foreground">Still due</h3>
+            <h3 className="font-heading text-[21px] leading-none text-foreground">Still due</h3>
             <button onClick={() => onNavigate("payments")} className="text-xs text-[#A7773F]">Payments ›</button>
           </div>
           <div className="divide-y divide-border/50">
@@ -286,11 +244,11 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
       })()}
 
       {/* AI insights */}
-      <div className="bg-secondary/60 border border-border rounded-2xl p-4 mb-3">
-        <div className="flex items-center justify-between mb-3">
+      <div className="bg-card border border-border rounded-2xl p-4 mb-3">
+        <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#A7773F]" strokeWidth={1.5} />
-            <h3 className="font-heading text-[17px] text-foreground">AI Insights</h3>
+            <Sparkles className="w-3.5 h-3.5 text-[#A7773F]" strokeWidth={1.5} />
+            <h3 className="font-body text-[10.5px] tracking-[0.16em] uppercase text-[#A7773F]">Focus this month</h3>
             {loading && <span className="w-3 h-3 border-2 border-muted border-t-foreground rounded-full animate-spin ml-1" />}
           </div>
           {!loading && insights && <button onClick={() => setRetry(r => r + 1)} className="text-xs text-[#A7773F]">Update</button>}
@@ -307,8 +265,7 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
           </div>
         ) : insights ? (
           <>
-            <p className="text-[12px] text-muted-foreground mb-1">Focus this month</p>
-            <p className="text-[15px] text-foreground leading-snug mb-3">{insights.focus}</p>
+            <p className="font-heading text-[19px] text-foreground leading-snug mb-3">{insights.focus}</p>
             {insights.actions?.length > 0 && (
               <div className="border-t border-border">
                 <button onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} className="w-full flex items-center gap-1.5 pt-2.5 pb-1 text-left text-[12.5px] text-[#A7773F]">

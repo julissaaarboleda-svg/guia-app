@@ -3,6 +3,7 @@ import { X, Check, ChevronRight, ChevronDown, Loader2, ImagePlus, Trash2 } from 
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
 import DateInput from "@/components/DateInput";
+import { TopCard, TopStats } from "@/components/finance/TopCard";
 import {
   PROVIDERS, FREQS, freqLabel, isPayLater, planInfo, buildSchedule, stepDate, allPayments, payPatch, dueLabel, shortDay, parseDay, todayIso, loanOwed,
 } from "@/lib/payments";
@@ -52,7 +53,7 @@ export function Group({ icon: Icon, title, sub, open, onToggle, onAdd, children 
     <div>
       <button type="button" onClick={onToggle} aria-expanded={open} className="w-full bg-card border border-border rounded-2xl px-4 py-3 flex items-center gap-3 text-left">
         <Icon className="w-5 h-5 text-muted-foreground flex-shrink-0" strokeWidth={1.5} />
-        <span className="flex-1 min-w-0"><span className="block text-[14.5px] text-foreground">{title}</span><span className="block text-[11.5px] text-muted-foreground truncate">{sub}</span></span>
+        <span className="flex-1 min-w-0"><span className="block font-heading text-[19px] leading-tight text-foreground">{title}</span><span className="block text-[11.5px] text-muted-foreground truncate">{sub}</span></span>
         {open ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
       </button>
       {open && (
@@ -76,6 +77,9 @@ export function PaymentsOverview({ items, onChanged }) {
   const shown = all ? soon : soon.slice(0, 5);
   return (
     <div className="space-y-3">
+      <TopCard>
+        <TopStats divider={false} items={[{ value: <span className="text-[32px]">{money0(soon.reduce((t, p) => t + p.amount, 0))}</span>, label: "next 30 days" }, { value: <span className="text-[32px]">{money0(owed)}</span>, label: "owed" }]} />
+      </TopCard>
       {late.length > 0 && (
         <div className="rounded-2xl bg-[#F4E6E7] px-4 py-3 flex items-center gap-3">
           <div className="flex-1 min-w-0">
@@ -85,19 +89,15 @@ export function PaymentsOverview({ items, onChanged }) {
           <button onClick={() => setReview(true)} className="text-[12.5px] px-3.5 py-1.5 rounded-full bg-[#3A352F] text-[#FAF9F6] flex-shrink-0">Review</button>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-2">
-        <div className="bg-card border border-border rounded-2xl px-3.5 py-3"><p className="text-[11.5px] text-muted-foreground">Next 30 days</p><p className="font-heading text-[20px] text-foreground leading-tight mt-0.5">{money0(soon.reduce((t, p) => t + p.amount, 0))}</p></div>
-        <div className="bg-card border border-border rounded-2xl px-3.5 py-3"><p className="text-[11.5px] text-muted-foreground">Total owed</p><p className="font-heading text-[20px] text-foreground leading-tight mt-0.5">{money0(owed)}</p></div>
-      </div>
       {soon.length > 0 && (
-        <div>
-          <p className={lbl}>Next 30 days</p>
-          <div className="bg-card border border-border rounded-2xl divide-y divide-border/60">
+        <div className="bg-card border border-border rounded-2xl">
+          <p className="font-heading text-[21px] leading-none text-foreground px-3.5 pt-3.5 pb-1.5">Next 30 days</p>
+          <div className="divide-y divide-border/60">
             {shown.map((p) => {
               const d = parseDay(p.date);
               return (
                 <div key={p.key} className="flex items-center gap-3 px-3.5 py-2.5">
-                  <span className="w-9 text-center leading-tight flex-shrink-0"><span className="block text-[9.5px] tracking-wider uppercase text-muted-foreground">{d.toLocaleDateString("en-US", { month: "short" })}</span><span className="block font-heading text-[17px] text-foreground">{d.getDate()}</span></span>
+                  <span className="w-9 text-center leading-none flex-shrink-0"><span className="block font-heading text-[23px] text-foreground">{d.getDate()}</span><span className="block text-[9.5px] tracking-wider uppercase text-muted-foreground mt-0.5">{d.toLocaleDateString("en-US", { month: "short" })}</span></span>
                   <span className="flex-1 min-w-0"><span className="block text-[14px] text-foreground truncate">{p.name}</span><span className="block text-[11.5px] text-muted-foreground">{p.sub}</span></span>
                   <span className="text-[14px] text-foreground flex-shrink-0">{money(p.amount)}</span>
                 </div>

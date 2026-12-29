@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { ent } from "@/lib/freshEntities";
 import { ChevronLeft, ChevronRight, ChevronDown, Pencil, Trash2, X } from "lucide-react";
 import BudgetChart from "@/components/finance/BudgetChart";
+import { TopCard, TopStats, TopPill } from "@/components/finance/TopCard";
 import { monthView, monthsWithData, throughLabel, monthOf } from "@/lib/spending";
 import PurchasesSheet from "@/components/finance/PurchasesSheet";
 
@@ -39,6 +40,7 @@ export default function BudgetTab() {
   const jumped = useRef(false);
   const [showedLatest, setShowedLatest] = useState(false);
   const [statements, setStatements] = useState([]);
+  const [carried, setCarried] = useState(null);
   const [sorting, setSorting] = useState(false);
 
   const mk = monthKey(monthDate);
@@ -135,6 +137,9 @@ export default function BudgetTab() {
     setBuckets([...base, ...spendAuto]);
     const inc = allIncome.find(i => i.month === mk);
     setIncome(inc || null);
+    // No income typed for this month yet: carry the last month that has one, so the plan doesn't read as all "over".
+    const prior = inc ? null : allIncome.filter(i => i.month < mk && Number(i.amount) > 0).sort((a, b) => b.month.localeCompare(a.month))[0];
+    setCarried(prior || null);
     setIncomeInput(inc?.amount?.toString() || "");
     setBills(fixedBills);
   };
@@ -213,7 +218,8 @@ export default function BudgetTab() {
     load();
   };
 
-  const incomeAmount = income?.amount || 0;
+  const incomeAmount = income?.amount || carried?.amount || 0;
+  const carriedLabel = !income?.amount && carried ? new Date(Number(carried.month.slice(0, 4)), Number(carried.month.slice(5)) - 1, 1).toLocaleDateString("en-US", { month: "short" }) : "";
   const allocated = buckets.reduce((s, b) => s + (b.allocated_amount || 0), 0);
   const remaining = incomeAmount - allocated;
   const fixedAllocated = buckets.filter(b => b.is_fixed).reduce((s, b) => s + (b.allocated_amount || 0), 0);
@@ -301,33 +307,29 @@ export default function BudgetTab() {
         return <p className="text-[12px] text-muted-foreground text-center -mt-2">No {formatMonth(monthDate).split(" ")[0]} statement yet. <button onClick={() => { setShowedLatest(false); setMonthDate(d); }} className="text-[#A7773F]">See {d.toLocaleDateString("en-US", { month: "long" })} ›</button></p>;
       })()}
 
-      {/* Income + allocation */}
-      <div className="bg-card border border-border rounded-2xl p-4">
-        <div className="flex items-center justify-between">
-          <p className="text-[12px] text-muted-foreground">Monthly income</p>
-          {!editingIncome && (
-            <button onClick={() => setEditingIncome(true)} className="text-xs text-[#A7773F]">Edit</button>
-          )}
+      {/* The month's plan */}
+      <TopCard title={formatMonth(monthDate).split(" ")[0]} label={remaining < 0 ? "Planned over income" : "Left to plan"}>
+        <div className="flex items-end justify-between gap-3 mt-2">
+          <p className="font-heading text-[46px] leading-[0.9]">{remaining < 0 ? "−" : ""}{fmt(Math.round(Math.abs(remaining) * 100) / 100)}</p>
+          {incomeAmount > 0 && <TopPill>{Math.round((allocated / incomeAmount) * 100)}% planned</TopPill>}
         </div>
+        <div className="h-[5px] rounded-full bg-[#A39489] mt-3.5 overflow-hidden"><div className="h-full rounded-full bg-[#FAF9F6] transition-all duration-300" style={{ width: `${allocPct}%` }} /></div>
         {editingIncome ? (
-          <div className="flex items-center gap-2 mt-1">
-            <input type="number" value={incomeInput} onChange={e => setIncomeInput(e.target.value)} autoFocus
-              className="bg-secondary border border-input rounded-lg px-2 py-1 text-foreground text-lg outline-none focus:border-ring w-32" />
-            <button onClick={saveIncome} className="text-xs bg-[#3A352F] text-[#FAF9F6] px-3 py-1 rounded-full">Save</button>
-            <button onClick={() => { setEditingIncome(false); setIncomeInput(income?.amount?.toString() || ""); }} className="text-xs text-muted-foreground">Cancel</button>
+          <div className="flex items-center gap-2 mt-3.5 pt-3 border-t border-[#A39489]">
+            <span className="text-[12px] text-[#EFE8DF]">Income</span>
+            <input type="number" inputMode="decimal" value={incomeInput} onChange={e => setIncomeInput(e.target.value)} autoFocus aria-label="Monthly income"
+              className="flex-1 min-w-0 bg-[#FAF9F6] text-[#3A352F] rounded-lg px-2.5 py-1.5 text-[15px] outline-none" />
+            <button onClick={saveIncome} className="text-[12px] bg-[#FAF9F6] text-[#5E514A] px-3 py-1.5 rounded-full">Save</button>
+            <button onClick={() => { setEditingIncome(false); setIncomeInput(income?.amount?.toString() || ""); }} className="text-[12px] text-[#EFE8DF]">Cancel</button>
           </div>
         ) : (
-          <p className="font-heading text-xl leading-tight text-foreground mt-0.5">{fmt(incomeAmount)}</p>
+          <TopStats items={[
+            { value: fmt(incomeAmount), label: carriedLabel ? `income · from ${carriedLabel}` : "income · edit", onClick: () => { setIncomeInput(String(incomeAmount || "")); setEditingIncome(true); } },
+            { value: fmt(Math.round(allocated)), label: "planned" },
+            { value: fmt(Math.round(fixedAllocated)), label: "bills and loans" },
+          ]} />
         )}
-        <div className="h-1.5 bg-muted rounded-full overflow-hidden mt-3 mb-2.5">
-          <div className="h-full bg-[#3A352F] rounded-full transition-all duration-300" style={{ width: `${allocPct}%` }} />
-        </div>
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span><span className="font-heading text-sm text-foreground">{fmt(allocated)}</span> allocated</span>
-          <span><span className={`font-heading text-sm ${remaining < 0 ? "text-[#8F5F65]" : "text-foreground"}`}>{fmt(Math.abs(remaining))}</span> {remaining < 0 ? "over" : "left"}</span>
-        </div>
-        {fixedAllocated > 0 && <p className="text-xs text-muted-foreground mt-1">incl. {fmt(fixedAllocated)} in bills and loans</p>}
-      </div>
+      </TopCard>
 
       {/* Chart */}
       {buckets.length > 0 && <BudgetChart buckets={buckets} income={incomeAmount} />}
