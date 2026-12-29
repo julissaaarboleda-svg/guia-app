@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-29.3",
+    date: "Dec 29",
+    items: [
+      { icon: "money", title: "Pay later plans and one Payments tab", body: "Add your Four, Klarna or Afterpay plans, or read them from a screenshot. Bills, loans, cards and plans now live together in Payments, with the next 30 days in one list.", link: { label: "Open Payments", to: "/finance?tab=payments" } },
+    ],
+  },
+  {
     id: "2026-12-29.2",
     date: "Dec 29",
     items: [

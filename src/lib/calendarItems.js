@@ -21,6 +21,14 @@ export function buildDayItems({ events = [], tasks = [], goals = [], fin = [], t
   for (const t of tasks) if (!t.completed && t.due_date) { const d = String(t.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `t-${t.id}`, kind: "task", date: d, time: t.due_time || "", title: t.title, sub: t.due_time ? `${clock(t.due_time)} · Task` : "Task", to: `/goals?task=${t.id}`, ref: { kind: "task", refId: t.id } }); }
   for (const g of goals) (g.sub_tasks || []).forEach((st, i) => { if (!st.completed && st.due_date) { const d = String(st.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `s-${g.id}-${i}`, kind: "step", date: d, title: st.text, sub: g.title, to: `/goals?goal=${g.id}`, ref: { kind: "goal", refId: g.id, subIndex: i } }); } });
   for (const b of fin) if (b.type === "bill" && !b.paid && b.due_date) { const d = String(b.due_date).slice(0, 10); if (d >= from && d <= to) out.push({ key: `b-${b.id}`, kind: "bill", date: d, title: b.name, sub: Number(b.amount) ? `Bill · $${Number(b.amount).toLocaleString()}` : "Bill", to: "/finance", ref: { kind: "bill", refId: b.id } }); }
+  // Pay later payments (Four, Klarna and the like), one per payment date.
+  for (const l of fin) if (l.type === "loan" && l.subtype === "pay_later" && Array.isArray(l.schedule)) {
+    const n = l.schedule.length;
+    [...l.schedule].sort((x, y) => String(x.date).localeCompare(String(y.date))).forEach((p, i) => {
+      const d = String(p.date || "").slice(0, 10);
+      if (!p.paid && d >= from && d <= to) out.push({ key: `pl-${l.id}-${p.id}`, kind: "bill", date: d, title: l.name, sub: `${l.provider || "Pay later"} ${i + 1} of ${n} · $${Number(p.amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`, to: "/finance?tab=payments" });
+    });
+  }
   for (const t of trips) if (t.start_date) {
     const a = String(t.start_date).slice(0, 10), z = String(t.end_date || t.start_date).slice(0, 10);
     for (const d of days.map(iso)) if (d >= a && d <= z) out.push({ key: `tr-${t.id}-${d}`, kind: "trip", date: d, title: d === a ? `Trip: ${t.title}` : d === z ? `Back from ${t.title}` : t.title, sub: "Trip", to: `/travel?openTrip=${t.id}` });

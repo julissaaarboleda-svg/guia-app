@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { ent } from "@/lib/freshEntities";
-import { Trash2, ChevronDown, ChevronUp, ChevronRight, Pencil, X, MoreHorizontal, Check, Plus } from "lucide-react";
+import { Trash2, ChevronDown, ChevronUp, ChevronRight, Pencil, X, MoreHorizontal, Check, Plus, Receipt, Landmark, CalendarClock, Upload } from "lucide-react";
 import { isPaid, paidPatch, dueInfo, TONE_CLASS, monthKeyOf, billInMonth, isCanceled, monthlyEquivalent, needsReview } from "@/lib/financeHelpers";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
@@ -13,10 +13,15 @@ import BudgetTab from "@/components/finance/BudgetTab";
 import SpendingTab from "@/components/finance/SpendingTab";
 import FinanceSummary from "@/components/finance/FinanceSummary";
 import ImportSheet from "@/components/finance/ImportSheet";
-import LoanDetails, { UpcomingLoans } from "@/components/finance/LoanDetails";
+import LoanDetails from "@/components/finance/LoanDetails";
+import { PaymentsOverview, PayLaterList, PayLaterSheet, Group } from "@/components/finance/Payments";
+import CreditCard from "@/components/finance/CreditCard";
+import { isPayLater, autoPaidPatches, loanOwed, planInfo } from "@/lib/payments";
 
 // Credit now lives as a kind of money goal; the credit assistant is hidden for now.
-const TABS = ["summary", "budget", "bill", "savings_goal", "loan"];
+// Payments holds bills, subscriptions, loans, cards and pay later plans.
+const TABS = ["summary", "budget", "payments", "savings_goal"];
+const OLD_TAB = { bill: "payments", loan: "payments", subscription: "payments", credit_score: "savings_goal" };
 
 const PRESET_CATEGORIES = [
   "Housing", "Utilities", "Groceries", "Dining", "Transportation",
@@ -75,7 +80,8 @@ function RowMenu({ open, onToggle, onClose, children }) {
 const menuBtn = "w-full flex items-center gap-2 text-left px-3 py-2 text-xs hover:bg-secondary";
 
 const ADD_LABELS = { credit_score: "score", savings_goal: "goal", bill: "bill", loan: "loan", subscription: "subscription", budget: "bucket" };
-const TAB_LABELS = { summary: "Summary", credit_score: "Credit", savings_goal: "Money goals", bill: "Bills", loan: "Loans", subscription: "Subscriptions", budget: "Budget", spending: "Spending" };
+const TAB_LABELS = { summary: "Summary", credit_score: "Credit", savings_goal: "Goals", bill: "Bills", loan: "Loans", subscription: "Subscriptions", budget: "Budget", spending: "Spending", payments: "Payments" };
+const KIND_EMPTY = { bill: "bills or subscriptions", loan: "loans or cards", savings_goal: "goals" };
 
 export default function Finance() {
   const [items, setItems] = useState([]);
@@ -101,7 +107,13 @@ export default function Finance() {
   const [trips, setTrips] = useState([]);
   useEffect(() => { ent.Trip.list().then((t) => setTrips(t || [])).catch(() => {}); }, []);
   // Opened from a trip: /finance?tab=savings_goal
-  useEffect(() => { try { const t = new URLSearchParams(window.location.search).get("tab"); if (t && TABS.includes(t)) setActiveTab(t); } catch { /* ignore */ } }, []);
+  useEffect(() => { try { const t0 = new URLSearchParams(window.location.search).get("tab"); const t = OLD_TAB[t0] || t0; if (t && TABS.includes(t)) setActiveTab(t); } catch { /* ignore */ } }, []);
+  const [addKind, setAddKind] = useState("bill");
+  const [plSheet, setPlSheet] = useState(null); // {} for a new plan, or the plan being edited
+  const [addMenu, setAddMenu] = useState(false);
+  const [groups, setGroups] = useState(() => { try { return JSON.parse(localStorage.getItem("guia-pay-groups") || "{}"); } catch { return {}; } });
+  const toggleGroup = (k) => setGroups((g) => { const n = { ...g, [k]: !g[k] }; try { localStorage.setItem("guia-pay-groups", JSON.stringify(n)); } catch { /* private mode */ } return n; });
+  const formTab = activeTab === "payments" ? addKind : activeTab;
   const [scoreVal, setScoreVal] = useState("");
 
   const load = async () => {
@@ -109,7 +121,10 @@ export default function Finance() {
       ent.FinanceItem.list("-created_date"),
       ent.BudgetBucket.list("-created_date"),
     ]);
-    setItems(i);
+    // Pay later payments mark themselves paid once their date passes.
+    const auto = autoPaidPatches(i || []);
+    for (const a of auto) { try { await ent.FinanceItem.update(a.id, { schedule: a.schedule }); } catch { /* try again next time */ } }
+    setItems(auto.length ? i.map((x) => { const a = auto.find((y) => y.id === x.id); return a ? { ...x, schedule: a.schedule } : x; }) : i);
     setBuckets(b);
   };
 
@@ -138,13 +153,16 @@ export default function Finance() {
     }, 0);
 
   const openAdd = (tab = activeTab) => {
-    setForm({ type: tab, subType: "bill", name: "", score: "", target_score: "", bureau: "", current_amount: "", target_amount: "", amount: "", due_date: "", paid: false, monthly_payment: "", total_amount: "", amount_paid: "", billing_cycle: "monthly", renewal_date: "",       is_fixed: false, category: "", customCategory: "", recurrence: "one_time", due_day: "", addToBudget: false, goal_kind: "", trip_id: "", loan_id: "", target_date: "" });
+    if (tab === "pay_later") { setPlSheet({}); return; }
+    if (["bill", "subscription", "loan"].includes(tab)) { setActiveTab("payments"); setAddKind(tab === "subscription" ? "bill" : tab); setGroups((g) => ({ ...g, [tab === "loan" ? "loan" : "bill"]: true })); }
+    setForm({ type: tab, subType: "bill", name: "", score: "", target_score: "", bureau: "", current_amount: "", target_amount: "", amount: "", due_date: "", paid: false, monthly_payment: "", total_amount: "", amount_paid: "", billing_cycle: "monthly", renewal_date: "",       is_fixed: false, category: "", customCategory: "", recurrence: "one_time", due_day: "", addToBudget: false, goal_kind: "", trip_id: "", loan_id: "", target_date: "", ...(tab === "subscription" ? { subType: "subscription" } : {}) });
     setAdding(true);
+    setTimeout(() => { try { document.getElementById("finance-add")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* old browsers */ } }, 50);
   };
 
   const add = async () => {
     if (!form.name) return;
-    let formType = activeTab === "bill" ? (form.subType || "bill") : activeTab;
+    let formType = formTab === "bill" ? (form.subType || "bill") : formTab;
     // Money goals: a credit score goal is a credit_score item (it keeps a score history).
     if (formType === "savings_goal" && form.goal_kind === "credit") formType = "credit_score";
     const data = { type: formType, name: form.name, notes: form.notes || "" };
@@ -248,7 +266,7 @@ export default function Finance() {
     else patch = { type: "savings_goal", subtype: null, target_amount: amt ?? null, current_amount: item.current_amount || 0 };
     await ent.FinanceItem.update(item.id, patch);
     setEditingItemId(null);
-    setActiveTab(kind === "loan" || kind === "credit_card" ? "loan" : kind === "subscription" ? "bill" : kind);
+    setActiveTab(kind === "savings_goal" ? "savings_goal" : "payments");
     load();
   };
 
@@ -327,345 +345,10 @@ export default function Finance() {
     load();
   };
 
-  return (
+  const hasCredit = items.some((i) => i.type === "credit_score");
+  const renderList = (kind, list) => (
     <>
-      <div className="finance-ui max-w-[1200px] 2xl:max-w-[1400px] mx-auto w-full">
-      <PageHeader
-        title="Finance"
-        subtitle="Your financial picture, at a glance."
-        actions={
-          <button onClick={() => setImporting(true)} className="border border-[#A7773F] text-[#A7773F] rounded-full font-heading text-[13px] px-3.5 py-1.5 hover:bg-[#A7773F]/10 transition-colors">
-            Import file
-          </button>
-        }
-      />
-      <div className="p-6 md:p-8 pb-12">
-
-      <ImportSheet open={importing} onClose={() => setImporting(false)} existing={items} statements={statements} onDone={(r) => { if (r?.spending) { setActiveTab("budget"); setBudgetView("spending"); } else setActiveTab("bill"); setSpendKey((k) => k + 1); load(); }} />
-
-      {/* Tabs */}
-      <div className="sticky top-[84px] z-20 bg-background -mx-6 md:-mx-8 px-6 md:px-8 py-2 flex gap-1.5 overflow-x-auto no-scrollbar mb-5">
-        {TABS.map(t => (
-          <button key={t} onClick={() => { setActiveTab(t); if (t === "budget") setBudgetView("budget"); setAdding(false); setEditingItemId(null); }}
-            className={`px-3.5 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap flex-shrink-0 transition-colors ${
-              activeTab === t ? "border border-[#3A352F] bg-[#3A352F] text-[#FAF9F6]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {TAB_LABELS[t]}
-          </button>
-        ))}
-      </div>
-
-      {/* Summary tab */}
-      {activeTab === "summary" && (
-        <FinanceSummary items={items.filter(i => !isCanceled(i))} buckets={buckets} onNavigate={(t0) => { const t = t0 === "credit_score" ? "savings_goal" : t0; if (t === "spending") { setActiveTab("budget"); setBudgetView("spending"); } else { setActiveTab(t); if (t === "budget") setBudgetView("budget"); } setAdding(false); setEditingItemId(null); }} onAddFirst={() => { setActiveTab("bill"); openAdd("bill"); }} />
-      )}
-
-      {/* Budget tab — self-contained */}
-      {activeTab === "budget" && (
-        <>
-          <div className="flex p-1 rounded-full bg-[#ECE7DD] mb-5" role="tablist">
-            {[["budget", "Plan"], ["spending", "Actual spending"]].map(([id, l]) => (
-              <button key={id} role="tab" aria-selected={budgetView === id} onClick={() => setBudgetView(id)}
-                className={`flex-1 py-1.5 rounded-full text-[13px] transition-all ${budgetView === id ? "bg-[#3A352F] text-[#FAF9F6] font-medium" : "text-muted-foreground"}`}>{l}</button>
-            ))}
-          </div>
-          {budgetView === "budget" ? <BudgetTab key={`b${spendKey}`} /> : <SpendingTab key={`s${spendKey}`} items={items.filter(i => !isCanceled(i))} onImport={() => setImporting(true)} />}
-        </>
-      )}
-
-      {/* Add button */}
-      {activeTab !== "budget" && activeTab !== "spending" && activeTab !== "summary" && (
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="font-heading text-[17px] text-foreground">{TAB_LABELS[activeTab]}</h2>
-        {!adding && activeTab !== "credit_score" && (
-          <button onClick={() => openAdd()} className="font-body text-[13px] font-medium text-[#A7773F] px-1 py-1.5 hover:opacity-80 transition-opacity">
-            + New {String(ADD_LABELS[activeTab] || "").toLowerCase()}
-          </button>
-        )}
-      </div>
-      )}
-
-      {/* Add form */}
-      {adding && activeTab !== "budget" && activeTab !== "spending" && (
-        <div className="bg-card border border-border rounded-2xl p-4 mb-4 space-y-3">
-          {activeTab === "credit_score" && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Credit bureau</label>
-                <input autoComplete="off" value={form.bureau || ""} onChange={e => setForm(f => ({ ...f, bureau: e.target.value, name: e.target.value }))} placeholder="e.g., Equifax, TransUnion, Experian"
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Current score</label>
-                  <input autoComplete="off" type="number" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="720"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Target score</label>
-                  <input autoComplete="off" type="number" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="750"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
-                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
-              </div>
-            </>
-          )}
-
-          {activeTab === "savings_goal" && !form.goal_kind && (
-            <div>
-              <p className="font-heading text-[17px] text-foreground mb-2">What's the goal?</p>
-              <div className="bg-card border border-border rounded-2xl divide-y divide-border/60">
-                {[["save", "Save money", "A trip, an emergency fund, a new machine", "#7D8A53"], ["payoff", "Pay off debt", "Pick a card or loan. Progress follows its balance.", "#A77C81"], ["credit", "Credit score", "Your score now, the score you want, and when", "#A7773F"]].map(([k, t, d, c]) => (
-                  <button key={k} type="button" onClick={() => setForm(f => ({ ...f, goal_kind: k }))} className="w-full flex items-center gap-3 px-3.5 py-3 text-left">
-                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: c }} />
-                    <span className="flex-1 min-w-0"><span className="block text-[14.5px] text-foreground">{t}</span><span className="block text-[12px] text-muted-foreground">{d}</span></span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {activeTab === "savings_goal" && form.goal_kind === "payoff" && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Which card or loan?</label>
-                <select value={form.loan_id || ""} onChange={e => { const l = items.find(x => x.id === e.target.value); setForm(f => ({ ...f, loan_id: e.target.value, name: f.name || (l ? `Pay off ${l.name}` : "") })); }}
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors">
-                  <option value="">Choose one</option>
-                  {items.filter(x => x.type === "loan").map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-                </select>
-                {!items.some(x => x.type === "loan") && <p className="text-[11.5px] text-muted-foreground mt-1">Add the card or loan in Loans first.</p>}
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
-                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Pay off the Chase card" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Paid off by (optional)</label>
-                <DateInput value={form.target_date || ""} onChange={e => setForm(f => ({ ...f, target_date: e.target.value }))} className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-              </div>
-            </>
-          )}
-
-          {activeTab === "savings_goal" && form.goal_kind === "credit" && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
-                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Mortgage ready" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Score now</label>
-                  <input autoComplete="off" type="number" inputMode="numeric" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="652" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Target score</label>
-                  <input autoComplete="off" type="number" inputMode="numeric" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="700" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">By (optional)</label>
-                <DateInput value={form.target_date || ""} onChange={e => setForm(f => ({ ...f, target_date: e.target.value }))} className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-              </div>
-            </>
-          )}
-
-          {activeTab === "savings_goal" && form.goal_kind === "save" && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">For a trip? (optional)</label>
-                <select value={form.trip_id || ""} onChange={e => { const t = trips.find(x => x.id === e.target.value); setForm(f => ({ ...f, trip_id: e.target.value, name: f.name || (t ? `${t.title} trip` : ""), target_amount: t?.budget_target ? String(t.budget_target) : f.target_amount, target_date: t?.start_date || f.target_date })); }}
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors">
-                  <option value="">No trip</option>
-                  {trips.filter(t => !t.end_date || t.end_date >= new Date().toISOString().slice(0, 10)).map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
-                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Emergency Fund"
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Amount saved</label>
-                  <input autoComplete="off" type="number" value={form.current_amount || ""} onChange={e => setForm(f => ({ ...f, current_amount: e.target.value }))} placeholder="5000"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Target amount</label>
-                  <input autoComplete="off" type="number" value={form.target_amount || ""} onChange={e => setForm(f => ({ ...f, target_amount: e.target.value }))} placeholder="10000"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
-                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
-              </div>
-            </>
-          )}
-
-          {activeTab === "bill" && (
-            <div className="flex gap-2">
-              <button onClick={() => setForm(f => ({ ...f, subType: "bill" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType !== "subscription" ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-secondary text-muted-foreground"}`}>Bill</button>
-              <button onClick={() => setForm(f => ({ ...f, subType: "subscription" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType === "subscription" ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-secondary text-muted-foreground"}`}>Subscription</button>
-            </div>
-          )}
-
-          {activeTab === "bill" && form.subType !== "subscription" && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Bill name</label>
-                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Electric Bill"
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
-                  <input autoComplete="off" type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="150"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  {form.recurrence && form.recurrence !== "one_time" && form.recurrence !== "yearly" ? (
-                    <>
-                      <label className="block text-xs font-medium text-foreground mb-1">Due day (1-31)</label>
-                      <input autoComplete="off" type="number" min="1" max="31" value={form.due_day || ""} onChange={e => setForm(f => ({ ...f, due_day: e.target.value }))} placeholder="1"
-                        className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                    </>
-                  ) : (
-                    <>
-                      <label className="block text-xs font-medium text-foreground mb-1">{form.recurrence === "yearly" ? "Renews on" : "Due date"}</label>
-                      <DateInput value={form.due_date || ""} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))}
-                        className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                    </>
-                  )}
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Category (optional)</label>
-                <select
-                  value={form.category === "__new__" ? "__new__" : form.category || ""}
-                  onChange={e => setForm(f => ({ ...f, category: e.target.value, customCategory: e.target.value === "__new__" ? (f.customCategory || "") : "" }))}
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring"
-                >
-                  <option value="">None</option>
-                  {PRESET_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  <option value="__new__">+ Add new category...</option>
-                </select>
-                {form.category === "__new__" && (
-                  <input autoComplete="off" value={form.customCategory || ""} onChange={e => setForm(f => ({ ...f, customCategory: e.target.value }))} placeholder="Enter category name" autoFocus
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring mt-2" />
-                )}
-              </div>
-              <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                <input type="checkbox" checked={form.is_fixed || false} onChange={e => setForm(f => ({ ...f, is_fixed: e.target.checked }))} className="rounded" />
-                Fixed expense (auto-feeds budget)
-              </label>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Recurrence</label>
-                <select value={form.recurrence || "one_time"} onChange={e => setForm(f => ({ ...f, recurrence: e.target.value }))}
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring">
-                  {RECURRENCE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </select>
-              </div>
-              {form.recurrence === "one_time" && (
-                <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
-                  <input type="checkbox" checked={form.addToBudget || false} onChange={e => setForm(f => ({ ...f, addToBudget: e.target.checked }))} className="rounded" />
-                  Add to this month's budget
-                </label>
-              )}
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
-                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
-              </div>
-            </>
-          )}
-
-          {activeTab === "loan" && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Loan name</label>
-                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Car Loan"
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Monthly payment</label>
-                  <input autoComplete="off" type="number" value={form.monthly_payment || ""} onChange={e => setForm(f => ({ ...f, monthly_payment: e.target.value }))} placeholder="450"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Total amount</label>
-                  <input autoComplete="off" type="number" value={form.total_amount || ""} onChange={e => setForm(f => ({ ...f, total_amount: e.target.value }))} placeholder="20000"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Amount paid</label>
-                  <input autoComplete="off" type="number" value={form.amount_paid || ""} onChange={e => setForm(f => ({ ...f, amount_paid: e.target.value }))} placeholder="0"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Next due date</label>
-                  <DateInput value={form.due_date || ""} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))}
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
-                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
-              </div>
-            </>
-          )}
-
-          {activeTab === "bill" && form.subType === "subscription" && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Subscription name</label>
-                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Netflix"
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
-                  <input autoComplete="off" type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="15.99"
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">Billing cycle</label>
-                  <select value={form.billing_cycle || "monthly"} onChange={e => setForm(f => ({ ...f, billing_cycle: e.target.value }))}
-                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring">
-                    <option value="weekly">Weekly</option>
-                    <option value="monthly">Monthly</option>
-                    <option value="quarterly">Quarterly</option>
-                    <option value="yearly">Yearly</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Renewal date</label>
-                <DateInput value={form.renewal_date || ""} onChange={e => setForm(f => ({ ...f, renewal_date: e.target.value }))}
-                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
-                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
-              </div>
-            </>
-          )}
-
-          <div className="flex gap-2">
-            <button onClick={add} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">Add {ADD_LABELS[activeTab]}</button>
-            <button onClick={() => setAdding(false)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
-          </div>
-        </div>
-      )}
-
-      {activeTab === "bill" && (() => {
+      {kind === "bill" && (() => {
         const mk = monthKeyOf();
         const monthBills = items.filter((i) => i.type === "bill" && billInMonth(i, mk));
         const total = monthBills.reduce((s, b) => s + (Number(b.amount) || 0), 0);
@@ -683,25 +366,20 @@ export default function Finance() {
         );
       })()}
 
-      {activeTab === "loan" && <UpcomingLoans items={items} />}
 
       {/* Items */}
-      {activeTab !== "budget" && activeTab !== "spending" && activeTab !== "credit_score" && (
-      <div className={`grid grid-cols-1 lg:grid-cols-2 ${activeTab === "bill" ? "gap-2" : "gap-3"} [&>*:only-child]:col-span-full`}>
-        {tabItems.length === 0 && !adding && activeTab !== "summary" && (
-          <div className="text-center py-10 text-muted-foreground bg-card border border-border rounded-2xl">
-            <p className="font-heading text-base text-foreground">No {TAB_LABELS[activeTab].toLowerCase()} yet.</p>
-            <p className="text-xs mt-1 mb-4">Add your first one to get started.</p>
-            <button onClick={() => openAdd()} className="bg-[#3A352F] text-[#FAF9F6] rounded-full font-heading text-[13px] px-4 py-1.5">+ Add {ADD_LABELS[activeTab]}</button>
-          </div>
+      {(
+      <div className={`grid grid-cols-1 lg:grid-cols-2 ${kind === "bill" ? "gap-2" : "gap-3"} [&>*:only-child]:col-span-full`}>
+        {list.length === 0 && !adding && !(kind === "savings_goal" && hasCredit) && (
+          <p className="text-[13px] text-muted-foreground px-1 py-1">No {KIND_EMPTY[kind]} yet.</p>
         )}
 
-        {tabItems.map((item, idx) => {
-          const groupKey = activeTab === "bill" ? (item.type === "subscription" ? "subs" : item.is_fixed ? "fixed" : "variable") : null;
+        {list.map((item, idx) => {
+          const groupKey = kind === "bill" ? (item.type === "subscription" ? "subs" : item.is_fixed ? "fixed" : "variable") : null;
           const isCollapsed = groupKey && collapsed[groupKey];
-          const showFixedHeader = activeTab === "bill" && item.type === "bill" && item.is_fixed && (idx === 0 || !tabItems[idx - 1]?.is_fixed || tabItems[idx - 1]?.type !== "bill");
-          const showVariableHeader = activeTab === "bill" && item.type === "bill" && !item.is_fixed && (idx === 0 || tabItems[idx - 1]?.is_fixed || tabItems[idx - 1]?.type !== "bill");
-          const showSubsHeader = activeTab === "bill" && item.type === "subscription" && (idx === 0 || tabItems[idx - 1]?.type !== "subscription");
+          const showFixedHeader = kind === "bill" && item.type === "bill" && item.is_fixed && (idx === 0 || !list[idx - 1]?.is_fixed || list[idx - 1]?.type !== "bill");
+          const showVariableHeader = kind === "bill" && item.type === "bill" && !item.is_fixed && (idx === 0 || list[idx - 1]?.is_fixed || list[idx - 1]?.type !== "bill");
+          const showSubsHeader = kind === "bill" && item.type === "subscription" && (idx === 0 || list[idx - 1]?.type !== "subscription");
           return (
           <Fragment key={item.id}>
             {showFixedHeader && (
@@ -709,7 +387,7 @@ export default function Finance() {
                 <button type="button" onClick={() => setCollapsed(c => ({ ...c, fixed: !c.fixed }))} className="flex items-center gap-1.5 w-full py-1">
                   {collapsed.fixed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
                   <h3 className="text-[12px] text-muted-foreground">Fixed expenses</h3>
-                  <span className="text-xs text-muted-foreground ml-auto">{tabItems.filter(i => i.type === "bill" && i.is_fixed).length} {tabItems.filter(i => i.type === "bill" && i.is_fixed).length === 1 ? "item" : "items"}</span>
+                  <span className="text-xs text-muted-foreground ml-auto">{list.filter(i => i.type === "bill" && i.is_fixed).length} {list.filter(i => i.type === "bill" && i.is_fixed).length === 1 ? "item" : "items"}</span>
                 </button>
               </div>
             )}
@@ -718,7 +396,7 @@ export default function Finance() {
                 <button type="button" onClick={() => setCollapsed(c => ({ ...c, variable: !c.variable }))} className="flex items-center gap-1.5 w-full py-1">
                   {collapsed.variable ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
                   <h3 className="text-[12px] text-muted-foreground">Variable expenses</h3>
-                  <span className="text-xs text-muted-foreground ml-auto">{tabItems.filter(i => i.type === "bill" && !i.is_fixed).length} {tabItems.filter(i => i.type === "bill" && !i.is_fixed).length === 1 ? "item" : "items"}</span>
+                  <span className="text-xs text-muted-foreground ml-auto">{list.filter(i => i.type === "bill" && !i.is_fixed).length} {list.filter(i => i.type === "bill" && !i.is_fixed).length === 1 ? "item" : "items"}</span>
                 </button>
               </div>
             )}
@@ -968,7 +646,7 @@ export default function Finance() {
                     ? `Renews ${fmtDate(item.renewal_date)}${yearly ? ` · ≈$${Math.round(monthlyEquivalent(item))}/mo` : ""}`
                     : `${(item.billing_cycle || "monthly").replace(/^./, (c) => c.toUpperCase())}${yearly ? ` · ≈$${Math.round(monthlyEquivalent(item))}/mo` : ""}`;
                 return (
-                  <div className="flex items-center gap-3 px-4 py-3">
+                  <div className="flex items-center gap-3 px-4 py-2.5">
                     {isBill && (
                       <button
                         onClick={() => togglePaid(item)}
@@ -980,7 +658,6 @@ export default function Finance() {
                     )}
                     <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openEditItem(item)}>
                       <p className="text-[14.5px] text-foreground truncate">{item.name}
-                        {isBill && item.is_fixed && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-[#F3E8D6] text-[#8A5F27] align-middle">Fixed</span>}
                         {!isBill && needsReview(item) && <span className="ml-2 text-[10px] px-1.5 py-0.5 rounded-full bg-[#F4E6E7] text-[#8F5F65] align-middle">Review</span>}
                       </p>
                       <p className={`text-[11.5px] ${isBill ? TONE_CLASS[due.tone] : "text-muted-foreground"}`}>{subLine}</p>
@@ -1005,7 +682,7 @@ export default function Finance() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    {activeTab === "savings_goal" && (() => {
+                    {kind === "savings_goal" && (() => {
                       const k = item.type === "credit_score" ? ["Credit score", "#A7773F"] : item.goal_kind === "payoff" ? ["Pay off", "#A77C81"] : ["Save", "#7D8A53"];
                       return <p className="text-[12px] font-medium mb-0.5" style={{ color: k[1] }}>{k[0]}</p>;
                     })()}
@@ -1184,7 +861,7 @@ export default function Finance() {
         })}
       </div>
       )}
-      {activeTab === "bill" && items.some(i => i.type === "subscription" && isCanceled(i)) && (() => {
+      {kind === "bill" && items.some(i => i.type === "subscription" && isCanceled(i)) && (() => {
         const canceled = items.filter(i => i.type === "subscription" && isCanceled(i));
         const saved = canceled.reduce((t, x) => t + monthlyEquivalent(x), 0);
         return (
@@ -1213,6 +890,386 @@ export default function Finance() {
           </div>
         );
       })()}
+    </>
+  );
+  return (
+    <>
+      <div className="finance-ui max-w-[1200px] 2xl:max-w-[1400px] mx-auto w-full">
+      <PageHeader
+        title="Finance"
+        actions={
+          <div className="relative">
+            <button onClick={() => setAddMenu((v) => !v)} aria-label="Add or import" aria-expanded={addMenu} className="w-9 h-9 rounded-full border border-border bg-card flex items-center justify-center text-foreground"><Plus className="w-[18px] h-[18px]" strokeWidth={1.6} /></button>
+            {addMenu && (
+              <>
+                <div className="fixed inset-0 z-[89]" onClick={() => setAddMenu(false)} />
+                <div className="absolute right-0 top-11 z-[90] w-56 bg-card border border-border rounded-2xl shadow-lg py-1.5">
+                  {[["bill", "Bill"], ["subscription", "Subscription"], ["loan", "Loan or card"], ["pay_later", "Pay later plan"], ["savings_goal", "Goal"]].map(([k, l]) => (
+                    <button key={k} onClick={() => { setAddMenu(false); if (k === "savings_goal") { setActiveTab("savings_goal"); setEditingItemId(null); openAdd("savings_goal"); } else openAdd(k); }} className="w-full text-left px-4 py-2.5 text-[14px] text-foreground hover:bg-secondary">{l}</button>
+                  ))}
+                  <div className="h-px bg-border my-1" />
+                  <button onClick={() => { setAddMenu(false); setImporting(true); }} className="w-full text-left px-4 py-2.5 text-[14px] text-foreground hover:bg-secondary inline-flex items-center gap-2"><Upload className="w-4 h-4 text-muted-foreground" />Import file</button>
+                </div>
+              </>
+            )}
+          </div>
+        }
+        below={
+          <div className="flex gap-1.5" role="tablist">
+            {TABS.map(t => (
+              <button key={t} role="tab" aria-selected={activeTab === t} onClick={() => { setActiveTab(t); if (t === "budget") setBudgetView("budget"); setAdding(false); setEditingItemId(null); }}
+                className={`flex-1 min-w-0 px-1 py-1.5 rounded-full font-body text-[12.5px] font-medium whitespace-nowrap transition-colors ${
+                  activeTab === t ? "border border-[#3A352F] bg-[#3A352F] text-[#FAF9F6]" : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {TAB_LABELS[t]}
+              </button>
+            ))}
+          </div>
+        }
+      />
+      <div className="p-6 md:p-8 pb-12">
+
+      <ImportSheet open={importing} onClose={() => setImporting(false)} existing={items} statements={statements} onDone={(r) => { if (r?.spending) { setActiveTab("budget"); setBudgetView("spending"); } else setActiveTab("payments"); setSpendKey((k) => k + 1); load(); }} />
+      {plSheet && <PayLaterSheet plan={plSheet.id ? plSheet : null} onClose={() => setPlSheet(null)} onSaved={load} />}
+
+      {/* Summary tab */}
+      {activeTab === "summary" && (
+        <FinanceSummary items={items.filter(i => !isCanceled(i))} buckets={buckets} onNavigate={(t0) => { const t = OLD_TAB[t0] || t0; if (t === "spending") { setActiveTab("budget"); setBudgetView("spending"); } else { setActiveTab(t); if (t === "budget") setBudgetView("budget"); } setAdding(false); setEditingItemId(null); }} onAddFirst={() => { setActiveTab("bill"); openAdd("bill"); }} />
+      )}
+
+      {/* Budget tab — self-contained */}
+      {activeTab === "budget" && (
+        <>
+          <div className="flex p-1 rounded-full bg-[#ECE7DD] mb-5" role="tablist">
+            {[["budget", "Plan"], ["spending", "Actual spending"]].map(([id, l]) => (
+              <button key={id} role="tab" aria-selected={budgetView === id} onClick={() => setBudgetView(id)}
+                className={`flex-1 py-1.5 rounded-full text-[13px] transition-all ${budgetView === id ? "bg-[#3A352F] text-[#FAF9F6] font-medium" : "text-muted-foreground"}`}>{l}</button>
+            ))}
+          </div>
+          {budgetView === "budget" ? <BudgetTab key={`b${spendKey}`} /> : <SpendingTab key={`s${spendKey}`} items={items.filter(i => !isCanceled(i))} onImport={() => setImporting(true)} />}
+        </>
+      )}
+
+      {activeTab === "savings_goal" && !adding && (
+        <div className="flex items-center justify-end -mt-1 mb-3">
+          <button onClick={() => openAdd("savings_goal")} className="font-body text-[13px] font-medium text-[#A7773F] px-1 py-1.5 hover:opacity-80 transition-opacity">+ New goal</button>
+        </div>
+      )}
+
+      {/* Add form */}
+      {adding && (activeTab === "payments" || activeTab === "savings_goal") && (
+        <div id="finance-add" className="bg-card border border-border rounded-2xl p-4 mb-4 space-y-3 scroll-mt-40">
+          {formTab === "credit_score" && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Credit bureau</label>
+                <input autoComplete="off" value={form.bureau || ""} onChange={e => setForm(f => ({ ...f, bureau: e.target.value, name: e.target.value }))} placeholder="e.g., Equifax, TransUnion, Experian"
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Current score</label>
+                  <input autoComplete="off" type="number" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="720"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Target score</label>
+                  <input autoComplete="off" type="number" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="750"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
+                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
+              </div>
+            </>
+          )}
+
+          {formTab === "savings_goal" && !form.goal_kind && (
+            <div>
+              <p className="font-heading text-[17px] text-foreground mb-2">What's the goal?</p>
+              <div className="bg-card border border-border rounded-2xl divide-y divide-border/60">
+                {[["save", "Save money", "A trip, an emergency fund, a new machine", "#7D8A53"], ["payoff", "Pay off debt", "Pick a card or loan. Progress follows its balance.", "#A77C81"], ["credit", "Credit score", "Your score now, the score you want, and when", "#A7773F"]].map(([k, t, d, c]) => (
+                  <button key={k} type="button" onClick={() => setForm(f => ({ ...f, goal_kind: k }))} className="w-full flex items-center gap-3 px-3.5 py-3 text-left">
+                    <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: c }} />
+                    <span className="flex-1 min-w-0"><span className="block text-[14.5px] text-foreground">{t}</span><span className="block text-[12px] text-muted-foreground">{d}</span></span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {formTab === "savings_goal" && form.goal_kind === "payoff" && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Which card or loan?</label>
+                <select value={form.loan_id || ""} onChange={e => { const l = items.find(x => x.id === e.target.value); setForm(f => ({ ...f, loan_id: e.target.value, name: f.name || (l ? `Pay off ${l.name}` : "") })); }}
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors">
+                  <option value="">Choose one</option>
+                  {items.filter(x => x.type === "loan").map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+                </select>
+                {!items.some(x => x.type === "loan") && <p className="text-[11.5px] text-muted-foreground mt-1">Add the card or loan in Loans first.</p>}
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Pay off the Chase card" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Paid off by (optional)</label>
+                <DateInput value={form.target_date || ""} onChange={e => setForm(f => ({ ...f, target_date: e.target.value }))} className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+              </div>
+            </>
+          )}
+
+          {formTab === "savings_goal" && form.goal_kind === "credit" && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Mortgage ready" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Score now</label>
+                  <input autoComplete="off" type="number" inputMode="numeric" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="652" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Target score</label>
+                  <input autoComplete="off" type="number" inputMode="numeric" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="700" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">By (optional)</label>
+                <DateInput value={form.target_date || ""} onChange={e => setForm(f => ({ ...f, target_date: e.target.value }))} className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+              </div>
+            </>
+          )}
+
+          {formTab === "savings_goal" && form.goal_kind === "save" && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">For a trip? (optional)</label>
+                <select value={form.trip_id || ""} onChange={e => { const t = trips.find(x => x.id === e.target.value); setForm(f => ({ ...f, trip_id: e.target.value, name: f.name || (t ? `${t.title} trip` : ""), target_amount: t?.budget_target ? String(t.budget_target) : f.target_amount, target_date: t?.start_date || f.target_date })); }}
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors">
+                  <option value="">No trip</option>
+                  {trips.filter(t => !t.end_date || t.end_date >= new Date().toISOString().slice(0, 10)).map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Emergency Fund"
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Amount saved</label>
+                  <input autoComplete="off" type="number" value={form.current_amount || ""} onChange={e => setForm(f => ({ ...f, current_amount: e.target.value }))} placeholder="5000"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Target amount</label>
+                  <input autoComplete="off" type="number" value={form.target_amount || ""} onChange={e => setForm(f => ({ ...f, target_amount: e.target.value }))} placeholder="10000"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
+                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
+              </div>
+            </>
+          )}
+
+          {formTab === "bill" && (
+            <div className="flex gap-2">
+              <button onClick={() => setForm(f => ({ ...f, subType: "bill" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType !== "subscription" ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-secondary text-muted-foreground"}`}>Bill</button>
+              <button onClick={() => setForm(f => ({ ...f, subType: "subscription" }))} className={`flex-1 py-1.5 text-xs font-medium rounded-full transition-colors ${form.subType === "subscription" ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-secondary text-muted-foreground"}`}>Subscription</button>
+            </div>
+          )}
+
+          {formTab === "bill" && form.subType !== "subscription" && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Bill name</label>
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Electric Bill"
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
+                  <input autoComplete="off" type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="150"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div>
+                  {form.recurrence && form.recurrence !== "one_time" && form.recurrence !== "yearly" ? (
+                    <>
+                      <label className="block text-xs font-medium text-foreground mb-1">Due day (1-31)</label>
+                      <input autoComplete="off" type="number" min="1" max="31" value={form.due_day || ""} onChange={e => setForm(f => ({ ...f, due_day: e.target.value }))} placeholder="1"
+                        className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                    </>
+                  ) : (
+                    <>
+                      <label className="block text-xs font-medium text-foreground mb-1">{form.recurrence === "yearly" ? "Renews on" : "Due date"}</label>
+                      <DateInput value={form.due_date || ""} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))}
+                        className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                    </>
+                  )}
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Category (optional)</label>
+                <select
+                  value={form.category === "__new__" ? "__new__" : form.category || ""}
+                  onChange={e => setForm(f => ({ ...f, category: e.target.value, customCategory: e.target.value === "__new__" ? (f.customCategory || "") : "" }))}
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring"
+                >
+                  <option value="">None</option>
+                  {PRESET_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                  <option value="__new__">+ Add new category...</option>
+                </select>
+                {form.category === "__new__" && (
+                  <input autoComplete="off" value={form.customCategory || ""} onChange={e => setForm(f => ({ ...f, customCategory: e.target.value }))} placeholder="Enter category name" autoFocus
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring mt-2" />
+                )}
+              </div>
+              <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+                <input type="checkbox" checked={form.is_fixed || false} onChange={e => setForm(f => ({ ...f, is_fixed: e.target.checked }))} className="rounded" />
+                Fixed expense (auto-feeds budget)
+              </label>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Recurrence</label>
+                <select value={form.recurrence || "one_time"} onChange={e => setForm(f => ({ ...f, recurrence: e.target.value }))}
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring">
+                  {RECURRENCE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+              {form.recurrence === "one_time" && (
+                <label className="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+                  <input type="checkbox" checked={form.addToBudget || false} onChange={e => setForm(f => ({ ...f, addToBudget: e.target.checked }))} className="rounded" />
+                  Add to this month's budget
+                </label>
+              )}
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
+                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
+              </div>
+            </>
+          )}
+
+          {formTab === "loan" && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Loan name</label>
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Car Loan"
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Monthly payment</label>
+                  <input autoComplete="off" type="number" value={form.monthly_payment || ""} onChange={e => setForm(f => ({ ...f, monthly_payment: e.target.value }))} placeholder="450"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Total amount</label>
+                  <input autoComplete="off" type="number" value={form.total_amount || ""} onChange={e => setForm(f => ({ ...f, total_amount: e.target.value }))} placeholder="20000"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Amount paid</label>
+                  <input autoComplete="off" type="number" value={form.amount_paid || ""} onChange={e => setForm(f => ({ ...f, amount_paid: e.target.value }))} placeholder="0"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Next due date</label>
+                  <DateInput value={form.due_date || ""} onChange={e => setForm(f => ({ ...f, due_date: e.target.value }))}
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
+                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
+              </div>
+            </>
+          )}
+
+          {formTab === "bill" && form.subType === "subscription" && (
+            <>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Subscription name</label>
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Netflix"
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
+                  <input autoComplete="off" type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="15.99"
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-foreground mb-1">Billing cycle</label>
+                  <select value={form.billing_cycle || "monthly"} onChange={e => setForm(f => ({ ...f, billing_cycle: e.target.value }))}
+                    className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring">
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Renewal date</label>
+                <DateInput value={form.renewal_date || ""} onChange={e => setForm(f => ({ ...f, renewal_date: e.target.value }))}
+                  className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-foreground mb-1">Notes (optional)</label>
+                <ReactQuill value={form.notes || ""} onChange={(value) => setForm(f => ({ ...f, notes: value }))} placeholder="Add notes..." className="bg-secondary rounded-lg quill-notes" theme="snow" />
+              </div>
+            </>
+          )}
+
+          <div className="flex gap-2">
+            <button onClick={add} className="flex-1 bg-[#3A352F] text-[#FAF9F6] py-2 rounded-full font-heading text-sm hover:opacity-90 transition-opacity">Add {ADD_LABELS[formTab]}</button>
+            <button onClick={() => setAdding(false)} className="px-4 py-2 text-muted-foreground text-sm hover:text-foreground transition-colors">Cancel</button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "payments" && (() => {
+        const bills = items.filter(i => (i.type === "bill" || i.type === "subscription") && !isCanceled(i))
+          .sort((a, b) => (a.type !== b.type ? (a.type === "bill" ? -1 : 1) : a.type === "bill" ? (b.is_fixed ? 1 : 0) - (a.is_fixed ? 1 : 0) : 0));
+        const loans = items.filter(i => i.type === "loan" && !isPayLater(i));
+        const plans = items.filter(isPayLater);
+        const billsM = bills.reduce((t, b) => t + (b.type === "subscription" ? monthlyEquivalent(b) : b.billing_cycle && b.billing_cycle !== "one_time" ? Number(b.amount) || 0 : 0), 0);
+        const loansOwed = loans.reduce((t, l) => t + Math.max(0, loanOwed(l)), 0);
+        const plLeft = plans.reduce((t, l) => t + planInfo(l).left, 0);
+        const provs = [...new Set(plans.filter((l) => planInfo(l).next).map((l) => l.provider).filter(Boolean))].slice(0, 3).join(", ");
+        const n = (x, w) => `${x} ${w}${x === 1 ? "" : "s"}`;
+        return (
+          <div className="space-y-4">
+            <PaymentsOverview items={items} onChanged={load} />
+            <div className="space-y-2">
+              <Group icon={Receipt} title="Bills and subscriptions" sub={bills.length ? `${bills.length} · about $${Math.round(billsM).toLocaleString()} a month` : "None yet"} open={!!groups.bill} onToggle={() => toggleGroup("bill")} onAdd={() => openAdd("bill")}>
+                {renderList("bill", bills)}
+              </Group>
+              <Group icon={Landmark} title="Loans and cards" sub={loans.length ? `${loans.length} · $${Math.round(loansOwed).toLocaleString()} owed` : "None yet"} open={!!groups.loan} onToggle={() => toggleGroup("loan")} onAdd={() => openAdd("loan")}>
+                {renderList("loan", loans)}
+              </Group>
+              <Group icon={CalendarClock} title="Pay later" sub={plans.length ? `${n(plans.filter((l) => planInfo(l).next).length, "plan")} · $${plLeft.toLocaleString(undefined, { maximumFractionDigits: 2 })} left${provs ? ` · ${provs}` : ""}` : "Four, Klarna, Afterpay and more"} open={!!groups.pay_later} onToggle={() => toggleGroup("pay_later")} onAdd={() => setPlSheet({})}>
+                <PayLaterList items={items} onEdit={(l) => setPlSheet(l)} />
+              </Group>
+            </div>
+          </div>
+        );
+      })()}
+
+      {activeTab === "savings_goal" && (
+        <div className="space-y-3">
+          {hasCredit && <CreditCard items={items.filter(i => i.type === "credit_score")} onChange={load} onEdit={openEditItem} onDelete={(c) => { if (confirm(`Delete ${c.name}?`)) remove(c.id); }} editingId={editingItemId} />}
+          {renderList("savings_goal", items.filter(i => i.type === "savings_goal" || (i.type === "credit_score" && editingItemId === i.id)))}
+        </div>
+      )}
     </div>
     </div>
     </>

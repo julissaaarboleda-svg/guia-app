@@ -13,21 +13,21 @@ const FIELD = "bg-background border border-border rounded-lg px-2 py-1.5 text-[1
 // Lists the purchases behind a month (or one place in it) and lets each one be edited or removed.
 // Statements saved with their purchases are edited purchase by purchase. Older statements only kept
 // totals per place, so those are edited as "n purchases · $total".
-export default function PurchasesSheet({ statements, monthKey, merchant, categories = [], onClose, onSaved }) {
+export default function PurchasesSheet({ statements, monthKey, merchant, category, categories = [], onClose, onSaved }) {
   const [editing, setEditing] = useState(null); // { sid, idx } or { sid, agg: name }
   const [form, setForm] = useState({});
   const [busy, setBusy] = useState(false);
-  const match = (name) => !merchant || mkey(name) === mkey(merchant);
+  const match = (name, c) => (!merchant || mkey(name) === mkey(merchant)) && (!category || mkey(c || "Other") === mkey(category));
 
   const groups = statements.map((s) => {
     const m = s.months?.[monthKey];
     if (!m) return null;
     if (Array.isArray(s.rows)) {
-      const rows = s.rows.map((r, idx) => ({ ...r, idx })).filter((r) => monthOf(r.d) === monthKey && match(r.m))
+      const rows = s.rows.map((r, idx) => ({ ...r, idx })).filter((r) => monthOf(r.d) === monthKey && match(r.m, r.c))
         .sort((a, b) => String(b.d).localeCompare(String(a.d)));
       return rows.length ? { s, rows } : null;
     }
-    const aggs = (m.merchants || []).filter((e) => match(e.name));
+    const aggs = (m.merchants || []).filter((e) => match(e.name, e.c));
     return aggs.length ? { s, aggs } : null;
   }).filter(Boolean);
 
@@ -64,10 +64,10 @@ export default function PurchasesSheet({ statements, monthKey, merchant, categor
     <div className="fixed inset-0 z-[80] flex items-end md:items-center justify-center bg-black/30" onClick={onClose}>
       <div className="bg-background w-full md:max-w-lg rounded-t-3xl md:rounded-3xl max-h-[88vh] overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between mb-1">
-          <h3 className="font-heading text-[20px] text-foreground">{merchant || "All purchases"} <span className="text-muted-foreground text-[15px]">· {label}</span></h3>
+          <h3 className="font-heading text-[20px] text-foreground">{merchant || (category ? `In ${category}` : "All purchases")} <span className="text-muted-foreground text-[15px]">· {label}</span></h3>
           <button onClick={onClose} aria-label="Close" className="p-1 text-muted-foreground"><X className="w-5 h-5" strokeWidth={1.5} /></button>
         </div>
-        <p className="text-[12.5px] text-muted-foreground mb-3">Tap a purchase to change it, or remove one that was counted twice.</p>
+        <p className="text-[12.5px] text-muted-foreground mb-3">{category ? "Tap a purchase and give it a category so it lands in the right bucket." : "Tap a purchase to change it, or remove one that was counted twice."}</p>
         <datalist id="spend-cats">{categories.map((c) => <option key={c} value={c} />)}</datalist>
         {groups.length === 0 && <p className="text-sm text-muted-foreground py-6 text-center">No purchases here.</p>}
         {groups.map(({ s, rows, aggs }) => (

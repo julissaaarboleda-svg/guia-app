@@ -73,6 +73,22 @@ Rules:
 - Never include account numbers or personal identifiers.
 - If there is no schedule, return {"payments": [], "payoff_amount": null}.`;
 
+const PAYLATER_PROMPT = `Read the attached screenshot from a buy now, pay later app (for example Four, Klarna, Afterpay, Affirm, Zip or Sezzle). It lists orders that are being paid in installments.
+
+Return ONLY JSON in this exact shape:
+{
+  "plans": [ { "store": string, "provider": string or null, "total": number, "remaining": number or null, "payments_made": number or null, "payments_total": number or null, "order_date": "YYYY-MM-DD" or null, "next_date": "YYYY-MM-DD" or null } ]
+}
+
+Rules:
+- One entry per active order. Skip orders shown as completed, refunded or in history.
+- "store" is the shop the order is from. "total" is the order total.
+- A progress mark like "2/4" means payments_made 2 and payments_total 4.
+- provider: the app's name only if it is shown or obvious from the screen; otherwise null.
+- Dates without a year are in the current year (${new Date().getFullYear()}) unless that would put them more than a month in the future, then use the previous year. Only set next_date if a next payment date is shown.
+- Never include order IDs, card numbers, account numbers or personal identifiers.
+- If nothing is found, return {"plans": []}.`;
+
 const BUSINESS_PROMPT = `You are helping a small business owner log their business activity. Read the attached business bank or card statement (or a list of transactions) and return each transaction worth logging.
 
 Return ONLY JSON in this exact shape:
@@ -263,7 +279,7 @@ const handler = async (event, context) => {
     const existingList = (Array.isArray(existing) ? existing : []).slice(0, 80)
       .map((e) => `- ${String(e.name || "").slice(0, 60)} (${e.type}, ${e.amount != null ? "$" + e.amount : "no amount"})`).join("\n");
     const partNote = mode === "credit" && Number(parts) > 1 ? `\n\nThese are pages from part ${Number(part) + 1} of ${Number(parts)} of a longer document. Extract only what appears on these pages; leave fields empty when they aren't shown here.` : "";
-    const promptText = mode === "credit" ? CREDIT_PROMPT + partNote : mode === "routine" ? ROUTINE_PROMPT : mode === "spending" ? SPENDING_PROMPT : mode === "schedule" ? SCHEDULE_PROMPT : mode === "business" ? BUSINESS_PROMPT : mode === "career" ? CAREER_PROMPT : PROMPT + `\n\nEXISTING ITEMS:\n${existingList || "(none)"}`;
+    const promptText = mode === "credit" ? CREDIT_PROMPT + partNote : mode === "routine" ? ROUTINE_PROMPT : mode === "spending" ? SPENDING_PROMPT : mode === "schedule" ? SCHEDULE_PROMPT : mode === "paylater" ? PAYLATER_PROMPT : mode === "business" ? BUSINESS_PROMPT : mode === "career" ? CAREER_PROMPT : PROMPT + `\n\nEXISTING ITEMS:\n${existingList || "(none)"}`;
     const docText = isText ? `\n\nDocument (${filename || "text"}):\n` + bytes.toString("utf8").slice(0, 120000) : "";
 
     let rawText;
@@ -322,6 +338,18 @@ const handler = async (event, context) => {
         .filter((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.date) && Number.isFinite(p.amount) && p.amount > 0);
       const payoff = Number(parsed.payoff_amount);
       return reply(200, { payments, payoff_amount: Number.isFinite(payoff) && payoff > 0 ? payoff : null });
+    }
+    if (mode === "paylater") {
+      if (!parsed || !Array.isArray(parsed.plans)) return reply(502, { error: "The screenshot was read, but no plans could be found in it." });
+      const iso = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v || "").trim()) ? String(v).trim() : null);
+      const num = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.round(Number(v) * 100) / 100 : null);
+      const plans = parsed.plans.slice(0, 30).map((p) => ({
+        store: String(p.store || "").trim().slice(0, 60), provider: p.provider ? String(p.provider).trim().slice(0, 30) : null,
+        total: num(p.total), remaining: num(p.remaining), payments_made: Number.isInteger(Number(p.payments_made)) ? Number(p.payments_made) : null,
+        payments_total: Number.isInteger(Number(p.payments_total)) && Number(p.payments_total) > 0 ? Math.min(48, Number(p.payments_total)) : null,
+        order_date: iso(p.order_date), next_date: iso(p.next_date),
+      })).filter((p) => p.store && p.total);
+      return reply(200, { plans });
     }
     if (mode === "credit") {
       if (!parsed || typeof parsed !== "object") return reply(502, { error: "The file was read, but it didn't look like a credit document. Try a clearer copy." });

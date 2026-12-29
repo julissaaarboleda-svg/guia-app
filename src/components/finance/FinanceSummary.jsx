@@ -1,16 +1,17 @@
 import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { ent } from "@/lib/freshEntities";
-import { isPaid, dueInfo, TONE_CLASS, monthlyEquivalent, billInMonth } from "@/lib/financeHelpers";
+import { isPaid, dueInfo, monthlyEquivalent, billInMonth } from "@/lib/financeHelpers";
 import { monthView, monthsWithData } from "@/lib/spending";
 import { overview as creditOverview } from "@/lib/credit";
+import { isPayLater, loanOwed, allPayments, dueLabel } from "@/lib/payments";
 import { Receipt, ShoppingBag, PiggyBank, Landmark, TrendingUp, Sparkles, Lightbulb, Banknote, ChevronRight, ChevronDown, ArrowRight, Wallet } from "lucide-react";
 
 function monthKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-const TABS_OK = ["credit_score", "bill", "budget", "savings_goal", "loan", "spending"];
+const TABS_OK = ["credit_score", "bill", "budget", "savings_goal", "loan", "spending", "payments"];
 const fmt = (n) => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
 
 export default function FinanceSummary({ items, buckets, onNavigate, onAddFirst }) {
@@ -67,7 +68,9 @@ export default function FinanceSummary({ items, buckets, onNavigate, onAddFirst 
   const savingsCurrent = savings.reduce((s, g) => s + (g.current_amount || 0), 0);
   const savingsTarget = savings.reduce((s, g) => s + (g.target_amount || 0), 0);
 
-  const loans = items.filter(i => i.type === "loan");
+  const allLoans = items.filter(i => i.type === "loan");
+  // Pay later plans count toward what you owe, but have no payoff quote to compare.
+  const loans = allLoans.filter(i => !isPayLater(i));
   const loanLines = loans.map(l => {
     const unpaid = (l.schedule || []).filter(p => !p.paid).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const left = unpaid.reduce((t, p) => t + Number(p.amount || 0), 0);
@@ -89,7 +92,7 @@ export default function FinanceSummary({ items, buckets, onNavigate, onAddFirst 
     return { id: l.id, name: l.name, payoff, left, save: left - payoff, count: unpaid.length, monthly: Number(unpaid[0].amount) || 0 };
   }).filter(Boolean).sort((a, b) => b.save - a.save);
   const payoffMissing = loans.filter((l) => l.payoff_amount == null || l.payoff_amount === "" || !(l.schedule || []).some((p) => !p.paid)).map((l) => l.name);
-  const loansOutstanding = loans.reduce((s, l) => s + (l.payoff_amount != null ? Number(l.payoff_amount) : (l.total_amount || 0) - (l.amount_paid || 0)), 0);
+  const loansOutstanding = allLoans.reduce((s, l) => s + Math.max(0, loanOwed(l)), 0);
 
   const credit = items.filter(i => i.type === "credit_score");
   const topScore = credit.reduce((max, c) => Math.max(max, c.score || 0), 0);
@@ -99,11 +102,11 @@ export default function FinanceSummary({ items, buckets, onNavigate, onAddFirst 
   const budgetUtil = totalAllocated > 0 ? Math.min((totalSpent / totalAllocated) * 100, 100) : 0;
 
   const stats = [
-    { tab: "bill", label: "Bills due", value: unpaidBills.length > 0 ? fmt(billsTotal) : "$0", Icon: Receipt },
+    { tab: "payments", label: "Bills due", value: unpaidBills.length > 0 ? fmt(billsTotal) : "$0", Icon: Receipt },
     { tab: "budget", label: "Income", value: income > 0 ? fmt(income) : "—", Icon: Banknote },
     { tab: "spending", label: "Spending", value: moneyView ? fmt(moneyView.total) : "—", Icon: ShoppingBag },
     { tab: "savings_goal", label: "Savings", value: savings.length > 0 ? fmt(savingsCurrent) : "—", Icon: PiggyBank },
-    { tab: "loan", label: "Debt", value: loans.length > 0 ? fmt(loansOutstanding) : "—", Icon: Landmark },
+    { tab: "payments", label: "Debt", value: allLoans.length > 0 ? fmt(loansOutstanding) : "—", Icon: Landmark },
     { tab: "credit_score", label: "Credit", value: topScore > 0 ? topScore : "—", Icon: TrendingUp },
   ];
 
@@ -258,6 +261,30 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
         </div>
       )}
 
+      {(() => {
+        const list = allPayments(items, 14).slice(0, 5);
+        if (!list.length) return null;
+        return (
+        <div className="bg-card border border-border rounded-2xl p-4 mb-3">
+          <div className="flex items-center justify-between mb-2.5">
+            <h3 className="font-heading text-[17px] text-foreground">Still due</h3>
+            <button onClick={() => onNavigate("payments")} className="text-xs text-[#A7773F]">Payments ›</button>
+          </div>
+          <div className="divide-y divide-border/50">
+            {list.map((r) => (
+              <div key={r.key} className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-sm text-foreground truncate">{r.name}</p>
+                  <p className={`text-[11px] ${r.overdue ? "text-[#8F5F65]" : "text-muted-foreground"}`}>{dueLabel(r)}{r.sub && r.sub !== "bill" ? ` · ${r.sub}` : ""}</p>
+                </div>
+                <span className="font-heading text-sm text-foreground flex-shrink-0">${Number(r.amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        );
+      })()}
+
       {/* AI insights */}
       <div className="bg-secondary/60 border border-border rounded-2xl p-4 mb-3">
         <div className="flex items-center justify-between mb-3">
@@ -326,37 +353,6 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
 
       </div>
 
-      {(() => {
-        const rows = [
-          ...items.filter(i => i.type === "bill" && !(i.billing_cycle === "yearly" && (!i.due_date || (dueInfo(i).date - new Date()) / 86400000 > 45))).map(b => ({ id: b.id, name: b.name, amount: b.amount, info: dueInfo(b) })),
-          ...items.filter(i => i.type === "subscription" && i.renewal_date).map(sub => {
-            const d = new Date(`${sub.renewal_date}T00:00:00`); d.setHours(0, 0, 0, 0);
-            const days = Math.round((d - new Date(new Date().setHours(0, 0, 0, 0))) / 86400000);
-            return { id: sub.id, name: `${sub.name} (renews)`, amount: sub.amount, info: { date: d, days, tone: days <= 3 ? "soon" : "normal", label: `Renews ${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} · in ${days} day${days === 1 ? "" : "s"}` }, onlyUpcoming: days >= 0 && days <= 14 };
-          }).filter(r => r.onlyUpcoming),
-        ];
-        const list = rows.sort((a, b) => (a.info.tone === "paid") - (b.info.tone === "paid") || (a.info.date || 0) - (b.info.date || 0)).slice(0, 6);
-        if (!list.length) return null;
-        return (
-        <div className="bg-card border border-border rounded-2xl p-4 mb-3">
-          <div className="flex items-center justify-between mb-2.5">
-            <h3 className="font-heading text-[17px] text-foreground">Due next</h3>
-            <button onClick={() => onNavigate("bill")} className="text-xs text-[#A7773F]">View all</button>
-          </div>
-          <div className="divide-y divide-border/50">
-            {list.map((r) => (
-              <div key={r.id} className="flex items-center justify-between gap-3 py-2">
-                <div className="min-w-0">
-                  <p className="text-sm text-foreground truncate">{r.name}</p>
-                  <p className={`text-[11px] ${TONE_CLASS[r.info.tone]}`}>{r.info.label}</p>
-                </div>
-                <span className="font-heading text-sm text-foreground flex-shrink-0">{fmt(r.amount)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        );
-      })()}
       </div>
 
       {items.length === 0 && buckets.length === 0 && (

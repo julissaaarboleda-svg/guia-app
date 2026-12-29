@@ -3,7 +3,8 @@ import { useState, useEffect, useRef } from "react";
 import { ent } from "@/lib/freshEntities";
 import { ChevronLeft, ChevronRight, ChevronDown, Pencil, Trash2, X } from "lucide-react";
 import BudgetChart from "@/components/finance/BudgetChart";
-import { monthView, monthsWithData, throughLabel } from "@/lib/spending";
+import { monthView, monthsWithData, throughLabel, monthOf } from "@/lib/spending";
+import PurchasesSheet from "@/components/finance/PurchasesSheet";
 
 const nk = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -20,6 +21,7 @@ const PRESET_CATEGORIES = [
   "Insurance", "Healthcare", "Personal", "Entertainment",
   "Savings", "Debt", "Subscriptions", "Education", "Gifts", "Other"
 ];
+const CATEGORIES = [...PRESET_CATEGORIES.slice(0, -1), "Shopping", "Other"];
 
 export default function BudgetTab() {
   const [monthDate, setMonthDate] = useState(new Date());
@@ -36,6 +38,8 @@ export default function BudgetTab() {
   const [spendTo, setSpendTo] = useState(null);
   const jumped = useRef(false);
   const [showedLatest, setShowedLatest] = useState(false);
+  const [statements, setStatements] = useState([]);
+  const [sorting, setSorting] = useState(false);
 
   const mk = monthKey(monthDate);
 
@@ -53,14 +57,12 @@ export default function BudgetTab() {
       jumped.current = true;
       const ms = monthsWithData(allStatements || []);
       const last = ms[ms.length - 1];
-      if (last && !ms.includes(mk) && last < mk) {
-        const [yy, mm] = last.split("-").map(Number);
-        setShowedLatest(true);
-        setMonthDate(new Date(yy, mm - 1, 1));
-        return;
-      }
+      // Open on this month; if its statement isn't in yet, offer the latest month that has one.
+      if (last && !ms.includes(mk) && last < mk) setShowedLatest(last);
+
     }
     const view = monthView(allStatements || [], mk);
+    setStatements(allStatements || []);
     // A bucket with no amount typed in takes its "spent" from the matching statement category.
     const manualBuckets = allBuckets.filter(b => b.month === mk).map(b => {
       if (!view || b.spent_manual || Number(b.spent_amount) > 0) return b;
@@ -267,7 +269,7 @@ export default function BudgetTab() {
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">{Math.round(pct)}% used</span>
-              <span className={`text-xs ${left < 0 ? "text-destructive" : "text-[#A7773F]"}`}>{left < 0 ? `${fmt(-left)} over` : `${fmt(left)} left`}</span>
+              <span className={`text-xs ${left < 0 ? "text-[#8F5F65]" : "text-[#A7773F]"}`}>{left < 0 ? `${fmt(-left)} over` : `${fmt(left)} left`}</span>
             </div>
           </>
         )}
@@ -279,7 +281,7 @@ export default function BudgetTab() {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="font-heading text-[17px] text-foreground">Budget</h2>
-        <button onClick={openAdd} className="bg-[#3A352F] text-[#FAF9F6] rounded-full font-heading text-[13px] px-4 py-1.5 hover:opacity-90 transition-opacity">+ Add bucket</button>
+        <button onClick={openAdd} className="font-body text-[13px] font-medium text-[#A7773F] px-1 py-1.5 hover:opacity-80 transition-opacity">+ Add bucket</button>
       </div>
 
       {/* Month navigator */}
@@ -293,7 +295,11 @@ export default function BudgetTab() {
         </button>
       </div>
 
-      {showedLatest && <p className="text-[12px] text-muted-foreground text-center -mt-2">Showing your latest statement month. Use the arrows for other months.</p>}
+      {showedLatest && mk > showedLatest && (() => {
+        const [yy, mm] = showedLatest.split("-").map(Number);
+        const d = new Date(yy, mm - 1, 1);
+        return <p className="text-[12px] text-muted-foreground text-center -mt-2">No {formatMonth(monthDate).split(" ")[0]} statement yet. <button onClick={() => { setShowedLatest(false); setMonthDate(d); }} className="text-[#A7773F]">See {d.toLocaleDateString("en-US", { month: "long" })} ›</button></p>;
+      })()}
 
       {/* Income + allocation */}
       <div className="bg-card border border-border rounded-2xl p-4">
@@ -318,9 +324,9 @@ export default function BudgetTab() {
         </div>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span><span className="font-heading text-sm text-foreground">{fmt(allocated)}</span> allocated</span>
-          <span><span className={`font-heading text-sm ${remaining < 0 ? "text-destructive" : "text-foreground"}`}>{fmt(Math.abs(remaining))}</span> {remaining < 0 ? "over" : "left"}</span>
+          <span><span className={`font-heading text-sm ${remaining < 0 ? "text-[#8F5F65]" : "text-foreground"}`}>{fmt(Math.abs(remaining))}</span> {remaining < 0 ? "over" : "left"}</span>
         </div>
-        {fixedAllocated > 0 && <p className="text-xs text-muted-foreground mt-1">incl. {fmt(fixedAllocated)} fixed</p>}
+        {fixedAllocated > 0 && <p className="text-xs text-muted-foreground mt-1">incl. {fmt(fixedAllocated)} in bills and loans</p>}
       </div>
 
       {/* Chart */}
@@ -331,7 +337,7 @@ export default function BudgetTab() {
         <div>
           <button type="button" onClick={() => setFixedCollapsed(c => !c)} className="flex items-center gap-1.5 w-full mb-2">
             {fixedCollapsed ? <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
-            <h3 className="text-[12px] text-muted-foreground">Fixed expenses</h3>
+            <h3 className="text-[12px] text-muted-foreground">Bills and loans</h3>
             <span className="text-xs text-muted-foreground ml-auto">{fmt(fixedAllocated)}</span>
           </button>
           {!fixedCollapsed && (
@@ -366,6 +372,22 @@ export default function BudgetTab() {
           )}
         </div>
       )}
+
+      {(() => {
+        const other = stmtBuckets.find((b) => nk(b.name) === nk("Other"));
+        if (!other || !(other.allocated_amount > 0)) return null;
+        const n = statements.reduce((t, s) => t + (Array.isArray(s.rows) ? s.rows.filter((r) => monthOf(r.d) === mk && nk(r.c || "Other") === nk("Other")).length : 0), 0);
+        return (
+          <div className="bg-card border border-border rounded-2xl px-4 py-3 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="text-[14px] text-foreground">{fmt(other.allocated_amount)} is in Other</p>
+              <p className="text-[11.5px] text-muted-foreground">{n ? `${n} purchase${n === 1 ? "" : "s"} not sorted yet` : "Purchases that didn't fit a category"}</p>
+            </div>
+            <button onClick={() => setSorting(true)} className="text-[12.5px] px-3.5 py-1.5 rounded-full border border-border text-foreground flex-shrink-0">Sort these</button>
+          </div>
+        );
+      })()}
+      {sorting && <PurchasesSheet statements={statements} monthKey={mk} category="Other" categories={CATEGORIES} onClose={() => setSorting(false)} onSaved={load} />}
 
       {/* Variable expenses */}
       {variableBuckets.length > 0 && (
