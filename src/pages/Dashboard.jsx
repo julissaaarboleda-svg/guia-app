@@ -21,6 +21,7 @@ import { activeFocus, pickIsDone, goalStepOf } from "@/lib/weekly";
 import { loadSocial, socialCache } from "@/lib/social";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
 import FriendAlerts from "@/components/home/FriendAlerts";
+import { YearResetBanner, YearResetSheet, resetYear } from "@/components/home/YearReset";
 import WeekStrip from "@/components/home/WeekStrip";
 import { whatsNewUnseen, markWhatsNewSeen, headline } from "@/lib/whatsNew";
 import RingsCustomizer from "@/components/home/RingsCustomizer";
@@ -62,6 +63,11 @@ export default function Dashboard() {
   const [capture, setCapture] = useState(null); // "voice" | "type" | null
   const [captureMsg, setCaptureMsg] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  // New year reset (Dec 26 – Jan 15). "Not now" hides it until tomorrow.
+  const resetY = resetYear();
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetHidden, setResetHidden] = useState(() => { try { return !!resetY && localStorage.getItem(`guia-year-reset-hide-${resetY}`) === new Date().toDateString(); } catch { return false; } });
+  const resetStarted = (() => { try { const d = JSON.parse(localStorage.getItem(`guia-year-reset-${resetY}`) || "null"); return !!d && (d.step > 0 || d.proud || d.leave || d.carry); } catch { return false; } })();
   // The weekly pop-up saves new picks; show them right away.
   useEffect(() => {
     const on = (e) => setPrefs((p) => ({ ...(p || {}), ...(e.detail || {}) }));
@@ -392,6 +398,7 @@ export default function Dashboard() {
     <div className="px-6 md:px-10 lg:px-12 pb-5 md:pb-7 max-w-[1180px] 2xl:max-w-[1400px] mx-auto w-full space-y-4" style={{ paddingTop: "1.25rem" }}>
 
       <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} onCapture={setCapture} />
+      {prefs?.monthly_word && <p className="-mt-2 mb-3 text-[13px] text-muted-foreground"><span className="tracking-[0.14em] uppercase text-[10.5px] mr-1.5">{prefs.year_word_year || now.getFullYear()}</span><span className="font-heading italic text-[16px] text-foreground">“{prefs.monthly_word}”</span></p>}
       {loaded && !capture && <SpotlightTour id="capture-2" ready />}
       {capture && <QuickCapture mode={capture} onClose={() => setCapture(null)} onSaved={(msg) => { setCaptureMsg(msg); setRefreshKey((k) => k + 1); setTimeout(() => setCaptureMsg(""), 4500); }} />}
       {captureMsg && (
@@ -407,6 +414,11 @@ export default function Dashboard() {
         </div>
       )}
       {wnOpen && <WhatsNewSheet releases={[wnOpen]} onClose={() => setWnOpen(null)} />}
+      {resetY && prefs && !prefs.year_reset?.[resetY]?.done && !resetHidden && (
+        <YearResetBanner year={resetY} started={resetStarted} onOpen={() => setResetOpen(true)}
+          onHide={() => { setResetHidden(true); try { localStorage.setItem(`guia-year-reset-hide-${resetY}`, new Date().toDateString()); } catch { /* */ } }} />
+      )}
+      {resetOpen && <YearResetSheet year={resetY} prefs={prefs} onClose={() => setResetOpen(false)} onDone={(n) => { setResetOpen(false); setCaptureMsg(`Your ${resetY} is set: ${n} goals in Plan, and your reflection is in Notes.`); }} />}
       <FriendAlerts social={social} />
       {aiPlan?.plan === "trial" && aiPlan.trialDaysLeft != null && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
         <button onClick={() => openUpgrade()} className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-card border border-border/60 text-muted-foreground"}`}>

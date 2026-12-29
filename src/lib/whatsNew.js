@@ -7,6 +7,13 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-29.2",
+    date: "Dec 29",
+    items: [
+      { icon: "sparkles", title: "Your new year reset", body: "Look back at your year, pick a phrase for the next one, and start it with three goals. It's on Home until Jan 15, and your reflection is saved in Notes." },
+    ],
+  },
+  {
     id: "2026-12-29.1",
     date: "Dec 29",
     items: [
