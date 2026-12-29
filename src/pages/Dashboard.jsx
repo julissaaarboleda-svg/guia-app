@@ -397,14 +397,8 @@ export default function Dashboard() {
   return (
     <div className="px-6 md:px-10 lg:px-12 pb-5 md:pb-7 max-w-[1180px] 2xl:max-w-[1400px] mx-auto w-full space-y-4" style={{ paddingTop: "1.25rem" }}>
 
-      <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} onCapture={setCapture} />
-      {String(prefs?.monthly_word || "").trim() && (
-        <p className="-mt-3 mb-4 flex items-baseline gap-2">
-          <span className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground">{prefs.year_word_year || now.getFullYear()}</span>
-          <span className="w-4 h-px bg-[#C6B3A2] self-center" aria-hidden="true" />
-          <span className="font-heading italic text-[17px] text-[#8F7E74]">{String(prefs.monthly_word).trim()}</span>
-        </p>
-      )}
+      <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} onCapture={setCapture}
+        phrase={String(prefs?.monthly_word || "").trim()} phraseYear={prefs?.year_word_year || now.getFullYear()} />
       {loaded && !capture && <SpotlightTour id="capture-2" ready />}
       {capture && <QuickCapture mode={capture} onClose={() => setCapture(null)} onSaved={(msg) => { setCaptureMsg(msg); setRefreshKey((k) => k + 1); setTimeout(() => setCaptureMsg(""), 4500); }} />}
       {captureMsg && (
