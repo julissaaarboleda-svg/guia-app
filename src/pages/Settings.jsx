@@ -220,7 +220,7 @@ export default function Settings() {
     const data = {
       display_name: name.trim(),
       tagline,
-      monthly_word: word,
+      monthly_word: word.trim(),
       monthly_intention: intention,
       avatar_color: avatarColor,
       enabled_sections: Array.from(selected),
