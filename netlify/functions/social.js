@@ -760,7 +760,7 @@ exports.handler = async (event, context) => {
           t.done = false;
           t.assignee = owner && body.assignee && people().includes(body.assignee) ? body.assignee : null;
           t.due = /^\d{4}-\d{2}-\d{2}$/.test(body.due || "") ? body.due : null;
-          if (t.assignee && t.assignee !== me && !t.assignee.startsWith("o:")) await notify(t.assignee, "plans", { title: `${mine.first} asked you to: ${text}`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/calendar", tag: `todo-${t.id}` });
+          if (t.assignee && t.assignee !== me && !t.assignee.startsWith("o:")) await notify(t.assignee, "plans", { title: `${mine.first} asked you to: ${text}`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/goals", tag: `todo-${t.id}` });
         }
         list.push(t);
       } else if (op === "todoDone") {
@@ -772,7 +772,7 @@ exports.handler = async (event, context) => {
         if (!owner) return json(403, { error: "Only the host can change this" });
         if (body.assignee !== undefined) {
           const a = body.assignee && people().includes(body.assignee) ? body.assignee : null;
-          if (a && a !== t.assignee && a !== me && !a.startsWith("o:")) await notify(a, "plans", { title: `${mine.first} asked you to: ${t.text}`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/calendar", tag: `todo-${t.id}` });
+          if (a && a !== t.assignee && a !== me && !a.startsWith("o:")) await notify(a, "plans", { title: `${mine.first} asked you to: ${t.text}`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/goals", tag: `todo-${t.id}` });
           t.assignee = a;
         }
         if (body.due !== undefined) t.due = /^\d{4}-\d{2}-\d{2}$/.test(body.due || "") ? body.due : null;

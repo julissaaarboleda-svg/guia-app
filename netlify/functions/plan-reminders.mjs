@@ -26,13 +26,31 @@ export default async () => {
       if (!idx || idx.closed) continue;
       sent += await push.sendPush(store, p.id, "reminders", {
         title: "Tomorrow",
-        body: `${plan.place.name}${plan.time ? ` at ${plan.time}` : ""}${p.others.length ? ` with ${names(p.others)}` : ""}.`,
+        body: `${plan.title || plan.place.name}${plan.time ? ` at ${plan.time}` : ""}${p.others.length ? ` with ${names(p.others)}` : ""}.`,
         url: "/places?places=plans", tag: `plan-${plan.id}`,
       });
     }
     await store.setJSON(b.key, { ...plan, reminded: tomorrow });
   }
   console.log(`plan reminders for ${tomorrow}: ${sent} sent`);
+
+  // To-dos on plans that are due today: to whoever it's assigned to
+  // (or the host, when it's for anyone).
+  const todayKey = chicagoDay(0);
+  let tsent = 0;
+  for (const b of blobs) {
+    const plan = await store.get(b.key, { type: "json" });
+    const todos = plan?.extras?.todos || [];
+    let changed = false;
+    for (const t of todos) {
+      if (t.done || t.due !== todayKey || t.reminded === todayKey) continue;
+      const to = t.assignee && !String(t.assignee).startsWith("o:") ? t.assignee : plan.owner.id;
+      tsent += await push.sendPush(store, to, "reminders", { title: `Due today: ${t.text}`, body: `For ${plan.title || plan.place.name}.`, url: "/goals", tag: `todo-${t.id}` });
+      t.reminded = todayKey; changed = true;
+    }
+    if (changed) await store.setJSON(b.key, plan);
+  }
+  console.log(`plan to-do reminders: ${tsent} sent`);
 
   // Birthdays in people's calendars: the day of, and a week before.
   const today = chicagoDay(0), weekOut = chicagoDay(7);

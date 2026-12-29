@@ -11,6 +11,7 @@ import PageHeader from "@/components/PageHeader";
 import PlanTabs from "@/components/PlanTabs";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import RoutinesView from "@/components/routines/RoutinesView";
+import PlanTodos from "@/components/social/PlanTodos";
 
 const STATUS_STYLES = {
   not_started: "bg-muted text-muted-foreground",
@@ -516,6 +517,7 @@ export default function Goals() {
                   {overdueCount > 0 && <><span className="text-[#8F5F65]">{overdueCount} overdue</span> · </>}{weekCount} this week · {completedTasks.length} done
                 </p>
               )}
+              <PlanTodos query={query} />
               {sortedOpen.length > 0 && <div data-tour="plan-tasks" className="rounded-2xl bg-card border border-border/70 overflow-hidden">{sortedOpen.map(renderTaskRow)}</div>}
               {openTasks.length === 0 && tasks.length > 0 && <p className="text-muted-foreground text-sm p-3 text-center">All caught up. Nothing open.</p>}
               {completedTasks.length > 0 && (
