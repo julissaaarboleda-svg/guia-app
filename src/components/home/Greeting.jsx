@@ -29,7 +29,7 @@ function WeatherPill({ place }) {
 }
 
 // Stays pinned under the header while Home scrolls, and gets more compact once pinned.
-export default function Greeting({ dateStr, greeting, firstName, status, place, onCapture, phrase, phraseYear }) {
+export default function Greeting({ dateStr, greeting, firstName, status, place, onCapture, phrase, phraseYear, phrasePhoto }) {
   const sentinel = useRef(null);
   const [stuck, setStuck] = useState(false);
 
@@ -74,7 +74,8 @@ export default function Greeting({ dateStr, greeting, firstName, status, place, 
           </h1>
           {/* The phrase for the year, like a subtitle. Hidden while pinned and compact. */}
           {phrase && !stuck && (
-            <p className="font-heading italic text-[17px] text-[#8F7E74] leading-tight mt-0.5 truncate">
+            <p className="font-heading italic text-[17px] text-[#8F7E74] leading-tight mt-0.5 truncate flex items-center gap-1.5">
+              {phrasePhoto && <img src={phrasePhoto} alt="" className="w-5 h-5 rounded-full object-cover flex-shrink-0" />}
               {phrase}{phraseYear && <span className="font-body not-italic text-[10.5px] tracking-[0.16em] ml-1.5">· {phraseYear}</span>}
             </p>
           )}

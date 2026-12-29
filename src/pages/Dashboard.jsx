@@ -398,7 +398,7 @@ export default function Dashboard() {
     <div className="px-6 md:px-10 lg:px-12 pb-5 md:pb-7 max-w-[1180px] 2xl:max-w-[1400px] mx-auto w-full space-y-4" style={{ paddingTop: "1.25rem" }}>
 
       <Greeting dateStr={dateStr} greeting={greeting} firstName={firstName} status={dailyStatus} place={weatherPlace} onCapture={setCapture}
-        phrase={String(prefs?.monthly_word || "").trim()} phraseYear={prefs?.year_word_year || now.getFullYear()} />
+        phrase={String(prefs?.monthly_word || "").trim()} phraseYear={prefs?.year_word_year || now.getFullYear()} phrasePhoto={prefs?.year_photo_url || null} />
       {loaded && !capture && <SpotlightTour id="capture-2" ready />}
       {capture && <QuickCapture mode={capture} onClose={() => setCapture(null)} onSaved={(msg) => { setCaptureMsg(msg); setRefreshKey((k) => k + 1); setTimeout(() => setCaptureMsg(""), 4500); }} />}
       {captureMsg && (
@@ -418,7 +418,7 @@ export default function Dashboard() {
         <YearResetBanner year={resetY} started={resetStarted} onOpen={() => setResetOpen(true)}
           onHide={() => { setResetHidden(true); try { localStorage.setItem(`guia-year-reset-hide-${resetY}`, new Date().toDateString()); } catch { /* */ } }} />
       )}
-      {resetOpen && <YearResetSheet year={resetY} prefs={prefs} onClose={() => setResetOpen(false)} onDone={(n) => { setResetOpen(false); setCaptureMsg(`Your ${resetY} is set: ${n} goals in Plan, and your reflection is in Notes.`); }} />}
+      {resetOpen && <YearResetSheet year={resetY} prefs={prefs} onClose={() => setResetOpen(false)} onDone={() => setResetOpen(false)} />}
       <FriendAlerts social={social} />
       {aiPlan?.plan === "trial" && aiPlan.trialDaysLeft != null && (!aiPlan.beta || aiPlan.trialDaysLeft <= 7) && (
         <button onClick={() => openUpgrade()} className={`inline-flex items-center gap-1.5 -mt-2 mb-3 text-[12px] rounded-full px-3 py-1 ${aiPlan.trialDaysLeft <= 3 ? "bg-[#3A352F] text-[#FAF9F6]" : "bg-card border border-border/60 text-muted-foreground"}`}>
