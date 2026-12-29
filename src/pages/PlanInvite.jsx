@@ -203,6 +203,36 @@ export default function PlanInvite({ token }) {
               {v.date && <button onClick={() => addToCalendar(v)} className="flex items-center gap-1.5 hover:text-foreground"><CalendarPlus className="w-4 h-4" />Add to calendar</button>}
             </div>
 
+            {!member && v.bring?.length > 0 && (() => {
+              // The bring list: once they've answered by name, they can claim something.
+              let me = null;
+              try { me = (localStorage.getItem(`guia-plan-ans-${token}`) || "").split("|")[0] || null; } catch { /* private mode */ }
+              const claim = async (id, value) => {
+                try {
+                  const res = await fetch("/.netlify/functions/plan-public", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: token, claim: id, as: me, value }) });
+                  const j = await res.json();
+                  if (!res.ok) { window.alert(j.error || "Couldn't save that."); return; }
+                  setV((x) => ({ ...x, bring: j.bring }));
+                } catch { window.alert("Couldn't save that. Check your connection."); }
+              };
+              return (
+                <div className="mt-6 rounded-2xl border border-border bg-card px-4 py-3 text-left">
+                  <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground">Bring list</p>
+                  {v.bring.map((b) => (
+                    <div key={b.id} className="flex items-center gap-2 py-2 border-t border-border/50 first:border-t-0 text-[14px]">
+                      <span className="flex-1">{b.text}</span>
+                      {b.claimed
+                        ? (b.claimedId && b.claimedId === me
+                          ? <button type="button" onClick={() => claim(b.id, false)} className="text-[12.5px] text-muted-foreground">You're bringing it · undo</button>
+                          : <span className="text-[12.5px] text-muted-foreground">{b.claimed}</span>)
+                        : me ? <button type="button" onClick={() => claim(b.id, true)} className="text-[12.5px] text-[#8A5F27]">I'll bring it</button>
+                          : <span className="text-[12px] text-muted-foreground">Answer first</span>}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+
             {!member && (
               <div className="mt-10 border-t border-border pt-6 text-center">
                 <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground mb-1.5">Made with Guía</p>

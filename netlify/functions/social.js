@@ -723,6 +723,86 @@ exports.handler = async (event, context) => {
       return json(200, { plan: { ...plan, mine: true } });
     }
 
+    // Add-ons on a plan: to-dos (who's doing what), a bring list guests can
+    // claim, and shared costs split between people. The host's private budget
+    // lives on their own calendar event, never here.
+    if (action === "planExtras") {
+      const pid = clean(body.id, 120);
+      const plan = await get(`plans/${pid}`);
+      if (!plan) return json(404, { error: "Plan not found" });
+      const owner = plan.owner.id === me;
+      const g = plan.guests.find((x) => x.id === me);
+      if (!owner && (!g || g.status === "out")) return json(403, { error: "Not on this plan" });
+      const x = plan.extras || (plan.extras = {});
+      x.on = Array.isArray(x.on) ? x.on : [];
+      x.todos = x.todos || []; x.bring = x.bring || []; x.costs = x.costs || []; x.settled = x.settled || {};
+      const op = String(body.op || "");
+      const item = (list) => list.find((t) => t.id === body.item);
+      const mine = await meCard();
+      const people = () => [plan.owner.id, ...plan.guests.filter((y) => y.status !== "out").map((y) => y.id), ...(plan.outside || []).filter((o) => typeof o !== "string" && o.status !== "out").map((o) => `o:${o.id}`)];
+      const nameOf = (id) => (id === plan.owner.id ? plan.owner.first : plan.guests.find((y) => y.id === id)?.first || (plan.outside || []).find((o) => `o:${o.id}` === id)?.name || "Someone");
+      const canEdit = (t) => owner || t.by === me;
+      if (op === "on" || op === "off") {
+        if (!owner) return json(403, { error: "Only the host can change this" });
+        const k = clean(body.part, 12);
+        if (!["todos", "bring", "budget", "notes"].includes(k)) return json(400, { error: "Bad part" });
+        x.on = op === "on" ? [...new Set([...x.on, k])] : x.on.filter((y) => y !== k);
+      } else if (op === "split") {
+        if (!owner) return json(403, { error: "Only the host can change this" });
+        x.split = !!body.value;
+      } else if (op === "todoAdd" || op === "bringAdd") {
+        const text = clean(body.text, 80);
+        if (!text) return json(400, { error: "Add some text" });
+        const list = op === "todoAdd" ? x.todos : x.bring;
+        if (list.length >= 40) return json(400, { error: "That's a lot. Remove a few first." });
+        const t = { id: randomUUID().slice(0, 8), text, by: me };
+        if (op === "todoAdd") {
+          t.done = false;
+          t.assignee = owner && body.assignee && people().includes(body.assignee) ? body.assignee : null;
+          t.due = /^\d{4}-\d{2}-\d{2}$/.test(body.due || "") ? body.due : null;
+          if (t.assignee && t.assignee !== me && !t.assignee.startsWith("o:")) await notify(t.assignee, "plans", { title: `${mine.first} asked you to: ${text}`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/calendar", tag: `todo-${t.id}` });
+        }
+        list.push(t);
+      } else if (op === "todoDone") {
+        const t = item(x.todos); if (!t) return json(404, { error: "Not found" });
+        if (!owner && t.assignee && t.assignee !== me) return json(403, { error: "That one is someone else's" });
+        t.done = !!body.value;
+      } else if (op === "todoSet") {
+        const t = item(x.todos); if (!t) return json(404, { error: "Not found" });
+        if (!owner) return json(403, { error: "Only the host can change this" });
+        if (body.assignee !== undefined) {
+          const a = body.assignee && people().includes(body.assignee) ? body.assignee : null;
+          if (a && a !== t.assignee && a !== me && !a.startsWith("o:")) await notify(a, "plans", { title: `${mine.first} asked you to: ${t.text}`, body: `${plan.title || plan.place.name} · ${whenText(plan)}`, url: "/calendar", tag: `todo-${t.id}` });
+          t.assignee = a;
+        }
+        if (body.due !== undefined) t.due = /^\d{4}-\d{2}-\d{2}$/.test(body.due || "") ? body.due : null;
+      } else if (op === "claim") {
+        const t = item(x.bring); if (!t) return json(404, { error: "Not found" });
+        if (body.value) { if (t.claimed && t.claimed !== me) return json(409, { error: `${nameOf(t.claimed)} is already bringing that` }); t.claimed = me; }
+        else if (t.claimed === me || owner) t.claimed = null;
+      } else if (op === "costAdd") {
+        if (!x.split) return json(400, { error: "Costs aren't shared on this plan" });
+        const amount = Math.round(Number(body.amount) * 100) / 100;
+        if (!(amount > 0 && amount < 100000)) return json(400, { error: "Add an amount" });
+        const all = people();
+        const paid = all.includes(body.paid_by) ? body.paid_by : me;
+        if (!owner && paid !== me) return json(403, { error: "You can add what you paid" });
+        const share = Array.isArray(body.share) ? body.share.filter((y) => all.includes(y)) : "all";
+        x.costs.push({ id: randomUUID().slice(0, 8), label: clean(body.label, 60) || "Cost", amount, paid_by: paid, share: Array.isArray(share) && share.length ? share : "all", by: me });
+      } else if (op === "settle") {
+        const k = `${clean(body.from, 140)}>${clean(body.to, 140)}`;
+        if (!owner && !k.endsWith(`>${me}`) && !k.startsWith(`${me}>`)) return json(403, { error: "Not yours to mark" });
+        if (body.value) x.settled[k] = true; else delete x.settled[k];
+      } else if (op === "delete") {
+        const key = ["todos", "bring", "costs"].includes(body.list) ? body.list : null;
+        const t = key && item(x[key]); if (!t) return json(404, { error: "Not found" });
+        if (!canEdit(t) && !(key === "costs" && t.paid_by === me)) return json(403, { error: "Only the host or whoever added it can remove it" });
+        x[key] = x[key].filter((y) => y.id !== t.id);
+      } else return json(400, { error: "Unknown" });
+      await put(`plans/${pid}`, plan);
+      return json(200, { plan: { ...plan, mine: owner } });
+    }
+
     // I'm in / Can't make it (guests), or edit/cancel (whoever made it).
     if (action === "planOutside") {
       const pid = clean(body.id, 120);

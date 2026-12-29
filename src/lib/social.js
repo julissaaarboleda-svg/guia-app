@@ -33,6 +33,8 @@ export const cancelPlan = (id) => after(call("planCancel", { id }));
 export const closePlan = (id) => after(call("planClose", { id }));
 export const markOutside = (id, guest, status) => after(call("planOutside", { id, guest, status }));
 export const removeOutside = (id, guest) => after(call("planOutside", { id, remove: guest }));
+// Add-ons on a plan: to-dos, bring list, shared costs (see planExtras in the server).
+export const planExtras = (id, op, rest = {}) => after(call("planExtras", { id, op, ...rest }));
 export const addPlanGuests = (id, guests, outside, invite = []) => after(call("planAddGuests", { id, guests, outside, invite }));
 export const removePlanGuest = (id, guest) => after(call("planRemoveGuest", { id, guest }));
 export const remindPlanGuest = (id, guest) => call("planRemind", { id, guest });

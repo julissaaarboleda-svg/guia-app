@@ -4,12 +4,13 @@ import { MessageSquare, MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Avatar from "@/components/social/Avatar";
 import { planPast, rsvpPlan, cancelPlan, closePlan, planText, guestList, markOutside, removeOutside, removePlanGuest, remindPlanGuest } from "@/lib/social";
+import PlanExtras from "@/components/social/PlanExtras";
 import AddPeopleSheet from "@/components/social/AddPeopleSheet";
 
 // A plan's note, guest list and actions (Text the plan / Cancel, I'm in / Can't
 // make it, or "Did you go?" once it's past). Used on the Coming up card's place
 // page and for past plans in Saved places.
-export default function PlanDetails({ plan: p, meId, onMarkVisited, toast, onCancelled }) {
+export default function PlanDetails({ plan: p, meId, onMarkVisited, toast, onCancelled, ev, onEv }) {
   const [busy, setBusy] = useState(null);
   const [adding, setAdding] = useState(false);
   const run = async (id, fn, msg) => { setBusy(id); try { await fn(); if (msg) toast?.({ title: msg }); } catch (e) { toast?.({ title: /recently/i.test(String(e?.message)) ? "You reminded them recently. Give them a little time." : "That didn't go through. Try again." }); } finally { setBusy(null); } };
@@ -78,6 +79,8 @@ export default function PlanDetails({ plan: p, meId, onMarkVisited, toast, onCan
         </div>
       );
     })()}
+
+    {!past && <PlanExtras plan={p} meId={meId} ev={ev} onEv={onEv} toast={toast} />}
 
     {past ? (
       <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">

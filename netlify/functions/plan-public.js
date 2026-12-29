@@ -21,6 +21,14 @@ const clean = (s, n = 40) => String(s || "").replace(/[<>]/g, "").replace(/\s+/g
 const first = (g) => g.first || String(g.name || "").split(" ")[0];
 const MAX_OUTSIDE = 30;
 
+function claimName(plan, id) {
+  if (id === plan.owner.id) return first(plan.owner);
+  const g = (plan.guests || []).find((x) => x.id === id);
+  if (g) return first(g);
+  const o = (plan.outside || []).find((x) => typeof x !== "string" && `o:${x.id}` === id);
+  return o ? first(o) : "Someone";
+}
+
 function view(plan) {
   const outside = (plan.outside || []).map((o) => (typeof o === "string" ? { name: o, status: "invited" } : o));
   const people = [
@@ -35,6 +43,8 @@ function view(plan) {
     place: { name: pl.name, address: pl.address || "", custom: !!pl.custom, photo_url: pl.photo_url || null, maps_url: pl.maps_url || null, place_id: pl.place_id || null, lat: pl.lat ?? null, lng: pl.lng ?? null },
     date: plan.date || null, time: plan.time || null, note: plan.note || "", kind: plan.kind || null,
     people,
+    // The bring list, so people not on Guía can claim something too.
+    bring: (plan.extras?.on || []).includes("bring") ? (plan.extras.bring || []).map((b) => ({ id: b.id, text: b.text, claimed: b.claimed ? claimName(plan, b.claimed) : null, claimedId: b.claimed && String(b.claimed).startsWith("o:") ? String(b.claimed).slice(2) : null })) : [],
   };
 }
 
@@ -60,6 +70,18 @@ exports.handler = async (event) => {
     try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Bad request" }); }
     const plan = await load(body.t);
     if (!plan) return json(404, { error: "This plan is no longer around." });
+    // Claim (or let go of) something on the bring list, once they've answered by name.
+    if (body.claim) {
+      const me = (plan.outside || []).find((o) => typeof o !== "string" && o.id === clean(body.as));
+      if (!me) return json(403, { error: "Answer first, then you can pick something to bring." });
+      const b = (plan.extras?.bring || []).find((x) => x.id === body.claim);
+      if (!b) return json(404, { error: "That item is gone." });
+      if (body.value === false) { if (b.claimed === `o:${me.id}`) b.claimed = null; }
+      else if (b.claimed && b.claimed !== `o:${me.id}`) return json(409, { error: `${claimName(plan, b.claimed)} is already bringing that.` });
+      else b.claimed = `o:${me.id}`;
+      await store.setJSON(`plans/${plan.id}`, plan);
+      return json(200, view(plan));
+    }
     const name = clean(body.name);
     if (!name) return json(400, { error: "Add your name so they know who's coming." });
     const status = body.status === "out" ? "out" : "in";

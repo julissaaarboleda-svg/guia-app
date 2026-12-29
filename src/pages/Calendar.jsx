@@ -8,7 +8,7 @@ import { imagePayload } from "@/components/notes/LinkPlaceImport";
 import Avatar from "@/components/social/Avatar";
 import PlaceFields from "@/components/calendar/PlaceFields";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
-import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek, makePlan, editPlan, cancelPlan, addPlanGuests, removePlanGuest, planText, guestList, searchPeople } from "@/lib/social";
+import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek, makePlan, editPlan, cancelPlan, addPlanGuests, removePlanGuest, planText, guestList, searchPeople, planExtras } from "@/lib/social";
 import PlanDetails from "@/components/social/PlanDetails";
 import { cycleDays } from "@/lib/cycles";
 import { useToast } from "@/components/ui/use-toast";
@@ -849,6 +849,24 @@ export default function CalendarPage() {
   // tap to open sharing).
   const [textBusy, setTextBusy] = useState(null);
   const [textReady, setTextReady] = useState(null); // { key, plan }
+  // "Add to this event": the event gets a plan behind it (no one invited yet),
+  // so to-dos, the bring list and shared costs have somewhere to live.
+  const addOn = async (it, part) => {
+    const e = it.ev;
+    setTextBusy(it.key);
+    try {
+      let pid = e.plan_id;
+      if (!pid || !(s?.plans || []).some((p) => p.id === pid)) {
+        const r = await makePlan({ title: e.title, place: eventPlace(e), date: it.date, time: e.time || null, note: (e.notes || "").trim(), guests: [], outside: [] });
+        pid = r.plan.id;
+        await ent.CalEvent.update(e.id, { plan_id: pid });
+        setData((x) => ({ ...x, events: x.events.map((y) => (y.id === e.id ? { ...y, plan_id: pid } : y)) }));
+      }
+      await planExtras(pid, "on", { part });
+      setSheet({ kind: "planview", planId: pid, ev: { ...e, plan_id: pid } });
+    } catch { toast({ title: "Couldn't add that. Try again." }); }
+    finally { setTextBusy(null); }
+  };
   const textEvent = async (it) => {
     const e = it.ev;
     if (e.repeat && e.repeat !== "none") {
@@ -923,6 +941,16 @@ export default function CalendarPage() {
           </button>}
         </div>
         {!compact && ready && <p className="text-[11.5px] text-muted-foreground">Ready. Tap Send. Whoever answers shows up on the guest list.</p>}
+        {!it.plan && (!e.repeat || e.repeat === "none") && (
+          <div className="pt-1">
+            <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mb-1.5">Add to this event</p>
+            <div className="flex flex-wrap gap-1.5">
+              {[["todos", "To-dos"], ["bring", "Bring list"], ["budget", "Budget"], ["notes", "Notes"]].filter(([k]) => k !== "notes" || !e.notes).map(([k, l]) => (
+                <button key={k} type="button" disabled={textBusy === it.key} onClick={() => addOn(it, k)} className="inline-flex items-center gap-1 px-3 py-1 rounded-full border border-dashed border-[#D9D0C4] bg-card text-[12px] text-muted-foreground"><Plus className="w-3 h-3" />{l}</button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -1192,6 +1220,8 @@ export default function CalendarPage() {
               </div>
             )}
             <PlanDetails plan={p} meId={meId} toast={toast}
+              ev={sheet.ev ? (data.events || []).find((e) => e.id === sheet.ev.id) || sheet.ev : null}
+              onEv={async (patch) => { if (!sheet.ev) return; setData((x) => ({ ...x, events: x.events.map((e) => (e.id === sheet.ev.id ? { ...e, ...patch } : e)) })); await ent.CalEvent.update(sheet.ev.id, patch).catch(() => toast({ title: "Couldn't save. Try again." })); }}
               onCancelled={async () => { if (sheet.ev) await ent.CalEvent.delete(sheet.ev.id).catch(() => {}); setSheet(null); refresh(); }} />
           </Sheet>
         );
