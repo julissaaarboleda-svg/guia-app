@@ -218,7 +218,7 @@ export function buildEverything({ routines, logs = [], p, sections }) {
   return out;
 }
 
-const SECTION_NAMES = { feel: "How I felt", symptoms: "Symptoms & triggers", daily: "Daily routines", asNeeded: "As-needed medicines", details: "Medicine details", log: "Every log" };
+const SECTION_NAMES = { cycles: "Cycles", feel: "How I felt", symptoms: "Symptoms & triggers", daily: "Daily routines", asNeeded: "As-needed medicines", details: "Medicine details", log: "Every log" };
 export const sectionName = (k) => SECTION_NAMES[k] || k;
 
 // Plain text of the whole report.

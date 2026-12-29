@@ -7,6 +7,14 @@ import { ent } from "@/lib/freshEntities";
 // icon: a lucide icon name from ICONS in WhatsNewSheet.
 export const RELEASES = [
   {
+    id: "2026-12-28.1",
+    date: "Dec 28",
+    items: [
+      { icon: "heart", title: "Cycles in Health", body: "Track anything that comes back on a rhythm, like a period or migraines. Guía learns your average, shows when it's next expected, and can remind you a day or two before. For a period you can also see an estimated ovulation day.", link: { label: "Open Health", to: "/notes?view=health" } },
+      { icon: "camera", title: "Better photos for saved places", body: "Tap a place's photo to choose from its Google photos or upload your own. Under Links, Find their Instagram and TikTok searches for accounts the website doesn't list." },
+    ],
+  },
+  {
     id: "2026-12-27.2",
     date: "Dec 27",
     items: [

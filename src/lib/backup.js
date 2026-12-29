@@ -7,7 +7,7 @@ export const ENTITY_NAMES = [
   "BusinessGoal", "BusinessEntry", "Business", "BusinessDocument", "CareerEntry", "TargetRole",
   "LivingProfile", "JobRating", "PerformanceCalibration", "BudgetBucket", "MonthlyIncome",
   "SavedPlace", "RecapSnapshot", "SpendingStatement", "Routine", "Post", "Upkeep", "VisionBoard",
-  "CalEvent", "Notebook", "BusinessContact", "SalesTaxPeriod", "CreditCase", "CreditDoc", "FollowedTrip", "FeelLog",
+  "CalEvent", "Notebook", "BusinessContact", "SalesTaxPeriod", "CreditCase", "CreditDoc", "FollowedTrip", "FeelLog", "Cycle",
 ];
 
 const LABELS = {
@@ -18,7 +18,7 @@ const LABELS = {
   PerformanceCalibration: "performance notes", BudgetBucket: "budget buckets", MonthlyIncome: "income entries",
   SavedPlace: "saved places", UserPreferences: "settings", RecapSnapshot: "recap snapshots", SpendingStatement: "spending statements", Post: "posts", Upkeep: "upkeep", VisionBoard: "vision boards",
   CalEvent: "calendar events & birthdays", Notebook: "notebooks", BusinessContact: "business contacts", SalesTaxPeriod: "sales tax quarters",
-  CreditCase: "credit cases", CreditDoc: "credit documents", FollowedTrip: "followed trips", FeelLog: "health check-ins",
+  CreditCase: "credit cases", CreditDoc: "credit documents", FollowedTrip: "followed trips", FeelLog: "health check-ins", Cycle: "cycles",
 };
 
 export const countOf = (data) => Object.values(data || {}).reduce((n, a) => n + (Array.isArray(a) ? a.length : 0), 0);

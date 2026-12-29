@@ -7,6 +7,7 @@ import { colorOf } from "@/lib/routines";
 import { periodRange, customRange, buildEverything, everythingText, sectionName } from "@/lib/healthReport";
 import { feelColor } from "@/lib/feel";
 import { dayKey } from "@/lib/routines";
+import { startsOf, lengthOf, cycleNow, rangeText, dayText } from "@/lib/cycles";
 import { saveFile } from "@/lib/saveFile";
 
 const label = "text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground";
@@ -128,6 +129,11 @@ function makePdf(R, who) {
     if (R.triggers.length) kv("Triggers", R.triggers.map(([k, v]) => `${k} ${v}`).join(" · "));
     y += 10;
   }
+  if (s.cycles && R.cycles?.length) {
+    heading("Cycles");
+    R.cycles.forEach((c) => kv(c.name, c.text));
+    y += 10;
+  }
   if (s.daily && R.daily.length) {
     heading("Daily routines · days taken");
     R.daily.forEach((d) => {
@@ -175,9 +181,9 @@ function makePdf(R, who) {
   return { blob: doc.output("blob"), pages };
 }
 
-const SECTIONS = ["feel", "symptoms", "daily", "asNeeded", "details", "log"];
+const SECTIONS = ["feel", "symptoms", "cycles", "daily", "asNeeded", "details", "log"];
 const EXTRAS = [["notes", "My notes"], ["weather", "Weather"]];
-const DEFAULT_SECTIONS = { feel: true, symptoms: true, daily: true, asNeeded: true, details: true, log: true, notes: false, weather: false };
+const DEFAULT_SECTIONS = { feel: true, symptoms: true, cycles: true, daily: true, asNeeded: true, details: true, log: true, notes: false, weather: false };
 const PREF = "guia.healthExport";
 const readPref = () => { try { return JSON.parse(localStorage.getItem(PREF) || "null"); } catch { return null; } };
 
@@ -194,7 +200,7 @@ function Toggle({ on, onChange, label: l, hint }) {
 
 const card = "bg-white border border-border rounded-2xl p-3.5";
 
-export default function HealthExport({ routines, logs = [], preselect, onClose, who = "" }) {
+export default function HealthExport({ routines, logs = [], cycles = [], preselect, onClose, who = "" }) {
   const pref = readPref();
   const defaultIds = routines.filter((r) => r.as_needed || r.med || (r.entries || []).length).map((r) => r.id);
   const [ids, setIds] = useState(() => (preselect ? [preselect] : (pref?.ids?.filter((id) => routines.some((r) => r.id === id)) ?? defaultIds)));
@@ -211,10 +217,21 @@ export default function HealthExport({ routines, logs = [], preselect, onClose, 
   const p = useMemo(() => (kind === "custom" ? customRange(custom.from, custom.to) : periodRange(kind, offset)), [kind, offset, custom]);
   // Daily routines off leaves every daily one out: its chart, its logs, its days taken.
   const picked = useMemo(() => routines.filter((r) => ids.includes(r.id) && (sections.daily || r.as_needed)), [routines, ids, sections.daily]);
-  const R = useMemo(() => buildEverything({ routines: picked, logs, p, sections }), [picked, logs, p, sections]);
+  const R = useMemo(() => {
+    const rep = buildEverything({ routines: picked, logs, p, sections });
+    // Cycles: the starts in this period, the average, and what's next.
+    const from = dayKey(p.from), to = dayKey(p.to);
+    rep.cycles = cycles.map((c) => {
+      const inP = startsOf(c).filter((d) => d >= from && d <= to);
+      const len = lengthOf(c); const n = cycleNow(c);
+      const bits = [inP.length ? `Started ${inP.map(dayText).join(", ")}` : "No starts logged in this period", len ? `${len.learned ? "average" : "usually"} every ${len.days} days` : "", n.next && !n.late ? `next about ${rangeText(n.from, n.to)}` : ""];
+      return { name: c.name, text: bits.filter(Boolean).join(" · ") };
+    });
+    return rep;
+  }, [picked, logs, p, sections, cycles]);
   const fileName = `Health summary ${p.label.replace(/[^\w ]+/g, "").replace(/\s+/g, " ").trim()}.pdf`;
-  const onCount = SECTIONS.filter((k) => sections[k]).length;
-  const nothing = !onCount || (!picked.length && !(sections.feel && R.feel) && !(sections.log && R.log.length) && !(sections.symptoms && R.symptoms.length));
+  const onCount = SECTIONS.filter((k) => sections[k] && (k !== "cycles" || cycles.length)).length;
+  const nothing = !onCount || (!picked.length && !(sections.feel && R.feel) && !(sections.log && R.log.length) && !(sections.symptoms && R.symptoms.length) && !(sections.cycles && R.cycles.length));
 
   const pdfFile = () => new File([makePdf(R, who).blob], fileName, { type: "application/pdf" });
   const share = async () => {
@@ -263,7 +280,7 @@ export default function HealthExport({ routines, logs = [], preselect, onClose, 
 
           <p className={`${label} mt-4 mb-1.5`}>What to include</p>
           <div className="bg-white border border-border rounded-2xl px-3.5 divide-y divide-border/60">
-            {SECTIONS.map((k) => <Toggle key={k} on={!!sections[k]} onChange={(v) => set(k, v)} label={sectionName(k)} hint={k === "details" ? "A chart and patterns for each medicine" : ""} />)}
+            {SECTIONS.filter((k) => k !== "cycles" || cycles.length).map((k) => <Toggle key={k} on={!!sections[k]} onChange={(v) => set(k, v)} label={sectionName(k)} hint={k === "details" ? "A chart and patterns for each medicine" : ""} />)}
             {EXTRAS.map(([k, l]) => <Toggle key={k} on={!!sections[k]} onChange={(v) => set(k, v)} label={l} hint={k === "notes" ? "Your notes in the log list" : "Temperature and sky in the log list"} />)}
           </div>
 
@@ -315,6 +332,12 @@ export default function HealthExport({ routines, logs = [], preselect, onClose, 
                 <p className={`${label} mb-1.5`}>Symptoms & triggers</p>
                 {R.symptoms.length > 0 && <div className="flex justify-between gap-3 text-[12px]"><span className="text-muted-foreground">Symptoms</span><span className="text-right">{R.symptoms.map(([k, v]) => `${k} ${v}`).join(" · ")}</span></div>}
                 {R.triggers.length > 0 && <div className="flex justify-between gap-3 text-[12px] mt-1"><span className="text-muted-foreground">Triggers</span><span className="text-right">{R.triggers.map(([k, v]) => `${k} ${v}`).join(" · ")}</span></div>}
+              </div>
+            )}
+            {sections.cycles && R.cycles.length > 0 && (
+              <div className={card}>
+                <p className={`${label} mb-1.5`}>Cycles</p>
+                {R.cycles.map((c) => <div key={c.name} className="flex justify-between gap-3 text-[12px] py-0.5"><span className="text-muted-foreground">{c.name}</span><span className="text-right">{c.text}</span></div>)}
               </div>
             )}
             {sections.daily && R.daily.length > 0 && (

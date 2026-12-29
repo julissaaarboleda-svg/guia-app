@@ -10,6 +10,7 @@ import { feelName, tookText, feelDay } from "@/lib/feel";
 import HealthExport from "@/components/routines/HealthExport";
 import { FeelSheet, FeelHistory, useFeelLogs } from "@/components/routines/FeelLog";
 import { MedEditor, MedsSheet } from "@/components/notes/Medicines";
+import CyclesGroup from "@/components/notes/Cycles";
 
 // The same header as Plan › Routines groups.
 function GroupHead({ open, onFlip, icon: I, bg, fg, title, sub, right }) {
@@ -52,6 +53,10 @@ export default function HealthTab({ onCount }) {
   const [moreRecent, setMoreRecent] = useState(false);
   const flip = (key, v, set) => { set(v); try { localStorage.setItem(key, v ? "open" : "closed"); } catch { /* ignore */ } };
 
+  const [cycles, setCycles] = useState([]);
+  const [cycOpen, setCycOpen] = useState(() => openPref("cycles"));
+  const loadC = () => ent.Cycle.list().then((l) => setCycles((l || []).slice().sort((a, b) => String(a.created_date || "").localeCompare(String(b.created_date || ""))))).catch(() => {});
+  useEffect(() => { loadC(); }, []);
   const loadR = () => ent.Routine.list().then((l) => setRoutines(l || [])).catch(() => {}).finally(() => setLoaded(true));
   useEffect(() => { loadR(); }, []);
   useEffect(() => { onCount?.(logs.length); }, [logs.length]);
@@ -184,6 +189,8 @@ export default function HealthTab({ onCount }) {
           );
         })}
 
+        <CyclesGroup cycles={cycles} reload={loadC} Head={GroupHead} open={cycOpen} onFlip={() => flip("guia.health.cycles", !cycOpen, setCycOpen)} onSymptom={() => setFeelOpen({})} />
+
         {recent.length > 0 && (
           <div className="bg-card/60 border border-border/70 rounded-2xl">
             <GroupHead open={recentOpen} onFlip={() => flip("guia.health.recent", !recentOpen, setRecentOpen)} icon={History} bg="#EFEBE6" fg="#6E6158" title="Recent"
@@ -233,7 +240,7 @@ export default function HealthTab({ onCount }) {
 
       {feelOpen && <FeelSheet routines={routines} logs={logs} initialLevel={feelOpen.level ?? null} preselect={feelOpen.pick || null} onClose={() => setFeelOpen(null)} onSaved={() => { loadFeel(); loadR(); }} />}
       {hist && <FeelHistory logs={logs} meds={asNeeded} onClose={() => setHist(false)} onLog={() => setFeelOpen({})} onExport={() => setExportOpen(true)} onDelete={delFeel} onDeleteEntry={delEntry} />}
-      {exportOpen && <HealthExport who={user?.full_name || ""} logs={logs} routines={meds} onClose={() => setExportOpen(false)} />}
+      {exportOpen && <HealthExport who={user?.full_name || ""} logs={logs} routines={meds} cycles={cycles} onClose={() => setExportOpen(false)} />}
       {medsOpen && <MedsSheet meds={meds} onClose={() => setMedsOpen(false)} onEdit={(r) => { setMedsOpen(false); setTimeout(() => setEditing(r), 280); }} onAdd={() => setEditing({})} />}
       {editing && <MedEditor routine={editing.id ? editing : null} kind={editing.kind} onClose={() => setEditing(null)} onSaved={loadR} />}
     </div>

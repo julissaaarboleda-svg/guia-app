@@ -3,6 +3,7 @@
 // Runs at 8 AM Central (14:00 UTC; 7 AM during daylight time).
 import { getStore } from "@netlify/blobs";
 import push from "../lib/push.cjs";
+import { remindersFor } from "../../src/lib/cycles.js";
 
 const chicagoDay = (offsetDays = 0) => {
   const d = new Date(Date.now() + offsetDays * 86400000);
@@ -72,6 +73,20 @@ export default async () => {
     }
   }
   console.log(`post reminders: ${psent} sent`);
+
+  // Cycles in Health: a heads-up before the next expected start (and the
+  // fertile window, if they turned that on). The text stays general on purpose:
+  // it shows on a lock screen.
+  let csent = 0;
+  for (const b of all.filter((x) => x.key.includes("/Cycle/"))) {
+    const c = await data.get(b.key, { type: "json" });
+    if (!c) continue;
+    const uid = b.key.split("/")[0];
+    for (const r of remindersFor(c, today)) {
+      csent += await push.sendPush(store, uid, "reminders", { title: r.title, body: r.body, url: "/notes?view=health", tag: r.tag });
+    }
+  }
+  console.log(`cycle reminders: ${csent} sent`);
 };
 
 export const config = { schedule: "0 14 * * *" };

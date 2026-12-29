@@ -10,6 +10,7 @@ import PlaceFields from "@/components/calendar/PlaceFields";
 import SharePlanSheet from "@/components/social/SharePlanSheet";
 import { loadSocial, socialCache, families as fetchFamilies, createFamily, updateFamily, joinFamily, leaveFamily, familyWeek, makePlan, editPlan, cancelPlan, addPlanGuests, removePlanGuest, planText, guestList, searchPeople } from "@/lib/social";
 import PlanDetails from "@/components/social/PlanDetails";
+import { cycleDays } from "@/lib/cycles";
 import { useToast } from "@/components/ui/use-toast";
 import { iso, fromIso, addDays, weekStart, weekDays, clock, occurrences, parseICS, familyNotes, turning, possessive, birthdayName, looksLikeBirthday } from "@/lib/events";
 import { buildDayItems, KIND_COLOR } from "@/lib/calendarItems";
@@ -721,6 +722,8 @@ export default function CalendarPage() {
     const p = new URLSearchParams(params); p.delete("add"); setParams(p, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Cycles from Health: expected days as a soft shade, only on your own calendar.
+  const [cycles, setCycles] = useState([]);
   const load = async () => {
     const [events, tasks, goals, fin, trips, posts] = await Promise.all([
       ent.CalEvent.list("date").catch(() => []), ent.Task.list("-due_date", 200).catch(() => []), ent.Goal.list().catch(() => []),
@@ -741,6 +744,7 @@ export default function CalendarPage() {
     setData({ events, tasks, goals, fin, trips, posts: posts || [] });
     setLoading(false);
     ent.BusinessContact.list().then((c) => setContacts(c || [])).catch(() => {});
+    ent.Cycle.list().then((c) => setCycles(c || [])).catch(() => {});
   };
   const loadGroups = async () => {
     try {
@@ -815,7 +819,11 @@ export default function CalendarPage() {
   const colorOf = (it) => it.color || KIND_COLOR[it.kind];
   const dotsFor = (ds) => [...new Set(list.filter((x) => x.date === ds).map(colorOf))].slice(0, 3);
   const todays = list.filter((x) => x.date === dayIso);
-  const dayNotes = notes.filter((n) => n.kind === "free" || n.date === dayIso);
+  const cyc = useMemo(() => (fam ? {} : cycleDays(cycles, from, to)), [cycles, from, to, fam]);
+  const CYC_TEXT = { logged: (n) => `${n} started`, expected: (n) => `${n} may start (estimate)`, fertile: () => "Fertile window (estimate)", ovulation: () => "Ovulation (estimate)" };
+  const cycNotes = (cyc[dayIso] || []).filter((x, i, a) => a.findIndex((y) => y.kind === x.kind && y.name === x.name) === i && !(x.kind === "expected" && a.some((y) => y.kind === "logged" && y.name === x.name)))
+    .map((x) => ({ kind: "cycle", text: CYC_TEXT[x.kind](x.name) }));
+  const dayNotes = [...notes.filter((n) => n.kind === "free" || n.date === dayIso), ...cycNotes];
   const groupLabel = joined.length === 1 ? joined[0].name : "";
   const defaultVis = joined.length ? "family" : "private";
 
@@ -1067,7 +1075,7 @@ export default function CalendarPage() {
               const ds = iso(d); const sel = ds === dayIso; const other = d.getMonth() !== day.getMonth();
               return (
                 <button key={ds} onClick={() => setDay(d)} className={`rounded-xl h-11 flex flex-col items-center pt-1 ${sel ? "bg-[#3A352F] text-[#FAF9F6]" : ds === todayIso ? "bg-[#F3E7D8] text-foreground" : other ? "text-muted-foreground/40" : "text-foreground"}`}>
-                  <span className="text-[13.5px]">{d.getDate()}</span>
+                  <span className="text-[13.5px] relative">{d.getDate()}{cyc[ds] && !sel && <span aria-hidden="true" className="absolute left-1/2 -translate-x-1/2 -bottom-[3px] h-[2.5px] w-4 rounded-full" style={{ background: cyc[ds].some((x) => x.kind === "logged" || x.kind === "expected") ? "#C9A3A7" : "#DCC6C8" }} />}</span>
                   {list.some((x) => x.date === ds && x.kind === "birthday")
                     ? <span className="text-[9px] leading-none mt-0.5" aria-label="Birthday">🎂</span>
                     : <span className="flex gap-0.5 h-1.5 mt-0.5">{dotsFor(ds).map((c) => <span key={c} className="w-1.5 h-1.5 rounded-full" style={{ background: c }} />)}</span>}
@@ -1077,8 +1085,8 @@ export default function CalendarPage() {
           </div>
           {(dayIso !== todayIso) && <button onClick={() => setDay(new Date())} className="text-[12px] text-[#A7773F] mt-2">Back to today</button>}
           {dayNotes.map((n) => (
-            <div key={n.text} className={`flex items-center gap-2 rounded-xl px-3 py-2 mt-3 text-[12.5px] ${n.kind === "free" ? "bg-[#E8EBDD] text-[#566033]" : "bg-[#F8EDE9] text-[#8F4F45]"}`}>
-              {n.kind === "free" ? <Sparkles className="w-3.5 h-3.5 flex-shrink-0" /> : <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />}{n.text}
+            <div key={n.text} className={`flex items-center gap-2 rounded-xl px-3 py-2 mt-3 text-[12.5px] ${n.kind === "free" ? "bg-[#E8EBDD] text-[#566033]" : n.kind === "cycle" ? "bg-[#F4ECED] text-[#7E5A5E]" : "bg-[#F8EDE9] text-[#8F4F45]"}`}>
+              {n.kind === "free" ? <Sparkles className="w-3.5 h-3.5 flex-shrink-0" /> : n.kind === "cycle" ? <Repeat className="w-3.5 h-3.5 flex-shrink-0" /> : <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />}{n.text}
             </div>
           ))}
           <p className="text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground mt-4 mb-1">{day.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}</p>
