@@ -20,6 +20,19 @@ export default function BottomNav({ prefs, onFeedback }) {
     return () => window.removeEventListener("guia:social", on);
   }, []);
 
+  // While typing, the phone's keyboard pushes this bar up into the middle of the
+  // screen, over the form. Hide it until the keyboard goes away.
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const isField = (el) => el && (el.tagName === "TEXTAREA" || el.isContentEditable || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(el.type || "")));
+    let t;
+    const onIn = (e) => { if (isField(e.target)) { clearTimeout(t); setTyping(true); } };
+    const onOut = () => { clearTimeout(t); t = setTimeout(() => setTyping(isField(document.activeElement)), 120); };
+    document.addEventListener("focusin", onIn);
+    document.addEventListener("focusout", onOut);
+    return () => { document.removeEventListener("focusin", onIn); document.removeEventListener("focusout", onOut); clearTimeout(t); };
+  }, []);
+
   const enabledSections = (!prefs?.enabled_sections || prefs.enabled_sections.length === 0)
     ? DEFAULT_SECTION_ORDER
     : normalizeSections(prefs.enabled_sections);
@@ -54,7 +67,7 @@ export default function BottomNav({ prefs, onFeedback }) {
     <>
       {/* Bottom bar */}
       <div
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border flex items-center justify-around px-1"
+        className={`lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background border-t border-border flex items-center justify-around px-1 ${typing ? "hidden" : ""}`}
         style={{
           paddingBottom: "calc(env(safe-area-inset-bottom, 44px) + 4px)",
           height: "calc(env(safe-area-inset-bottom, 44px) + 60px)",

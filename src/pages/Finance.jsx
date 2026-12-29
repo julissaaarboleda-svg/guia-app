@@ -393,18 +393,18 @@ export default function Finance() {
             <>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Credit bureau</label>
-                <input value={form.bureau || ""} onChange={e => setForm(f => ({ ...f, bureau: e.target.value, name: e.target.value }))} placeholder="e.g., Equifax, TransUnion, Experian"
+                <input autoComplete="off" value={form.bureau || ""} onChange={e => setForm(f => ({ ...f, bureau: e.target.value, name: e.target.value }))} placeholder="e.g., Equifax, TransUnion, Experian"
                   className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Current score</label>
-                  <input type="number" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="720"
+                  <input autoComplete="off" type="number" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="720"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Target score</label>
-                  <input type="number" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="750"
+                  <input autoComplete="off" type="number" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="750"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
               </div>
@@ -442,7 +442,7 @@ export default function Finance() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
-                <input value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Pay off the Chase card" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Pay off the Chase card" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Paid off by (optional)</label>
@@ -455,16 +455,16 @@ export default function Finance() {
             <>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
-                <input value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Mortgage ready" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Mortgage ready" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Score now</label>
-                  <input type="number" inputMode="numeric" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="652" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                  <input autoComplete="off" type="number" inputMode="numeric" value={form.score || ""} onChange={e => setForm(f => ({ ...f, score: e.target.value }))} placeholder="652" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Target score</label>
-                  <input type="number" inputMode="numeric" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="700" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
+                  <input autoComplete="off" type="number" inputMode="numeric" value={form.target_score || ""} onChange={e => setForm(f => ({ ...f, target_score: e.target.value }))} placeholder="700" className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
               </div>
               <div>
@@ -486,18 +486,18 @@ export default function Finance() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
-                <input value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Emergency Fund"
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Emergency Fund"
                   className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Amount saved</label>
-                  <input type="number" value={form.current_amount || ""} onChange={e => setForm(f => ({ ...f, current_amount: e.target.value }))} placeholder="5000"
+                  <input autoComplete="off" type="number" value={form.current_amount || ""} onChange={e => setForm(f => ({ ...f, current_amount: e.target.value }))} placeholder="5000"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Target amount</label>
-                  <input type="number" value={form.target_amount || ""} onChange={e => setForm(f => ({ ...f, target_amount: e.target.value }))} placeholder="10000"
+                  <input autoComplete="off" type="number" value={form.target_amount || ""} onChange={e => setForm(f => ({ ...f, target_amount: e.target.value }))} placeholder="10000"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
               </div>
@@ -519,20 +519,20 @@ export default function Finance() {
             <>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Bill name</label>
-                <input value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Electric Bill"
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Electric Bill"
                   className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
-                  <input type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="150"
+                  <input autoComplete="off" type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="150"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
                 <div>
                   {form.recurrence && form.recurrence !== "one_time" && form.recurrence !== "yearly" ? (
                     <>
                       <label className="block text-xs font-medium text-foreground mb-1">Due day (1-31)</label>
-                      <input type="number" min="1" max="31" value={form.due_day || ""} onChange={e => setForm(f => ({ ...f, due_day: e.target.value }))} placeholder="1"
+                      <input autoComplete="off" type="number" min="1" max="31" value={form.due_day || ""} onChange={e => setForm(f => ({ ...f, due_day: e.target.value }))} placeholder="1"
                         className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                     </>
                   ) : (
@@ -556,7 +556,7 @@ export default function Finance() {
                   <option value="__new__">+ Add new category...</option>
                 </select>
                 {form.category === "__new__" && (
-                  <input value={form.customCategory || ""} onChange={e => setForm(f => ({ ...f, customCategory: e.target.value }))} placeholder="Enter category name" autoFocus
+                  <input autoComplete="off" value={form.customCategory || ""} onChange={e => setForm(f => ({ ...f, customCategory: e.target.value }))} placeholder="Enter category name" autoFocus
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring mt-2" />
                 )}
               </div>
@@ -588,25 +588,25 @@ export default function Finance() {
             <>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Loan name</label>
-                <input value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Car Loan"
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Car Loan"
                   className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Monthly payment</label>
-                  <input type="number" value={form.monthly_payment || ""} onChange={e => setForm(f => ({ ...f, monthly_payment: e.target.value }))} placeholder="450"
+                  <input autoComplete="off" type="number" value={form.monthly_payment || ""} onChange={e => setForm(f => ({ ...f, monthly_payment: e.target.value }))} placeholder="450"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Total amount</label>
-                  <input type="number" value={form.total_amount || ""} onChange={e => setForm(f => ({ ...f, total_amount: e.target.value }))} placeholder="20000"
+                  <input autoComplete="off" type="number" value={form.total_amount || ""} onChange={e => setForm(f => ({ ...f, total_amount: e.target.value }))} placeholder="20000"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Amount paid</label>
-                  <input type="number" value={form.amount_paid || ""} onChange={e => setForm(f => ({ ...f, amount_paid: e.target.value }))} placeholder="0"
+                  <input autoComplete="off" type="number" value={form.amount_paid || ""} onChange={e => setForm(f => ({ ...f, amount_paid: e.target.value }))} placeholder="0"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
                 <div>
@@ -626,13 +626,13 @@ export default function Finance() {
             <>
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">Subscription name</label>
-                <input value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Netflix"
+                <input autoComplete="off" value={form.name || ""} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="e.g., Netflix"
                   className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" autoFocus />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
-                  <input type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="15.99"
+                  <input autoComplete="off" type="number" value={form.amount || ""} onChange={e => setForm(f => ({ ...f, amount: e.target.value }))} placeholder="15.99"
                     className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring transition-colors" />
                 </div>
                 <div>
@@ -758,18 +758,18 @@ export default function Finance() {
                   <>
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">Credit bureau</label>
-                      <input value={editItemForm.bureau} onChange={e => setEditItemForm(f => ({ ...f, bureau: e.target.value }))} placeholder="e.g. Equifax" autoFocus
+                      <input autoComplete="off" value={editItemForm.bureau} onChange={e => setEditItemForm(f => ({ ...f, bureau: e.target.value }))} placeholder="e.g. Equifax" autoFocus
                         className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Current score</label>
-                        <input type="number" value={editItemForm.score} onChange={e => setEditItemForm(f => ({ ...f, score: e.target.value }))} placeholder="720"
+                        <input autoComplete="off" type="number" value={editItemForm.score} onChange={e => setEditItemForm(f => ({ ...f, score: e.target.value }))} placeholder="720"
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Target score</label>
-                        <input type="number" value={editItemForm.target_score} onChange={e => setEditItemForm(f => ({ ...f, target_score: e.target.value }))} placeholder="750"
+                        <input autoComplete="off" type="number" value={editItemForm.target_score} onChange={e => setEditItemForm(f => ({ ...f, target_score: e.target.value }))} placeholder="750"
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                     </div>
@@ -780,7 +780,7 @@ export default function Finance() {
                   <>
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">Goal name</label>
-                      <input value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
+                      <input autoComplete="off" value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
                         className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                     </div>
                     {item.goal_kind === "payoff" ? (
@@ -806,12 +806,12 @@ export default function Finance() {
                     {item.goal_kind !== "payoff" && <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Amount saved</label>
-                        <input type="number" value={editItemForm.current_amount} onChange={e => setEditItemForm(f => ({ ...f, current_amount: e.target.value }))}
+                        <input autoComplete="off" type="number" value={editItemForm.current_amount} onChange={e => setEditItemForm(f => ({ ...f, current_amount: e.target.value }))}
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Target amount</label>
-                        <input type="number" value={editItemForm.target_amount} onChange={e => setEditItemForm(f => ({ ...f, target_amount: e.target.value }))}
+                        <input autoComplete="off" type="number" value={editItemForm.target_amount} onChange={e => setEditItemForm(f => ({ ...f, target_amount: e.target.value }))}
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                     </div>}
@@ -822,20 +822,20 @@ export default function Finance() {
                   <>
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">Bill name</label>
-                      <input value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
+                      <input autoComplete="off" value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
                         className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
-                        <input type="number" value={editItemForm.amount} onChange={e => setEditItemForm(f => ({ ...f, amount: e.target.value }))}
+                        <input autoComplete="off" type="number" value={editItemForm.amount} onChange={e => setEditItemForm(f => ({ ...f, amount: e.target.value }))}
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                       <div>
                         {editItemForm.recurrence && editItemForm.recurrence !== "one_time" && editItemForm.recurrence !== "yearly" ? (
                           <>
                             <label className="block text-xs font-medium text-foreground mb-1">Due day (1-31)</label>
-                            <input type="number" min="1" max="31" value={editItemForm.due_day || ""} onChange={e => setEditItemForm(f => ({ ...f, due_day: e.target.value }))} placeholder="1"
+                            <input autoComplete="off" type="number" min="1" max="31" value={editItemForm.due_day || ""} onChange={e => setEditItemForm(f => ({ ...f, due_day: e.target.value }))} placeholder="1"
                               className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                           </>
                         ) : (
@@ -863,7 +863,7 @@ export default function Finance() {
                         <option value="__new__">+ Add new category...</option>
                       </select>
                       {editItemForm.category === "__new__" && (
-                        <input value={editItemForm.customCategory || ""} onChange={e => setEditItemForm(f => ({ ...f, customCategory: e.target.value }))} placeholder="Enter category name" autoFocus
+                        <input autoComplete="off" value={editItemForm.customCategory || ""} onChange={e => setEditItemForm(f => ({ ...f, customCategory: e.target.value }))} placeholder="Enter category name" autoFocus
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring mt-2" />
                       )}
                     </div>
@@ -885,25 +885,25 @@ export default function Finance() {
                   <>
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">Loan name</label>
-                      <input value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
+                      <input autoComplete="off" value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
                         className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Monthly payment</label>
-                        <input type="number" value={editItemForm.monthly_payment} onChange={e => setEditItemForm(f => ({ ...f, monthly_payment: e.target.value }))}
+                        <input autoComplete="off" type="number" value={editItemForm.monthly_payment} onChange={e => setEditItemForm(f => ({ ...f, monthly_payment: e.target.value }))}
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Total amount</label>
-                        <input type="number" value={editItemForm.total_amount} onChange={e => setEditItemForm(f => ({ ...f, total_amount: e.target.value }))}
+                        <input autoComplete="off" type="number" value={editItemForm.total_amount} onChange={e => setEditItemForm(f => ({ ...f, total_amount: e.target.value }))}
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Amount paid</label>
-                        <input type="number" value={editItemForm.amount_paid} onChange={e => setEditItemForm(f => ({ ...f, amount_paid: e.target.value }))}
+                        <input autoComplete="off" type="number" value={editItemForm.amount_paid} onChange={e => setEditItemForm(f => ({ ...f, amount_paid: e.target.value }))}
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                       <div>
@@ -923,13 +923,13 @@ export default function Finance() {
                   <>
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">Subscription name</label>
-                      <input value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
+                      <input autoComplete="off" value={editItemForm.name} onChange={e => setEditItemForm(f => ({ ...f, name: e.target.value }))} autoFocus
                         className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">Amount</label>
-                        <input type="number" value={editItemForm.amount} onChange={e => setEditItemForm(f => ({ ...f, amount: e.target.value }))}
+                        <input autoComplete="off" type="number" value={editItemForm.amount} onChange={e => setEditItemForm(f => ({ ...f, amount: e.target.value }))}
                           className="w-full bg-secondary border border-input rounded-lg px-3 py-2 text-foreground text-sm outline-none focus:border-ring" />
                       </div>
                       <div>
@@ -1045,7 +1045,7 @@ export default function Finance() {
                           </div>
                           {scoreId === item.id ? (
                             <div className="flex items-center gap-2 mt-2">
-                              <input type="number" inputMode="numeric" autoFocus value={scoreVal} onChange={(e) => setScoreVal(e.target.value)} placeholder="New score"
+                              <input autoComplete="off" type="number" inputMode="numeric" autoFocus value={scoreVal} onChange={(e) => setScoreVal(e.target.value)} placeholder="New score"
                                 className="w-28 bg-secondary border border-input rounded-lg px-2 py-1.5 text-sm outline-none focus:border-ring" />
                               <button onClick={async () => { const v = Number(scoreVal); if (v >= 300 && v <= 850) { await ent.FinanceItem.update(item.id, withHistory(item, v)); load(); } setScoreId(null); }}
                                 className="text-xs text-white rounded-full px-3.5 py-1.5" style={{ background: "#A7773F" }}>Save</button>
@@ -1102,7 +1102,7 @@ export default function Finance() {
                         )}
                         {contribId === item.id ? (
                           <div className="flex items-center gap-2 mt-2" onClick={(e) => e.stopPropagation()}>
-                            <input type="number" inputMode="decimal" autoFocus value={contribAmt} onChange={(e) => setContribAmt(e.target.value)} placeholder="Amount"
+                            <input autoComplete="off" type="number" inputMode="decimal" autoFocus value={contribAmt} onChange={(e) => setContribAmt(e.target.value)} placeholder="Amount"
                               className="w-28 bg-secondary border border-input rounded-lg px-2 py-1.5 text-sm outline-none focus:border-ring" />
                             <button
                               onClick={async () => { const v = Number(contribAmt); if (v > 0) { await ent.FinanceItem.update(item.id, { current_amount: (item.current_amount || 0) + v }); load(); } setContribId(null); }}
