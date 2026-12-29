@@ -12,6 +12,8 @@ import WelcomeVideo, { pickClip } from "@/components/WelcomeVideo";
 import { useNavigate } from "react-router-dom";
 import { dayKey } from "@/lib/routines";
 import WhatsNewSheet from "@/components/WhatsNewSheet";
+import FeelFace from "@/components/routines/FeelFace";
+import { FEEL_LEVELS, feelName, feelDay } from "@/lib/feel";
 import { whatsNewUnseen, markWhatsNewSeen, headline } from "@/lib/whatsNew";
 import { Sparkles, ChevronRight, MoonStar, CircleCheck, Cake, PlaneTakeoff } from "lucide-react";
 
@@ -78,6 +80,24 @@ export default function DailyWelcome({ user, prefs }) {
   const [wx, setWx] = useState(null);
   const [lines, setLines] = useState(null);
   const [doneToday, setDoneToday] = useState(null);
+  // The check-in: "ask" (faces), then a saved log with an optional note.
+  const [feelState, setFeelState] = useState(null); // null | "ask" | "saved" | "noted" | "done"
+  const [feelRec, setFeelRec] = useState(null);
+  const [feelNote, setFeelNote] = useState("");
+  const pickFeel = async (v) => {
+    const at = new Date().toISOString();
+    setFeelRec({ level: v, id: feelRec?.id || null }); setFeelState("saved");
+    try {
+      if (feelRec?.id) await ent.FeelLog.update(feelRec.id, { level: v });
+      else { const rec = await ent.FeelLog.create({ at, day: dayKey(), level: v, tags: [], took: [], note: "", source: "welcome" }); setFeelRec({ level: v, id: rec?.id || null }); }
+      window.dispatchEvent(new CustomEvent("guia:feel-saved"));
+    } catch { setFeelState("ask"); }
+  };
+  const saveFeelNote = async () => {
+    const n = feelNote.trim();
+    setFeelState("noted");
+    if (n && feelRec?.id) { try { await ent.FeelLog.update(feelRec.id, { note: n }); window.dispatchEvent(new CustomEvent("guia:feel-saved")); } catch { /* kept on screen */ } }
+  };
   const [tripToday, setTripToday] = useState(null); // { id, title, to, flight: "7:40 AM", leave: "5:40 AM" }
   const nav = useNavigate();
   // Chimes and weather sounds are always on; people use their phone's volume.
@@ -188,6 +208,9 @@ export default function DailyWelcome({ user, prefs }) {
       const tasksDone = tasks.filter((t) => t.completed && t.completed_at && dayKey(new Date(t.completed_at)) === today).length;
       const routinesDone = routines.filter((r) => { const got = ((r.log || {})[today] || []).length; return got > 0 && got >= Math.max(1, (r.steps || []).length); }).length;
       if (alive) setDoneToday({ tasks: tasksDone, routines: routinesDone });
+      // Checked in today already? Then the check-in card stays away.
+      const feel = await safe(ent.FeelLog.list());
+      if (alive) setFeelState(feel.some((l) => feelDay(l) === today) ? "done" : "ask");
       // Travel day: a trip that starts today, with its first flight if there is one.
       const trip = trips.find((t) => t.start_date && String(t.start_date).slice(0, 10) === today);
       if (alive) {
@@ -282,6 +305,8 @@ export default function DailyWelcome({ user, prefs }) {
   const [wnOpen, setWnOpen] = useState(null); // the release being read (kept even after it's marked seen)
 
   const close = () => {
+    // A note typed but not saved still goes with the check-in.
+    if (feelState === "saved" && feelNote.trim() && feelRec?.id) ent.FeelLog.update(feelRec.id, { note: feelNote.trim() }).catch(() => {});
     clearTimeout(timerRef.current);
     setLeaving(true);
     setTimeout(() => { setShow(false); setReady(false); }, 500);
@@ -420,6 +445,43 @@ export default function DailyWelcome({ user, prefs }) {
                     <span className="w-[30px] h-[30px] rounded-[9px] flex items-center justify-center flex-shrink-0" style={{ background: "#7D8A5333", color: "#C5CFA3" }}><CircleCheck className="w-4 h-4" strokeWidth={1.75} /></span>
                     <span className="flex-1 min-w-0">Done today: {[doneToday.tasks && `${doneToday.tasks} task${doneToday.tasks === 1 ? "" : "s"}`, doneToday.routines && `${doneToday.routines} routine${doneToday.routines === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</span>
                   </div>
+                )}
+              </div>
+            )}
+
+            {(feelState === "ask" || feelState === "saved" || feelState === "noted") && (
+              <div className={`dw-a4 ${T.card} rounded-2xl px-4 py-3 mb-2.5`}>
+                {feelState === "ask" ? (
+                  <>
+                    <p className="text-[14px] mb-2">{night ? "How was today?" : "How are you feeling?"}</p>
+                    <div className="flex gap-1" role="radiogroup" aria-label={night ? "How was today" : "How you feel"}>
+                      {FEEL_LEVELS.map((l) => (
+                        <button key={l.v} type="button" role="radio" aria-checked={false} aria-label={l.name} onClick={() => pickFeel(l.v)} className="flex-1 rounded-xl py-1.5 text-center">
+                          <FeelFace v={l.v} size={30} color={night ? "#E9E2D6" : undefined} className="mx-auto" />
+                          <span className={`block text-[9.5px] mt-0.5 ${T.muted}`}>{l.name}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2.5">
+                      <FeelFace v={feelRec?.level} size={26} color={night ? "#E6C79A" : undefined} />
+                      <p className="flex-1 text-[14px]">{night ? `A ${feelName(feelRec?.level).toLowerCase()} day.` : `Feeling ${feelName(feelRec?.level).toLowerCase()}.`} Saved.</p>
+                      {feelState === "saved" && <button type="button" onClick={() => setFeelState("ask")} className={`text-[12px] ${T.muted}`}>Change</button>}
+                    </div>
+                    {feelState === "saved" && (
+                      <>
+                        <textarea value={feelNote} onChange={(e) => setFeelNote(e.target.value)} rows={2} maxLength={500} placeholder="Anything on your mind? (optional)"
+                          className={`w-full mt-2.5 rounded-xl px-3 py-2 text-[13.5px] resize-none outline-none ${night ? "bg-[#FAF9F6]/[0.06] border border-[#FAF9F6]/[0.15] placeholder:text-[#8F89A3] text-[#FAF9F6]" : "bg-[#FAF9F6] border border-[#E8E2DA] placeholder:text-[#A99E94] focus:border-[#A7773F]"}`} />
+                        <div className="flex justify-end gap-2 mt-2">
+                          <button type="button" onClick={() => setFeelState("noted")} className={`text-[12.5px] px-2.5 py-1.5 ${T.muted}`}>Skip</button>
+                          <button type="button" onClick={saveFeelNote} disabled={!feelNote.trim()} className={`text-[12.5px] rounded-full px-3.5 py-1.5 disabled:opacity-40 ${night ? "bg-[#E6C79A] text-[#1E2235]" : "bg-[#3A352F] text-[#FAF9F6]"}`}>Save note</button>
+                        </div>
+                      </>
+                    )}
+                    {feelState === "noted" && feelNote.trim() && <p className={`text-[12px] ${T.muted} mt-1.5`}>Your note is in Health.</p>}
+                  </>
                 )}
               </div>
             )}

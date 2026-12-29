@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import FeelFace from "@/components/routines/FeelFace";
+import { FEEL_LEVELS, feelName } from "@/lib/feel";
 import { motion } from "framer-motion";
 import { Mic, Plus, Target, Plane, Sun, CloudSun, Cloud, CloudFog, CloudDrizzle, CloudRain, Snowflake, CloudLightning, Moon } from "lucide-react";
 import { getWeather, describeWx, hourLabel } from "@/lib/welcome";
@@ -29,7 +31,7 @@ function WeatherPill({ place }) {
 }
 
 // Stays pinned under the header while Home scrolls, and gets more compact once pinned.
-export default function Greeting({ dateStr, greeting, firstName, status, place, onCapture, phrase, phraseYear, phrasePhoto }) {
+export default function Greeting({ dateStr, greeting, firstName, status, place, onCapture, phrase, phraseYear, phrasePhoto, feelLevel, onFeel }) {
   const sentinel = useRef(null);
   const [stuck, setStuck] = useState(false);
 
@@ -86,6 +88,7 @@ export default function Greeting({ dateStr, greeting, firstName, status, place, 
                 <span className="truncate min-w-0">{status.replace(/^[^\p{L}\p{N}]+/u, "")}</span>
               </> : null}
               <WeatherPill place={place} />
+              {feelLevel && onFeel && <button type="button" onClick={() => onFeel(feelLevel, true)} aria-label={`Today: ${feelName(feelLevel)}`} className="flex items-center gap-1 rounded-full bg-card border border-border/60 pl-1 pr-2 py-0.5 text-[11.5px] text-muted-foreground flex-shrink-0"><FeelFace v={feelLevel} size={16} />{feelName(feelLevel)}</button>}
             </p>
           ) : null}
           </div>
@@ -98,6 +101,15 @@ export default function Greeting({ dateStr, greeting, firstName, status, place, 
             </div>
           )}
         </motion.div>
+        {/* Didn't check in on the welcome screen: a quiet row here instead. */}
+        {onFeel && feelLevel === null && !stuck && (
+          <div className="flex items-center gap-1.5 mt-3 mb-1">
+            <span className="flex-1 text-[12.5px] text-muted-foreground">How are you feeling?</span>
+            {FEEL_LEVELS.map((l) => (
+              <button key={l.v} type="button" onClick={() => onFeel(l.v)} aria-label={l.name} className="w-9 h-9 rounded-full border border-border bg-card flex items-center justify-center"><FeelFace v={l.v} size={22} /></button>
+            ))}
+          </div>
+        )}
       </div>
     </>
   );

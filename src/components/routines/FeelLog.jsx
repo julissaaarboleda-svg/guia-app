@@ -8,6 +8,7 @@ import { formOf, SCALES, levelLabel } from "@/lib/health";
 import { currentWx } from "@/components/routines/HealthParts";
 import { FEEL_LEVELS, FEEL_TAGS, COMMON_MEDS, feelName, feelColor, tookText, lastTaken, agoText, feelDay, parseStrength, totalAmount } from "@/lib/feel";
 import { toast } from "@/components/ui/use-toast";
+import FeelFace from "@/components/routines/FeelFace";
 
 const newId = () => Math.random().toString(36).slice(2, 10);
 const label = "text-[10.5px] tracking-[0.13em] uppercase text-muted-foreground";
@@ -20,11 +21,14 @@ const yoursOf = (routines) => routines.filter((r) => typeOf(r) === "supplements"
 
 export function useFeelLogs() {
   const [logs, setLogs] = useState([]);
+  const [loaded, setLoaded] = useState(false);
   const load = async () => {
     try { setLogs(((await ent.FeelLog.list()) || []).sort((a, b) => String(b.at).localeCompare(String(a.at)))); } catch { /* keep what's there */ }
+    setLoaded(true);
   };
-  useEffect(() => { load(); }, []);
-  return [logs, setLogs, load];
+  // The welcome screen's check-in saves on its own: pick it up here too.
+  useEffect(() => { load(); const on = () => load(); window.addEventListener("guia:feel-saved", on); return () => window.removeEventListener("guia:feel-saved", on); }, []);
+  return [logs, setLogs, load, loaded];
 }
 
 // ---- the log sheet -------------------------------------------------------------------------
@@ -149,7 +153,7 @@ export function FeelSheet({ routines: given, logs = [], initialLevel = null, pre
               return (
                 <button key={l.v} type="button" role="radio" aria-checked={on} onClick={() => setLevel(on ? null : l.v)}
                   className={`rounded-2xl border py-2 text-center transition-colors ${on ? "bg-[#3A352F] border-[#3A352F]" : "bg-card border-border"}`}>
-                  <span className={`block font-heading text-[22px] leading-none ${on ? "text-[#FAF9F6]" : "text-foreground"}`}>{l.v}</span>
+                  <FeelFace v={l.v} size={30} color={on ? "#FAF9F6" : undefined} className="mx-auto" />
                   <span className={`block text-[10.5px] mt-1 ${on ? "text-[#E8E2DA]" : "text-muted-foreground"}`}>{l.name}</span>
                 </button>
               );
@@ -390,7 +394,7 @@ export function FeelHomeCard({ logs, onPick }) {
       <div className="grid grid-cols-5 gap-1.5 mt-2.5">
         {FEEL_LEVELS.map((l) => (
           <button key={l.v} type="button" onClick={() => onPick(l.v)} aria-label={l.name} className="rounded-xl border border-border bg-background py-1.5">
-            <span className="block font-heading text-[19px] leading-none text-foreground">{l.v}</span>
+            <FeelFace v={l.v} size={26} className="mx-auto" />
             <span className="block text-[9.5px] text-muted-foreground mt-0.5">{l.name}</span>
           </button>
         ))}
