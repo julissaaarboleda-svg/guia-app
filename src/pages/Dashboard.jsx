@@ -29,7 +29,7 @@ import { openUpgrade } from "@/lib/upgrade";
 import { isScheduled, completeOn, dayKey, setAllToday, stepsFor, toggleStep } from "@/lib/routines";
 import { monthView } from "@/lib/spending";
 import { monthKeyOf } from "@/lib/financeHelpers";
-import { buildFocusItems, buildUpNext, buildComingUp, countUndated, buildProgress, buildDailyStatus } from "@/lib/homeData";
+import { buildFocusItems, buildUpNext, buildComingUp, mergeUpNext, countUndated, buildProgress, buildDailyStatus } from "@/lib/homeData";
 import { creditProgress, staleReports } from "@/lib/credit";
 const CREDIT_ASSISTANT_ON = false;
 
@@ -459,7 +459,7 @@ export default function Dashboard() {
       </Reveal>
 
       <Reveal delay={0.08} className="lg:col-start-2 lg:row-start-1 min-w-0">
-        <UpNext items={upNext} comingUp={comingUp} />
+        <UpNext items={mergeUpNext(upNext, comingUp)} />
       </Reveal>
 
       {progress.length > 0 && !ringsInHero && (

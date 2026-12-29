@@ -130,24 +130,31 @@ export function countUndated({ tasks = [], finItems = [] }) {
   ];
 }
 
-// Coming up on Home: what's after this week. This week is in the calendar card
-// above, so nothing shows twice. Events, plans (with or without an event) and
-// birthdays, for the next four weeks.
-export function buildComingUp({ events = [], plans = [], meId }, now = new Date(), limit = 4) {
+// Events and plans for Up Next: what's after this week (this week is in the
+// calendar card above, so nothing shows twice), for the next four weeks.
+// Birthdays stay on the calendar. Cards in the same shape as trips.
+export function buildComingUp({ events = [], plans = [], meId }, now = new Date()) {
   const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + 7, 12);
   const days = Array.from({ length: 28 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i, 12));
-  const items = buildDayItems({ events, plans, meId }, days).filter((x) => ["event", "plan", "birthday"].includes(x.kind));
-  const out = items.map((x) => {
+  return buildDayItems({ events, plans, meId }, days).filter((x) => x.kind === "event" || x.kind === "plan").map((x) => {
     const p = x.plan;
     const mine = p ? p.mine : true;
     const status = p && !mine ? p.guests?.find((g) => g.id === meId)?.status : null;
     if (status === "out") return null;
-    const who = p ? (mine ? "Plan" : `${p.owner?.first || "A friend"}'s plan${status === "invited" ? " · answer?" : ""}`) : "";
-    const sub = x.kind === "birthday" ? x.sub : [x.time ? clock(x.time) : "", p ? who : x.ev?.place_name || ""].filter(Boolean).join(" · ");
-    return { id: x.key, kind: x.kind === "birthday" ? "event" : x.kind, title: x.title, sub, path: `/calendar?date=${x.date}`, due: x.date, _t: `${x.date} ${x.time || ""}` };
+    const where = p ? (p.place?.name && p.place.name !== x.title && p.place.name !== "A place" ? p.place.name : "") : x.ev?.place_name || String(x.ev?.location || "").split(",")[0];
+    const who = p ? (mine ? "" : `${p.owner?.first || "A friend"}'s plan`) : "";
+    const d = parseISO(x.date);
+    const guests = p ? [...(p.mine ? [] : [p.owner].filter(Boolean)), ...(p.guests || []).filter((g) => g.status !== "out")].slice(0, 4) : [];
+    return {
+      id: x.key, kind: x.kind, title: x.title, module: x.kind,
+      dateLabel: [format(d, "EEE, MMM d"), x.time ? clock(x.time) : "", where, who].filter(Boolean).join(" · "),
+      _days: differenceInCalendarDays(d, now), _t: `${x.date} ${x.time || "99"}`,
+      status: p ? "Plan" : "Event", path: `/calendar?date=${x.date}`,
+      image: p?.place?.photo_url || x.ev?.photo_url || null,
+      badge: { dow: format(d, "EEE"), day: format(d, "d") },
+      guests, answer: status === "invited",
+    };
   }).filter(Boolean);
-  out.sort((a, b) => a._t.localeCompare(b._t));
-  return out.slice(0, limit).map((x) => ({ ...x, when: differenceInCalendarDays(parseISO(x.due), now) <= 13 ? format(parseISO(x.due), "EEE · MMM d") : format(parseISO(x.due), "MMM d") }));
 }
 
 export function buildUpNext({ trips = [], projects = [], bizEntries = [], bizTodos = {} }) {
@@ -194,7 +201,12 @@ export function buildUpNext({ trips = [], projects = [], bizEntries = [], bizTod
     });
   });
   items.sort((a, b) => (a._days - b._days));
-  return items.slice(0, 4);
+  return items.map((x) => ({ ...x, _t: x._t || `${format(new Date(now.getFullYear(), now.getMonth(), now.getDate() + x._days), "yyyy-MM-dd")} 00` }));
+}
+
+// Up Next: trips, projects, business events, events and plans, closest first.
+export function mergeUpNext(a, b, limit = 8) {
+  return [...a, ...b].sort((x, y) => String(x._t).localeCompare(String(y._t))).slice(0, limit);
 }
 
 const money0 = (n) => `$${Math.round(n).toLocaleString()}`;
