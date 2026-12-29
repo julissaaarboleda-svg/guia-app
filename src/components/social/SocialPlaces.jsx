@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { Navigation, MapPin, MessageSquare, Loader2, Plus, Home, Check } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
-import PlanDetails from "@/components/social/PlanDetails";
-import { loadSocial, socialCache, openPlans, planPast, planReviewable, rsvpPlan, dismissShared, planText, guestList, planWhenShort } from "@/lib/social";
+import { loadSocial, socialCache, openPlans, planPast, planReviewable, closePlan, rsvpPlan, dismissShared, planText, guestList, planWhenShort } from "@/lib/social";
 
 // Top of Saved places. "Coming up" always shows your upcoming plans as cards
 // (photo, when, who's in) — no tap needed to find them. Past plans that still
@@ -105,7 +104,10 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
 
   const plans = openPlans(s);
   const upcoming = plans.filter((p) => !planPast(p));
-  const past = plans.filter((p) => planPast(p) && planReviewable(p));
+  // Past plans at a real place get their own small "Did you go?" list below
+  // Coming up, for two weeks; after that they quietly drop off.
+  const twoWeeksAgo = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10);
+  const past = plans.filter((p) => planPast(p) && planReviewable(p) && p.date >= twoWeeksAgo);
   const inbox = s?.inbox || [];
   const meId = s?.me?.id || meIdProp;
   if (!plans.length && !inbox.length && !onNewPlan) return null;
@@ -121,16 +123,18 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
       )}
       {upcoming.map((p) => <PlanCard key={p.id} p={p} meId={meId} onOpen={onOpenPlan} toast={toast} />)}
 
+      {past.length > 0 && <p className="text-[10.5px] tracking-[0.16em] uppercase text-muted-foreground px-0.5 pt-2">Did you go?</p>}
       {past.map((p) => (
-        <div key={p.id} className="bg-card border border-border/60 rounded-2xl p-3.5">
-          <button type="button" onClick={() => onOpenPlan?.(p)} className="w-full flex gap-3 text-left">
+        <div key={p.id} className="bg-card border border-border/60 rounded-2xl px-3.5 py-3 flex items-center gap-3">
+          <button type="button" onClick={() => onOpenPlan?.(p)} className="flex-1 min-w-0 flex items-center gap-3 text-left">
             <PlaceThumb place={p.place} />
-            <div className="min-w-0 flex-1">
-              <p className="font-heading text-[16px] text-foreground leading-snug truncate">{p.title || p.place.name}</p>
-              <p className="text-[12.5px] text-muted-foreground">{planWhenShort(p)}</p>
-            </div>
+            <span className="min-w-0">
+              <span className="block font-heading text-[15.5px] text-foreground leading-snug truncate">{p.title || p.place.name}</span>
+              <span className="block text-[12px] text-muted-foreground">{planWhenShort(p)}</span>
+            </span>
           </button>
-          <PlanDetails plan={p} meId={meId} onMarkVisited={onMarkVisited} toast={toast} />
+          <button type="button" disabled={busy === p.id} onClick={() => run(p.id, async () => { await onMarkVisited?.(p.place); await closePlan(p.id); }, "Marked as been there")} className="h-8 px-3.5 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12px] flex-shrink-0">Yes</button>
+          <button type="button" disabled={busy === p.id} onClick={() => run(p.id, () => closePlan(p.id))} className="h-8 px-3 rounded-full border border-border text-[12px] flex-shrink-0">No</button>
         </div>
       ))}
 
