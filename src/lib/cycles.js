@@ -29,12 +29,40 @@ export function lengthOf(c) {
   return null;
 }
 
+// How long each time lasts: Guía's average of logged ends (2+), else the number you typed.
+export function durationOf(c) {
+  const ends = c?.ends || {};
+  const ds = startsOf(c).filter((s) => ends[s] && ends[s] >= s).map((s) => daysBetween(s, ends[s]) + 1).filter((d) => d >= 1 && d <= 30).slice(-6);
+  const typed = Number(c?.usual_length) || 0;
+  if (ds.length >= 2) return { days: Math.round(ds.reduce((a, b) => a + b, 0) / ds.length), learned: true, n: ds.length };
+  if (typed >= 1 && typed <= 30) return { days: typed, learned: false, n: ds.length };
+  if (ds.length === 1) return { days: ds[0], learned: true, n: 1 };
+  return null;
+}
+
+// The end of one time it happened: logged, or assumed from the usual length.
+export function endOf(c, start) {
+  const e = (c?.ends || {})[start];
+  if (e) return { end: e, assumed: false };
+  const d = durationOf(c);
+  return d ? { end: addDays(start, d.days - 1), assumed: true } : null;
+}
+
 // Where things stand today: day of cycle, next start (a range), estimated ovulation.
 export function cycleNow(c, today = isoDay(new Date())) {
   const s = startsOf(c).filter((x) => x <= today);
   const last = s[s.length - 1] || null;
   const len = lengthOf(c);
-  const out = { last, len, day: last ? daysBetween(last, today) + 1 : null, next: null, from: null, to: null, ov: null, ovFrom: null, ovTo: null, ovTested: false, late: false };
+  const dur = durationOf(c);
+  const out = { last, len, dur, day: last ? daysBetween(last, today) + 1 : null, next: null, from: null, to: null, ov: null, ovFrom: null, ovTo: null, ovTested: false, late: false, active: false, needsEnd: false, lastEnd: null, lastEndAssumed: false };
+  if (last) {
+    // Is it happening now? Logged end, else the usual length; a period with
+    // neither is "now" for its first week, then asks when it ended.
+    const logged = (c.ends || {})[last];
+    if (logged) { out.active = today <= logged; out.lastEnd = logged; }
+    else if (dur) { out.active = out.day <= dur.days; out.lastEnd = addDays(last, dur.days - 1); out.lastEndAssumed = true; }
+    else if (c.kind === "period") { out.active = out.day <= 7; out.needsEnd = !out.active; }
+  }
   if (!last || !len) return out;
   // Step forward whole cycles if the expected start has passed with nothing logged for a long time.
   let next = addDays(last, len.days);
@@ -56,7 +84,12 @@ export function cycleDays(cycles, from, to, today = isoDay(new Date())) {
   const put = (d, x) => { if (d >= from && d <= to) (out[d] = out[d] || []).push(x); };
   for (const c of cycles || []) {
     if (!c.show_calendar) continue;
-    for (const s of startsOf(c)) put(s, { kind: "logged", name: c.name });
+    const today2 = today;
+    for (const s of startsOf(c)) {
+      const e = endOf(c, s);
+      const end = e ? (e.end > today2 && !(c.ends || {})[s] ? today2 : e.end) : s;
+      for (let d = s; d <= end; d = addDays(d, 1)) put(d, { kind: "logged", name: c.name, first: d === s });
+    }
     const n = cycleNow(c, today);
     if (!n.next) continue;
     const len = n.len.days;
@@ -84,7 +117,7 @@ export function remindersFor(c, today) {
   const out = [];
   if (!n.next) return out;
   const lead = c.remind === "off" || c.remind == null ? null : Number(c.remind);
-  if (lead != null && !n.late && today === addDays(n.from, -lead)) {
+  if (lead != null && !n.late && !n.active && today === addDays(n.from, -lead)) {
     out.push({ title: lead === 0 ? `${c.name} may start any day now` : `${c.name} may start in about ${lead} day${lead === 1 ? "" : "s"}`, body: `Expected ${rangeText(n.from, n.to)}. Tap to log when it does.`, tag: `cycle-${c.id}-${n.next}` });
   }
   if (c.kind === "period" && c.ovulation && c.ov_remind === "start" && n.ovFrom === today) {

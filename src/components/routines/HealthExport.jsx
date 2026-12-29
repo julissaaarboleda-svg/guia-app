@@ -7,7 +7,7 @@ import { colorOf } from "@/lib/routines";
 import { periodRange, customRange, buildEverything, everythingText, sectionName } from "@/lib/healthReport";
 import { feelColor } from "@/lib/feel";
 import { dayKey } from "@/lib/routines";
-import { startsOf, lengthOf, cycleNow, rangeText, dayText } from "@/lib/cycles";
+import { startsOf, lengthOf, durationOf, cycleNow, rangeText, dayText } from "@/lib/cycles";
 import { saveFile } from "@/lib/saveFile";
 
 const label = "text-[10.5px] font-semibold tracking-[0.14em] uppercase text-muted-foreground";
@@ -224,7 +224,8 @@ export default function HealthExport({ routines, logs = [], cycles = [], presele
     rep.cycles = cycles.map((c) => {
       const inP = startsOf(c).filter((d) => d >= from && d <= to);
       const len = lengthOf(c); const n = cycleNow(c);
-      const bits = [inP.length ? `Started ${inP.map(dayText).join(", ")}` : "No starts logged in this period", len ? `${len.learned ? "average" : "usually"} every ${len.days} days` : "", n.next && !n.late ? `next about ${rangeText(n.from, n.to)}` : ""];
+      const dur = durationOf(c); const ends = c.ends || {};
+      const bits = [inP.length ? inP.map((d) => (ends[d] && ends[d] > d ? rangeText(d, ends[d]) : dayText(d))).join(", ") : "No starts logged in this period", len ? `${len.learned ? "average" : "usually"} every ${len.days} days` : "", dur ? `lasts about ${dur.days} day${dur.days === 1 ? "" : "s"}` : "", n.next && !n.late ? `next about ${rangeText(n.from, n.to)}` : ""];
       return { name: c.name, text: bits.filter(Boolean).join(" · ") };
     });
     return rep;
