@@ -154,7 +154,7 @@ export default function WeekStrip({ events, tasks, goals, fin, trips, plans, meI
               <button type="button" onClick={() => (x.to ? navigate(x.to) : navigate(`/calendar?date=${selIso}`))} className="flex-1 min-w-0 flex items-center gap-2 text-left py-2 border-b border-border/40">
                 <span className="flex-1 min-w-0">
                   <span className="block text-[13.5px] text-foreground leading-snug truncate">{x.title}</span>
-                  {(x.sub || x.time) && <span className={`block text-[11px] truncate ${x.kind === "upkeep" ? "text-[#A0504A]" : "text-muted-foreground"}`}>{x.kind === "event" ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
+                  {(x.sub || x.time) && <span className={`block text-[11px] truncate ${x.kind === "upkeep" ? "text-[#A0504A]" : "text-muted-foreground"}`}>{x.kind === "event" || x.ev ? x.sub : [x.time ? clock(x.time) : "", x.sub].filter(Boolean).join(" · ")}</span>}
                 </span>
                 {x.tag && <span className={`flex-shrink-0 text-[10.5px] px-2 py-0.5 rounded-full ${tagStyle(x.tag)}`}>{x.tag}</span>}
                 <ChevronRight className="w-4 h-4 text-muted-foreground/70 flex-shrink-0" />

@@ -260,9 +260,8 @@ export default function Dashboard() {
     loadSocial(true).catch(() => {});
     return () => window.removeEventListener("guia:social", on);
   }, []);
-  const plansForHome = useMemo(() => (social?.plans || []).map((p) => ({ ...p, myStatus: p.mine ? "in" : p.guests?.find((g) => g.id === social?.me?.id)?.status })), [social]);
   useEffect(() => { ent.CalEvent.list("date").then((e) => setCalEvents(e || [])).catch(() => {}); }, [refreshKey]);
-  const comingUp = useMemo(() => buildComingUp({ plans: plansForHome }), [plansForHome]);
+  const comingUp = useMemo(() => buildComingUp({ events: calEvents, plans: social?.plans || [], meId: social?.me?.id }), [calEvents, social]);
   const progress = useMemo(() => {
     const list = buildProgress({ routines, selection: prefs?.life_rings, trips, projects, goals, finItems: allFin, business: bizProgress, spending: spendingProgress, credit: creditProg });
     // Until everything is in, show quiet empty rings with their labels.

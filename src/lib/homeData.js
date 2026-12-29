@@ -2,6 +2,8 @@ import { parseISO, differenceInCalendarDays, format } from "date-fns";
 import { categoryToModule } from "@/lib/homeModules";
 import { monthKeyOf, isPaid, billInMonth, isCanceled } from "@/lib/financeHelpers";
 import { weekSummary } from "@/lib/routines";
+import { buildDayItems } from "@/lib/calendarItems";
+import { clock } from "@/lib/events";
 
 const PRIORITY_WEIGHT = { urgent: 4, high: 3, normal: 2, low: 1 };
 const cap = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
@@ -128,19 +130,24 @@ export function countUndated({ tasks = [], finItems = [] }) {
   ];
 }
 
-export function buildComingUp({ plans = [] }, now = new Date(), limit = 4) {
-  const out = [];
-  // Plans with friends (today included), unless you said you can't make it.
-  plans.forEach((p) => {
-    if (!p.date || p.closed || p.myStatus === "out") return;
-    const n = differenceInCalendarDays(parseISO(p.date), now);
-    if (n < 0 || n > 14) return;
-    const who = p.mine ? "Plan" : `${p.owner?.first || "A friend"}'s plan`;
-    out.push({ id: `plan-${p.id}`, kind: "plan", title: p.place?.name || "Plan", sub: p.myStatus === "invited" ? `${who} · answer?` : who, path: "/places?places=plans", _days: n, due: p.date });
-  });
-  // Tasks, goal steps and bills live in Today and on the calendar; Up Next is for the bigger things.
-  out.sort((a, b) => a._days - b._days);
-  return out.slice(0, limit).map((x) => ({ ...x, when: x._days === 0 ? "Today" : x._days === 1 ? "Tomorrow" : x._days <= 6 ? format(parseISO(String(x.due).slice(0, 10)), "EEE · MMM d") : format(parseISO(String(x.due).slice(0, 10)), "MMM d") }));
+// Coming up on Home: what's after this week. This week is in the calendar card
+// above, so nothing shows twice. Events, plans (with or without an event) and
+// birthdays, for the next four weeks.
+export function buildComingUp({ events = [], plans = [], meId }, now = new Date(), limit = 4) {
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) + 7, 12);
+  const days = Array.from({ length: 28 }, (_, i) => new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i, 12));
+  const items = buildDayItems({ events, plans, meId }, days).filter((x) => ["event", "plan", "birthday"].includes(x.kind));
+  const out = items.map((x) => {
+    const p = x.plan;
+    const mine = p ? p.mine : true;
+    const status = p && !mine ? p.guests?.find((g) => g.id === meId)?.status : null;
+    if (status === "out") return null;
+    const who = p ? (mine ? "Plan" : `${p.owner?.first || "A friend"}'s plan${status === "invited" ? " · answer?" : ""}`) : "";
+    const sub = x.kind === "birthday" ? x.sub : [x.time ? clock(x.time) : "", p ? who : x.ev?.place_name || ""].filter(Boolean).join(" · ");
+    return { id: x.key, kind: x.kind === "birthday" ? "event" : x.kind, title: x.title, sub, path: `/calendar?date=${x.date}`, due: x.date, _t: `${x.date} ${x.time || ""}` };
+  }).filter(Boolean);
+  out.sort((a, b) => a._t.localeCompare(b._t));
+  return out.slice(0, limit).map((x) => ({ ...x, when: differenceInCalendarDays(parseISO(x.due), now) <= 13 ? format(parseISO(x.due), "EEE · MMM d") : format(parseISO(x.due), "MMM d") }));
 }
 
 export function buildUpNext({ trips = [], projects = [], bizEntries = [], bizTodos = {} }) {
