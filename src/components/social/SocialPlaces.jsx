@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigation, MapPin, MessageSquare, Loader2, Plus, Home, Check } from "lucide-react";
 import Avatar from "@/components/social/Avatar";
 import PlanDetails from "@/components/social/PlanDetails";
-import { loadSocial, socialCache, openPlans, planPast, rsvpPlan, dismissShared, planText, guestList, planWhenShort } from "@/lib/social";
+import { loadSocial, socialCache, openPlans, planPast, planReviewable, rsvpPlan, dismissShared, planText, guestList, planWhenShort } from "@/lib/social";
 
 // Top of Saved places. "Coming up" always shows your upcoming plans as cards
 // (photo, when, who's in) — no tap needed to find them. Past plans that still
@@ -105,7 +105,7 @@ export default function SocialPlaces({ meId: meIdProp, onSavePlace, onMarkVisite
 
   const plans = openPlans(s);
   const upcoming = plans.filter((p) => !planPast(p));
-  const past = plans.filter((p) => planPast(p));
+  const past = plans.filter((p) => planPast(p) && planReviewable(p));
   const inbox = s?.inbox || [];
   const meId = s?.me?.id || meIdProp;
   if (!plans.length && !inbox.length && !onNewPlan) return null;

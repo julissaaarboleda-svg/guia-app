@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { MessageSquare, MoreHorizontal } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import Avatar from "@/components/social/Avatar";
-import { planPast, rsvpPlan, cancelPlan, closePlan, planText, guestList, markOutside, removeOutside, removePlanGuest, remindPlanGuest } from "@/lib/social";
+import { planPast, planReviewable, rsvpPlan, cancelPlan, closePlan, planText, guestList, markOutside, removeOutside, removePlanGuest, remindPlanGuest } from "@/lib/social";
 import PlanExtras from "@/components/social/PlanExtras";
 import AddPeopleSheet from "@/components/social/AddPeopleSheet";
 
@@ -80,9 +80,9 @@ export default function PlanDetails({ plan: p, meId, onMarkVisited, toast, onCan
       );
     })()}
 
-    {!past && <PlanExtras plan={p} meId={meId} ev={ev} onEv={onEv} toast={toast} />}
+    {<PlanExtras plan={p} meId={meId} ev={ev} onEv={onEv} toast={toast} />}
 
-    {past ? (
+    {past && !planReviewable(p) ? null : past ? (
       <div className="mt-3 pt-3 border-t border-border/60 flex items-center gap-2">
         <p className="text-[13px] flex-1">Did you go?</p>
         <button type="button" disabled={busy === p.id} onClick={() => run(p.id, async () => { await onMarkVisited?.(p.place); await closePlan(p.id); }, "Marked as been there")} className="h-8 px-4 rounded-full bg-[#3A352F] text-[#FAF9F6] text-[12.5px]">Yes</button>

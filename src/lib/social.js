@@ -53,6 +53,13 @@ const COLORS = ["#A77C81", "#7D8A53", "#A7773F", "#6F7D8C", "#8C6F5A"];
 export const colorFor = (id) => COLORS[[...String(id || "")].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
 export const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 export const planPast = (p) => !!p.date && p.date < todayKey();
+// "Did you go? How was it?" only makes sense for a real place you could
+// review: not a party, not someone's home, not a place typed by hand.
+export const planReviewable = (p) => {
+  const pl = p?.place || {};
+  if (!pl.name || pl.name === "A place" || pl.custom || p.kind === "party" || !pl.place_id) return false;
+  return !/\b(house|home|casa|apartment|apt|condo|backyard)\b|['’]s place\b/i.test(pl.name);
+};
 export const openPlans = (s) => (s?.plans || []).filter((p) => !p.closed);
 
 // Everyone on a plan in one list: you or the maker first, Guía members, then
@@ -92,7 +99,7 @@ export function friendAlerts(s) {
   (s.inbox || []).forEach((it) => out.push({ id: `share-${it.id}`, person: it.from, text: "shared a place with you", place: it.place?.name, to: "/places?places=shared", at: it.created }));
   openPlans(s).forEach((p) => {
     const mine = p.guests.find((g) => g.id === meId)?.status;
-    if (planPast(p)) out.push({ id: `went-${p.id}`, person: p.mine ? null : p.owner, text: "Did you go?", place: p.place?.name, to: `/places?places=plans&went=${p.id}`, at: p.date });
+    if (planPast(p)) { if (planReviewable(p)) out.push({ id: `went-${p.id}`, person: p.mine ? null : p.owner, text: "Did you go?", place: p.place?.name, to: `/places?places=plans&went=${p.id}`, at: p.date }); }
     else if (!p.mine && mine === "invited") out.push({ id: `inv-${p.id}`, person: p.owner, text: "invited you to", place: p.place?.name, when: p.date, to: "/places?places=plans", at: p.created });
   });
   return out.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
