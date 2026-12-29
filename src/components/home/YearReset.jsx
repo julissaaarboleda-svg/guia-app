@@ -232,9 +232,23 @@ export function YearResetSheet({ year, prefs, onClose, onDone }) {
         {f.step === 0 && (
           <>
             {yr?.photos?.length > 0 ? (
-              <div className="grid grid-cols-3 grid-rows-2 gap-0.5 h-[210px] mt-1">
-                {yr.photos.slice(0, 5).map((p, i) => <img key={p} src={p} alt="" className={`w-full h-full object-cover ${i === 0 ? "col-span-2 row-span-2" : ""}`} />)}
-              </div>
+              (() => {
+                // Each photo sits in its own clipped tile, so big photos can't push the layout around.
+                const ph = yr.photos.slice(0, 5);
+                const n = ph.length;
+                const cols = n === 1 ? "grid-cols-1" : n === 2 ? "grid-cols-2" : "grid-cols-3";
+                const rows = n >= 3 ? "grid-rows-2" : "grid-rows-1";
+                const span = (i) => (n >= 3 && i === 0 ? "col-span-2 row-span-2" : "");
+                return (
+                  <div className={`grid ${cols} ${rows} gap-0.5 h-[210px] mt-1 overflow-hidden`}>
+                    {ph.slice(0, n >= 3 ? 3 : n).map((p, i) => (
+                      <div key={p} className={`relative overflow-hidden min-h-0 min-w-0 bg-secondary ${span(i)}`}>
+                        <img src={p} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()
             ) : <div className="h-[120px] mx-5 rounded-2xl bg-gradient-to-br from-[#C6B3A2] to-[#8F7E74]" />}
             <div className="px-5">
               <h2 className="font-heading text-[34px] text-foreground leading-none mt-4">Your {prev}</h2>
