@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, Fragment } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { ent } from "@/lib/freshEntities";
-import { Trash2, ChevronDown, ChevronUp, ChevronRight, Pencil, X, MoreHorizontal, Check, Plus, Receipt, Landmark, CalendarClock, Upload } from "lucide-react";
+import { Trash2, ChevronDown, ChevronUp, ChevronRight, Pencil, X, MoreHorizontal, Check, Plus, Receipt, Landmark, CalendarClock, Upload, PiggyBank } from "lucide-react";
 import { isPaid, paidPatch, dueInfo, TONE_CLASS, monthKeyOf, billInMonth, isCanceled, monthlyEquivalent, needsReview } from "@/lib/financeHelpers";
 import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
@@ -16,6 +16,7 @@ import ImportSheet from "@/components/finance/ImportSheet";
 import LoanDetails from "@/components/finance/LoanDetails";
 import { PaymentsOverview, PayLaterList, PayLaterSheet, Group } from "@/components/finance/Payments";
 import CreditCard from "@/components/finance/CreditCard";
+import { IconTile } from "@/components/finance/TopCard";
 import { isPayLater, autoPaidPatches, loanOwed, planInfo } from "@/lib/payments";
 
 // Credit now lives as a kind of money goal; the credit assistant is hidden for now.
@@ -682,12 +683,15 @@ export default function Finance() {
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    {kind === "savings_goal" && (() => {
-                      const k = item.type === "credit_score" ? ["Credit score", "#A7773F"] : item.goal_kind === "payoff" ? ["Pay off", "#A77C81"] : ["Save", "#7D8A53"];
-                      return <p className="text-[12px] font-medium mb-0.5" style={{ color: k[1] }}>{k[0]}</p>;
-                    })()}
-                    <div className="flex items-center gap-2">
-                      <p className="font-heading text-base text-foreground">{item.name}</p>
+                    <div className="flex items-center gap-2.5">
+                      {kind === "savings_goal" && item.type !== "credit_score" && <IconTile icon={item.goal_kind === "payoff" ? Landmark : PiggyBank} />}
+                      <div className="min-w-0">
+                        {kind === "savings_goal" && (() => {
+                          const k = item.type === "credit_score" ? ["Credit score", "#A7773F"] : item.goal_kind === "payoff" ? ["Pay off", "#A77C81"] : ["Save", "#7D8A53"];
+                          return <p className="text-[11.5px] font-medium leading-none mb-1" style={{ color: k[1] }}>{k[0]}</p>;
+                        })()}
+                        <p className={kind === "savings_goal" ? "font-heading fin-serif text-[19px] leading-tight text-foreground" : "font-heading text-base text-foreground"}>{item.name}</p>
+                      </div>
                       {item.type === "loan" && item.subtype === "credit_card" && <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#F0E6D6] text-[#8B6B3E] font-body">Credit card</span>}
                       {item.type === "credit_score" && (
                         <span className="text-muted-foreground">

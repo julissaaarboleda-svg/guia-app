@@ -310,7 +310,7 @@ export default function BudgetTab() {
       {/* The month's plan */}
       <TopCard title={formatMonth(monthDate).split(" ")[0]} label={remaining < 0 ? "Planned over income" : "Left to plan"}>
         <div className="flex items-end justify-between gap-3 mt-2">
-          <p className="font-heading text-[46px] leading-[0.9]">{remaining < 0 ? "−" : ""}{fmt(Math.round(Math.abs(remaining) * 100) / 100)}</p>
+          <p className="font-heading fin-serif text-[46px] leading-[0.95]">{remaining < 0 ? "−" : ""}{fmt(Math.round(Math.abs(remaining) * 100) / 100)}</p>
           {incomeAmount > 0 && <TopPill>{Math.round((allocated / incomeAmount) * 100)}% planned</TopPill>}
         </div>
         <div className="h-[5px] rounded-full bg-[#A39489] mt-3.5 overflow-hidden"><div className="h-full rounded-full bg-[#FAF9F6] transition-all duration-300" style={{ width: `${allocPct}%` }} /></div>
@@ -324,17 +324,18 @@ export default function BudgetTab() {
           </div>
         ) : (
           <TopStats items={[
-            { value: fmt(incomeAmount), label: carriedLabel ? `income · from ${carriedLabel}` : "income · edit", onClick: () => { setIncomeInput(String(incomeAmount || "")); setEditingIncome(true); } },
-            { value: fmt(Math.round(allocated)), label: "planned" },
-            { value: fmt(Math.round(fixedAllocated)), label: "bills and loans" },
+            { value: fmt(incomeAmount), label: carriedLabel ? `Income · from ${carriedLabel}` : "Income · edit", onClick: () => { setIncomeInput(String(incomeAmount || "")); setEditingIncome(true); } },
+            { value: fmt(Math.round(allocated)), label: "Planned" },
+            { value: fmt(Math.round(fixedAllocated)), label: "Bills & loans" },
           ]} />
         )}
       </TopCard>
 
       {/* Chart */}
-      {buckets.length > 0 && <BudgetChart buckets={buckets} income={incomeAmount} />}
+      {buckets.length > 0 && <BudgetChart buckets={buckets} income={incomeAmount} onDetails={() => { try { document.getElementById("budget-buckets")?.scrollIntoView({ behavior: "smooth", block: "start" }); } catch { /* old browsers */ } }} />}
 
       {/* Fixed expenses */}
+      <div id="budget-buckets" className="scroll-mt-40" />
       {fixedBuckets.length > 0 && (
         <div>
           <button type="button" onClick={() => setFixedCollapsed(c => !c)} className="flex items-center gap-1.5 w-full mb-2">

@@ -5,8 +5,9 @@ import { isPaid, dueInfo, monthlyEquivalent, billInMonth } from "@/lib/financeHe
 import { monthView, monthsWithData } from "@/lib/spending";
 import { overview as creditOverview } from "@/lib/credit";
 import { isPayLater, loanOwed, allPayments, dueLabel } from "@/lib/payments";
-import { TopCard, TopStats, TopPill } from "@/components/finance/TopCard";
-import { Sparkles, Lightbulb, ChevronRight, ChevronDown, ArrowRight, Wallet } from "lucide-react";
+import { TopCard, TopStats, TopPill, IconTile } from "@/components/finance/TopCard";
+import { CreditCard as CardIcon, Landmark, Receipt, CalendarClock, Repeat, Target } from "lucide-react";
+import { Lightbulb, ChevronRight, ChevronDown, ArrowRight, Wallet } from "lucide-react";
 
 function monthKey(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
@@ -200,8 +201,8 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
         return (
           <TopCard title={money ? money.label : nowLabel} label={money ? "Left this month" : "Owed"} className="mb-3">
             <div className="flex items-end justify-between gap-3 mt-2">
-              <p className="font-heading text-[46px] leading-[0.9]">{money ? `${money.left < 0 ? "−" : ""}${fmt(Math.abs(money.left))}` : fmt(loansOutstanding)}</p>
-              {late > 0 && <TopPill onClick={() => onNavigate("payments")}>{late} past due</TopPill>}
+              <p className="font-heading fin-serif text-[52px] leading-[0.95]">{money ? `${money.left < 0 ? "−" : ""}${fmt(Math.abs(money.left))}` : fmt(loansOutstanding)}</p>
+              {late > 0 && <TopPill alert onClick={() => onNavigate("payments")}>{late} past due</TopPill>}
             </div>
             {parts && money.inc > 0 && (
               <div className="h-[5px] rounded-full bg-[#A39489] mt-3.5 flex overflow-hidden">
@@ -209,9 +210,9 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
               </div>
             )}
             <TopStats items={[
-              { value: money ? fmt(money.inc) : income > 0 ? fmt(income) : "—", label: "income", onClick: () => onNavigate("budget") },
-              { value: spent != null ? fmt(spent) : "—", label: "spent", onClick: () => onNavigate("spending") },
-              money ? { value: fmt(loansOutstanding), label: "owed", onClick: () => onNavigate("payments") } : { value: savings.length ? fmt(savingsCurrent) : "—", label: "saved", onClick: () => onNavigate("savings_goal") },
+              { value: money ? fmt(money.inc) : income > 0 ? fmt(income) : "—", label: "Income", onClick: () => onNavigate("budget") },
+              { value: spent != null ? fmt(spent) : "—", label: "Spent", onClick: () => onNavigate("spending") },
+              money ? { value: fmt(loansOutstanding), label: "Owed", onClick: () => onNavigate("payments") } : { value: savings.length ? fmt(savingsCurrent) : "—", label: "Saved", onClick: () => onNavigate("savings_goal") },
             ]} />
           </TopCard>
         );
@@ -230,10 +231,11 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
           </div>
           <div className="divide-y divide-border/50">
             {list.map((r) => (
-              <div key={r.key} className="flex items-center justify-between gap-3 py-2">
-                <div className="min-w-0">
+              <div key={r.key} className="flex items-center gap-3 py-2">
+                <IconTile icon={r.kind === "paylater" ? CalendarClock : r.kind === "sub" ? Repeat : r.kind === "bill" ? Receipt : r.sub === "card" ? CardIcon : Landmark} />
+                <div className="min-w-0 flex-1">
                   <p className="text-sm text-foreground truncate">{r.name}</p>
-                  <p className={`text-[11px] ${r.overdue ? "text-[#8F5F65]" : "text-muted-foreground"}`}>{dueLabel(r)}{r.sub && r.sub !== "bill" ? ` · ${r.sub}` : ""}</p>
+                  <p className={`text-[11px] ${r.overdue ? "text-[#8F5F65]" : "text-muted-foreground"}`}>{dueLabel(r)} · {r.kind === "paylater" ? r.sub : r.kind === "sub" ? "Subscription" : r.kind === "bill" ? "Bill" : r.sub === "card" ? "Card" : "Loan"}</p>
                 </div>
                 <span className="font-heading text-sm text-foreground flex-shrink-0">${Number(r.amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
               </div>
@@ -244,31 +246,31 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
       })()}
 
       {/* AI insights */}
-      <div className="bg-card border border-border rounded-2xl p-4 mb-3">
+      <div className="text-[#FAF9F6] rounded-[18px] p-4 mb-3" style={{ background: "linear-gradient(160deg, #8F7E74 0%, #7E6E64 100%)" }}>
         <div className="flex items-center justify-between mb-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-3.5 h-3.5 text-[#A7773F]" strokeWidth={1.5} />
-            <h3 className="font-body text-[10.5px] tracking-[0.16em] uppercase text-[#A7773F]">Focus this month</h3>
-            {loading && <span className="w-3 h-3 border-2 border-muted border-t-foreground rounded-full animate-spin ml-1" />}
+            <span className="w-7 h-7 rounded-full bg-[#FAF9F6]/20 flex items-center justify-center"><Target className="w-3.5 h-3.5" strokeWidth={1.6} /></span>
+            <h3 className="font-body text-[10.5px] tracking-[0.16em] uppercase text-[#EFE8DF]">Focus this month</h3>
+            {loading && <span className="w-3 h-3 border-2 border-muted border-t-[#FAF9F6] rounded-full animate-spin ml-1" />}
           </div>
-          {!loading && insights && <button onClick={() => setRetry(r => r + 1)} className="text-xs text-[#A7773F]">Update</button>}
+          {!loading && insights && <button onClick={() => setRetry(r => r + 1)} className="text-xs text-[#EFE8DF]">Update ›</button>}
         </div>
         {loading ? (
           <div className="space-y-2">
-            <div className="h-3 bg-muted rounded w-3/4 animate-pulse" />
-            <div className="h-3 bg-muted rounded w-1/2 animate-pulse" />
+            <div className="h-3 bg-[#FAF9F6]/25 rounded w-3/4 animate-pulse" />
+            <div className="h-3 bg-[#FAF9F6]/25 rounded w-1/2 animate-pulse" />
           </div>
         ) : failed ? (
           <div>
-            <p className="font-heading text-[15px] text-foreground leading-snug">Insights aren't available right now.</p>
-            <button onClick={() => setRetry(r => r + 1)} className="mt-3 border border-[#A7773F] text-[#A7773F] rounded-full text-xs px-4 py-1.5">Try again</button>
+            <p className="font-heading text-[15px] text-[#FAF9F6] leading-snug">Insights aren't available right now.</p>
+            <button onClick={() => setRetry(r => r + 1)} className="mt-3 border border-[#FAF9F6]/60 text-[#FAF9F6] rounded-full text-xs px-4 py-1.5">Try again</button>
           </div>
         ) : insights ? (
           <>
-            <p className="font-heading text-[19px] text-foreground leading-snug mb-3">{insights.focus}</p>
+            <p className="font-heading fin-serif text-[21px] leading-snug mb-3">{insights.focus}</p>
             {insights.actions?.length > 0 && (
-              <div className="border-t border-border">
-                <button onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} className="w-full flex items-center gap-1.5 pt-2.5 pb-1 text-left text-[12.5px] text-[#A7773F]">
+              <div className="border-t border-[#FAF9F6]/25">
+                <button onClick={() => setStepsOpen((v) => !v)} aria-expanded={stepsOpen} className="w-full flex items-center gap-1.5 pt-2.5 pb-1 text-left text-[12.5px] text-[#FAF9F6]">
                   {stepsOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
                   {stepsOpen ? "Hide steps" : `See ${insights.actions.length} step${insights.actions.length === 1 ? "" : "s"}`}
                 </button>
@@ -276,9 +278,9 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
                   <div className="space-y-1 pt-1">
                     {insights.actions.map((a, idx) => (
                       <button key={idx} onClick={() => onNavigate && TABS_OK.includes(a.tab) && onNavigate(a.tab)} className="w-full flex items-start gap-2 text-left py-1.5">
-                        <span className="w-[18px] h-[18px] rounded-full border border-[#A7773F] text-[#A7773F] text-[10.5px] flex items-center justify-center flex-shrink-0 mt-px">{idx + 1}</span>
-                        <span className="flex-1 text-[13px] text-foreground leading-snug">{a.text}</span>
-                        {TABS_OK.includes(a.tab) && <ChevronRight className="w-4 h-4 text-[#A7773F] flex-shrink-0" />}
+                        <span className="w-[18px] h-[18px] rounded-full border border-[#FAF9F6]/60 text-[#FAF9F6] text-[10.5px] flex items-center justify-center flex-shrink-0 mt-px">{idx + 1}</span>
+                        <span className="flex-1 text-[13px] text-[#FAF9F6] leading-snug">{a.text}</span>
+                        {TABS_OK.includes(a.tab) && <ChevronRight className="w-4 h-4 text-[#FAF9F6] flex-shrink-0" />}
                       </button>
                     ))}
                   </div>
@@ -288,25 +290,25 @@ Respond as JSON: {"focus": "...", "actions": [{"text": "...", "tab": "..."}, {"t
           </>
         ) : (
           <>
-            <p className="font-heading text-[15px] text-foreground leading-snug mb-3">Take control of your finances. Add your bills, budget, and goals to get personalized insights and stay on track.</p>
-            <div className="space-y-2 border-t border-border pt-3">
+            <p className="font-heading text-[15px] text-[#FAF9F6] leading-snug mb-3">Take control of your finances. Add your bills, budget, and goals to get personalized insights and stay on track.</p>
+            <div className="space-y-2 border-t border-[#FAF9F6]/25 pt-3">
               {["Track your monthly bills and set reminders.", "Create a budget to manage your spending.", "Set savings goals for what matters most."].map((tip) => (
                 <div key={tip} className="flex items-start gap-2">
-                  <Lightbulb className="w-3.5 h-3.5 text-[#A7773F] mt-0.5 flex-shrink-0" strokeWidth={1.5} />
-                  <p className="text-xs text-muted-foreground leading-relaxed">{tip}</p>
+                  <Lightbulb className="w-3.5 h-3.5 text-[#FAF9F6] mt-0.5 flex-shrink-0" strokeWidth={1.5} />
+                  <p className="text-xs text-[#EFE8DF] leading-relaxed">{tip}</p>
                 </div>
               ))}
             </div>
           </>
         )}
+      </div>
         {!loading && !payoffOpp && loans.length > 0 && payoffMissing.length > 0 && (
-          <button onClick={() => onNavigate && onNavigate("loan")} className="mt-2.5 w-full flex items-center gap-2 text-left text-[12px] text-muted-foreground">
+          <button onClick={() => onNavigate && onNavigate("loan")} className="mb-3 -mt-1 px-1 w-full flex items-center gap-2 text-left text-[12px] text-muted-foreground">
             <ArrowRight className="w-3.5 h-3.5 text-[#A7773F] flex-shrink-0" />
             <span className="flex-1">Add a payoff amount and payment schedule to your loans to see if paying early saves money.</span>
           </button>
         )}
-        {!loading && payoffOpp && <PayoffBlock opp={payoffOpp} urgent={urgent} open={payoffOpen} setOpen={setPayoffOpen} leftOver={money ? money.left : null} missing={payoffMissing} cardsOver={!!(creditOv && creditOv.overLimitCount)} onNavigate={onNavigate} />}
-      </div>
+        {!loading && payoffOpp && <div className="bg-card border border-border rounded-2xl px-4 pb-3 pt-1 mb-3"><PayoffBlock opp={payoffOpp} urgent={urgent} open={payoffOpen} setOpen={setPayoffOpen} leftOver={money ? money.left : null} missing={payoffMissing} cardsOver={!!(creditOv && creditOv.overLimitCount)} onNavigate={onNavigate} /></div>}
 
       </div>
 

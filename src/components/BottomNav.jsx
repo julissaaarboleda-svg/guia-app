@@ -51,7 +51,7 @@ export default function BottomNav({ prefs, onFeedback }) {
       <Link
         to={path}
         className={`flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 min-w-0 flex-1 transition-colors ${
-          active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+          active ? "text-foreground bg-[#EFEAE3] rounded-2xl" : "text-muted-foreground hover:text-foreground"
         }`}
       >
         <span className="relative">

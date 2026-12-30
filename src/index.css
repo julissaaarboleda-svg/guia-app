@@ -193,3 +193,5 @@ h1, h2, h3, h4, .font-heading {
 .finance-ui .font-heading.font-bold:not(h1):not(h2):not(h3):not(h4) { font-weight: 500; }
 .finance-ui button.font-heading { font-weight: 400; }
 .finance-ui button.font-heading.bg-\[\#A7773F\] { font-weight: 500; }
+/* Opt back in to the serif for the big numbers and titles on Finance cards. */
+.finance-ui .font-heading.fin-serif:not(h1):not(h2):not(h3):not(h4) { font-family: var(--font-heading); font-weight: 500; letter-spacing: 0; font-variant-numeric: lining-nums; }
