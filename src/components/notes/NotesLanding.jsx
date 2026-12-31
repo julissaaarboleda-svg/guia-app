@@ -7,7 +7,6 @@ import { firstLine } from "@/lib/listInstructions";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import { Search, SlidersHorizontal, MoreHorizontal, MapPin, Pin, ChevronDown, ChevronRight, X, Plus, Link2 } from "lucide-react";
 import { isToday, isYesterday, format } from "date-fns";
-import PostIdeasTile from "@/components/posts/PostIdeasTile";
 import CollectionCard, { collectionColor, TILE } from "./CollectionCard";
 import PlanTabs from "@/components/PlanTabs";
 import PageHeader from "@/components/PageHeader";
@@ -414,7 +413,6 @@ export default function NotesLanding({
               </div>
             ) : (
               <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-6 px-6 md:mx-0 md:px-0 md:flex-wrap pb-0.5">
-                <PostIdeasTile />
                 {visibleFolders.map((f) => (
                   <CollectionCard key={f.id} folder={f} count={countFor(f.id)} onOpen={onOpenCollection} onLongPress={onLongPressCollection} compact />
                 ))}

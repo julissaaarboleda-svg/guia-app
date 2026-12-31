@@ -1066,7 +1066,7 @@ export default function CalendarPage() {
 
       <div className="flex gap-1.5 mt-3 overflow-x-auto no-scrollbar">
         {[{ id: "mine", name: "Mine" }, { id: "posts", name: "Posts" }, ...joined].map((g) => (
-          <button key={g.id} data-tour={g.id === "posts" ? "cal-posts-chip" : undefined} onClick={() => setView(g.id)} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border inline-flex items-center gap-1 ${view === g.id ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-muted-foreground"}`}>{g.id === "posts" && <Camera className="w-3 h-3" />}{g.name}</button>
+          <button key={g.id} data-tour={g.id === "posts" ? "cal-posts-chip" : undefined} onClick={() => (g.id === "posts" ? navigate("/goals?view=posts") : setView(g.id))} className={`px-3 py-1 rounded-full text-[12px] whitespace-nowrap border inline-flex items-center gap-1 ${view === g.id ? "bg-[#3A352F] text-[#FAF9F6] border-[#3A352F]" : "border-border text-muted-foreground"}`}>{g.id === "posts" && <Camera className="w-3 h-3" />}{g.name}</button>
         ))}
         <button onClick={() => setSheet({ kind: "family", fam: null })} className="px-3 py-1 rounded-full text-[12px] whitespace-nowrap border border-dashed border-[#C9BBA8] text-[#A7773F]">{joined.length ? "+ Group" : "+ Start a group"}</button>
         {fam && <button onClick={() => setSheet({ kind: "family", fam })} className="ml-auto px-2 text-[12px] whitespace-nowrap text-[#A7773F]">{fam.isOwner ? "Manage" : "Group"}</button>}

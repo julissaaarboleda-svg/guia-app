@@ -1,5 +1,5 @@
 // Social media posts: one Post record is both an idea (no date yet) and a
-// scheduled post (has a date). Shown in Calendar → Posts and Notes → Post ideas.
+// scheduled post (has a date). Shown in Plan › Posts and on the Calendar.
 
 export const PLATFORMS = [
   ["instagram", "Instagram"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["pinterest", "Pinterest"],
@@ -9,7 +9,7 @@ export const platformName = (id) => (PLATFORMS.find(([p]) => p === id) || [id, i
 
 export const STATUS = {
   idea: { label: "Idea", bg: "#EFE9DF", fg: "#6F6760", dot: "#D9C3C6" },
-  drafted: { label: "Drafted", bg: "#F3E9DC", fg: "#8A5F27", dot: "#A77C81" },
+  drafted: { label: "Ready", bg: "#F3E9DC", fg: "#8A5F27", dot: "#A77C81" },
   posted: { label: "Posted", bg: "#E8EBDD", fg: "#566033", dot: "#7D8A53" },
 };
 export const statusOf = (p) => (STATUS[p?.status] ? p.status : "idea");

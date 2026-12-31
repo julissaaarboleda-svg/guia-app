@@ -52,7 +52,6 @@ export const TOURS = {
   "notes-2": [
     { target: "notes-toggle", title: "Three kinds of things", body: "Notes for writing, Checklists for lists, and Boards for photo collages. Saved places live in Plan.", view: "notes" },
     { target: "notes-notebooks", title: "Notebooks", body: "Handwritten pages live here, under a cover you pick. Tap New notebook to start one, or press and hold one to change its cover.", view: "notes" },
-    { target: "notes-post-ideas", title: "Post ideas", body: "Your social post ideas, kept with your collections. Give one a date and it shows in Calendar → Posts.", view: "notes" },
     { target: "notes-recent", title: "Notes", body: "Free writing with photos, files and links. Start a new note and tap Handwrite to write by hand instead.", view: "notes" },
     { target: "notes-checklists", title: "Checklists", body: "Shopping and to-do lists. Import one from a link or photo, and keep the steps on the paper icon.", view: "checklists" },
     { target: "notes-new", title: "Add something new", body: "This adds to whichever one you're looking at.", view: "notes", round: true },
@@ -75,9 +74,9 @@ export const TOURS = {
     { target: "notes-checklists", title: "Press and hold", body: "Hold a checklist to edit, share, move or delete it. Finished lists move down to Done." },
   ],
   posts: [
-    { target: "cal-posts-chip", title: "Your posts", body: "Posts turns the calendar into your content plan. Tap Mine to go back to your regular calendar." },
-    { target: "cal-posts-month", title: "Tap a day", body: "Days with a post show its photo. Tap one to see the caption, sound and shoot spot, copy it for posting, or mark it posted. A small camera marks shoot days." },
-    { target: "cal-posts-add", title: "Plan the next one", body: "Add post puts it on a day. Clear the date to keep it as an idea in Notes until you're ready." },
+    { target: "plan-tabs", title: "Your posts", body: "Everything for your socials lives here: the calendar, what's coming up and your ideas." },
+    { target: "posts-calendar", title: "Tap a day", body: "Days with a post show its photo, and a dashed square means a post still needs one. Tap a day to see or add its post. Collapse turns it into one week." },
+    { target: "posts-ideas", title: "Ideas", body: "Ideas are posts without a date. Tap Schedule to give one a day and it moves onto the calendar." },
   ],
   "places-2": [
     { target: "places-map", title: "Your map", body: "Every saved place gets a pin. Olive pins are places you've been. Tap a pin to open the place." },

@@ -9,6 +9,7 @@ import "react-quill/dist/quill.snow.css";
 import DateInput from "@/components/DateInput";
 import PageHeader from "@/components/PageHeader";
 import PlanTabs from "@/components/PlanTabs";
+import PostsTab from "@/components/posts/PostsTab";
 import SpotlightTour from "@/components/tour/SpotlightTour";
 import RoutinesView from "@/components/routines/RoutinesView";
 import PlanTodos from "@/components/social/PlanTodos";
@@ -47,9 +48,10 @@ const isoDay = (d) => format(d, "yyyy-MM-dd");
 export default function Goals() {
   const [activeTab, setActiveTab] = useState(() => {
     // Plan opens on Tasks unless a link asks for Goals or Routines.
-    try { const v = new URLSearchParams(window.location.search).get("view"); return v === "routines" || v === "goals" ? v : "tasks"; } catch { return "tasks"; }
+    try { const v = new URLSearchParams(window.location.search).get("view"); return v === "routines" || v === "goals" || v === "posts" ? v : "tasks"; } catch { return "tasks"; }
   });
   const [routineAdd, setRoutineAdd] = useState(0);
+  const [postAdd, setPostAdd] = useState(0);
   const [taskMenu, setTaskMenu] = useState(null); // press and hold on a task
   const [query, setQuery] = useState("");
   const [goals, setGoals] = useState([]);
@@ -413,6 +415,23 @@ export default function Goals() {
         className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white text-[13px] font-medium flex-shrink-0 whitespace-nowrap inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
     </div>
   );
+
+  if (activeTab === "posts") {
+    return (
+      <div className="max-w-[1200px] mx-auto w-full">
+        <PageHeader title="Plan" subtitle="Everything you're working toward." />
+        <div className="md:px-4">
+          {tabBar}
+          <div className="flex justify-end px-4 pt-3">
+            <button type="button" onClick={() => setPostAdd((n) => n + 1)} aria-label="New post"
+              className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white text-[13px] font-medium inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
+          </div>
+          <PostsTab addSignal={postAdd} />
+        </div>
+        <SpotlightTour id="posts" ready />
+      </div>
+    );
+  }
 
   if (activeTab === "routines") {
     return (
