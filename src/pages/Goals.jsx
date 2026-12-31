@@ -51,7 +51,6 @@ export default function Goals() {
     try { const v = new URLSearchParams(window.location.search).get("view"); return v === "routines" || v === "goals" || v === "posts" ? v : "tasks"; } catch { return "tasks"; }
   });
   const [routineAdd, setRoutineAdd] = useState(0);
-  const [postAdd, setPostAdd] = useState(0);
   const [taskMenu, setTaskMenu] = useState(null); // press and hold on a task
   const [query, setQuery] = useState("");
   const [goals, setGoals] = useState([]);
@@ -422,11 +421,7 @@ export default function Goals() {
         <PageHeader title="Plan" subtitle="Everything you're working toward." />
         <div className="md:px-4">
           {tabBar}
-          <div className="flex justify-end px-4 pt-3">
-            <button type="button" onClick={() => setPostAdd((n) => n + 1)} aria-label="New post"
-              className="h-10 pl-3 pr-4 rounded-full bg-[#3A352F] text-white text-[13px] font-medium inline-flex items-center gap-1 hover:opacity-90"><Plus className="w-4 h-4" strokeWidth={2} /> New</button>
-          </div>
-          <PostsTab addSignal={postAdd} />
+          <PostsTab />
         </div>
         <SpotlightTour id="posts" ready />
       </div>

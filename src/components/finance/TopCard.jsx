@@ -3,7 +3,7 @@ import { AlertCircle, ChevronRight } from "lucide-react";
 // The taupe card at the top of each Finance tab: one big number for the month, then a centered row of figures.
 export function TopCard({ title, label, children, className = "" }) {
   return (
-    <div className={`text-[#FAF9F6] rounded-[18px] p-4 ${className}`} style={{ background: "linear-gradient(160deg, #8F7E74 0%, #7E6E64 100%)" }}>
+    <div className={`text-[#FAF9F6] rounded-[18px] p-4 ${className}`} style={{ background: "linear-gradient(160deg, #8F7E74 0%, #7E6E64 100%)", fontVariantNumeric: "lining-nums" }}>
       {(title || label) && (
         <div className="flex items-baseline justify-between gap-2">
           {title && <span className="font-heading fin-serif text-[22px] leading-none">{title}</span>}

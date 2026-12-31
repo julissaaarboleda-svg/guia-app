@@ -119,7 +119,7 @@ export default function PostsTab({ addSignal }) {
             return (
               <button key={ds} type="button" onClick={() => setSheet({ kind: "day", date: ds })}
                 aria-label={`${d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${here.length ? `, ${here.length} ${here.length === 1 ? "post" : "posts"}` : ""}`}
-                className={`relative aspect-[3/4] rounded-[9px] overflow-hidden text-left text-[10.5px] px-1 py-0.5 ${other ? "opacity-35" : ""} ${top && !planned ? "text-white" : "text-muted-foreground"} ${planned ? "border border-dashed border-[#C6B3A2] bg-card" : top ? "" : "bg-[#F6F2ED]"} ${ds === todayIso ? "ring-[1.5px] ring-[#3A352F] ring-inset" : ""}`}
+                className={`relative aspect-square rounded-[9px] overflow-hidden text-left text-[10.5px] px-1 py-0.5 ${other ? "opacity-35" : ""} ${top && !planned ? "text-white" : "text-muted-foreground"} ${planned ? "border border-dashed border-[#C6B3A2] bg-card" : top ? "" : "bg-[#F6F2ED]"} ${ds === todayIso ? "ring-[1.5px] ring-[#3A352F] ring-inset" : ""}`}
                 style={top && !planned ? (top.photo_url ? undefined : { background: softFor(top.id) }) : undefined}>
                 {top?.photo_url && <img src={top.photo_url} alt="" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />}
                 {top && !planned && <span className="absolute inset-0 bg-gradient-to-b from-black/30 via-transparent to-black/20" />}
